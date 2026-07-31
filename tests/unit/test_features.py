@@ -6,9 +6,11 @@ import numpy as np
 import pyarrow as pa
 import pytest
 
+from athena.core.exceptions import FeatureCalculationError
 from athena.data.schemas import OHLCV_PYARROW_SCHEMA
 from athena.features import (
     ATRFeatureTransformer,
+    AbstractFeatureTransformer,
     FeatureMatrix,
     FeaturePipeline,
     FractionalDiffTransformer,
@@ -45,6 +47,20 @@ def sample_market_table() -> pa.Table:
         ],
         schema=OHLCV_PYARROW_SCHEMA,
     )
+
+
+class CrashingPerturbationTransformer(AbstractFeatureTransformer):
+    """Synthetic transformer that succeeds on baseline data but crashes on perturbed data."""
+
+    def __init__(self) -> None:
+        super().__init__(name="crashing_tr", category="test", lookback_window=1)
+
+    def transform(self, table: pa.Table) -> pa.Array:
+        close = table["close"].to_numpy()
+        # Crash if price contains perturbed value (>= 500.0)
+        if np.any(close > 500.0):
+            raise ValueError("Calculation engine crashed on synthetic perturbed price surge!")
+        return pa.array(close, type=pa.float64())
 
 
 class TestFeatureTransformers:
@@ -99,3 +115,17 @@ class TestFeatureTransformers:
         assert feature_matrix.num_features == 2
         assert "frac_diff_0.4" in feature_matrix.column_names
         assert "zscore_20" in feature_matrix.column_names
+
+    def test_feature_pipeline_audit_raises_on_transformer_error(self, sample_market_table: pa.Table) -> None:
+        """Verify that zero-leakage audit propagates FeatureCalculationError when perturbation crashes."""
+        pipeline = FeaturePipeline(audit_leakage=True)
+        crashing_tr = CrashingPerturbationTransformer()
+
+        with pytest.raises(FeatureCalculationError, match="Zero-leakage audit failed for transformer"):
+            pipeline.transform(sample_market_table, [crashing_tr])
+
+    def test_feature_pipeline_empty_transformers_raises(self, sample_market_table: pa.Table) -> None:
+        """Verify pipeline raises FeatureCalculationError if no transformers are provided."""
+        pipeline = FeaturePipeline(audit_leakage=True)
+        with pytest.raises(FeatureCalculationError, match="requires at least one transformer"):
+            pipeline.transform(sample_market_table, [])

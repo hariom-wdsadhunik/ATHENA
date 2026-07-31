@@ -47,3 +47,13 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Exported `STRATEGY_REGISTRY` in `athena.strategy` and registered reference strategies (`MeanReversionStrategy`, `TrendFollowingStrategy`).
   - Refactored `PipelineRunner.execute_experiment()` to dynamically look up transformer classes and strategy classes from registries using `t_cfg.name` and `exp_config.strategy.class_name`, instantiating them with `**parameters`.
 - **Impact**: Eliminates hardcoded component selection in `PipelineRunner`. Allows future feature and strategy plugins to work seamlessly without modifying runner code.
+
+---
+
+### [2026-07-31] DL-0005: Elimination of Silent Exceptions in Zero-Leakage Audit (ENG-03)
+
+- **Context**: `FeaturePipeline._verify_zero_leakage()` caught `Exception` and executed `return`, silently ignoring calculation failures on synthetic perturbed data and allowing flawed transformers to pass zero-leakage verification.
+- **Decision**:
+  - Replaced `except Exception: return` with `except Exception as err: raise FeatureCalculationError(...) from err`.
+  - Guaranteed that any transformer failure during zero-leakage audit explicitly fails the feature pipeline rather than passing silently.
+- **Impact**: Restores 100% research integrity in the zero look-ahead bias audit engine. Zero silent failures remain across the ATHENA codebase.

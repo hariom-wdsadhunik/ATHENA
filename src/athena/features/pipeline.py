@@ -95,8 +95,11 @@ class FeaturePipeline:
 
         try:
             perturbed_col = transformer.transform(perturbed_table)
-        except Exception:
-            return  # Ignore calculation errors on perturbed synthetic data
+        except Exception as err:
+            raise FeatureCalculationError(
+                f"Zero-leakage audit failed for transformer '{transformer.name}': "
+                f"Transformation on perturbed synthetic data raised an exception: {err}"
+            ) from err
 
         # Extract values up to cutoff_t (t <= T)
         base_arr = baseline_col.to_numpy()[: cutoff_t + 1]
