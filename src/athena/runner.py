@@ -1,8 +1,4 @@
-"""End-to-end Pipeline Runner for ATHENA v2.
-
-Orchestrates the quantitative research lifecycle:
-Config -> Data Ingestion & Cleaning -> Feature Engineering -> Strategy Signals -> Simulation -> Validation -> Storage & Reporting.
-"""
+"""End-to-end Pipeline Runner for ATHENA v2."""
 
 from pathlib import Path
 from typing import Any
@@ -19,7 +15,7 @@ from athena.storage import StorageRepository
 from athena.strategy import MeanReversionStrategy, TrendFollowingStrategy
 from athena.validation import StatisticalValidator
 
-logger = get_logger("athena.core.runner")
+logger = get_logger("athena.runner")
 
 
 class PipelineRunner:
@@ -34,19 +30,7 @@ class PipelineRunner:
         output_dir: str | Path = "artifacts",
         data_table_override: Any | None = None,
     ) -> dict[str, Any]:
-        """Execute end-to-end quantitative research experiment lifecycle.
-
-        Args:
-            config_path: Path to YAML experiment configuration file.
-            output_dir: Base directory path for output research artifacts.
-            data_table_override: Optional pre-loaded PyArrow Table for testing.
-
-        Returns:
-            Dictionary containing experiment_id, validation_result, simulation_result, sha256, and artifact_dir.
-
-        Raises:
-            AthenaEngineError: If any pipeline stage fails.
-        """
+        """Execute end-to-end quantitative research experiment lifecycle."""
         logger.info("Starting experiment pipeline execution", config_path=str(config_path))
 
         # 1. Load & Validate Configuration

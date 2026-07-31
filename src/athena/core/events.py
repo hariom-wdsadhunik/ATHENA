@@ -41,7 +41,6 @@ class EventBus:
         Args:
             event: Immutable Event object.
         """
-
         if event.topic in self._subscribers:
             for handler in self._subscribers[event.topic]:
                 handler(event)
@@ -49,3 +48,6 @@ class EventBus:
     def clear(self) -> None:
         """Clear all registered event subscribers (for testing)."""
         self._subscribers.clear()
+
+
+default_event_bus = EventBus()

@@ -1,19 +1,18 @@
-"""Core package for ATHENA v2.
+"""Core package for ATHENA v2 (Level 0 Infrastructure).
 
-Provides Level 0 infrastructure (exceptions, types, constants, interfaces, registry, result, logging, events, metadata)
-and Level 8 PipelineRunner orchestration engine.
+Provides base exceptions, type definitions, constants, interfaces, registry,
+monadic Result, structured logging, event bus, and metadata tracking.
 """
 
 from athena.core import constants, events, exceptions, interfaces, logging, metadata, registry, result, types
 from athena.core.constants import DEFAULT_BENCHMARK_SHARPE, DEFAULT_CONFIDENCE_LEVEL, DEFAULT_RANDOM_SEED, EPSILON, MIN_STATISTICAL_SAMPLES
-from athena.core.events import Event, EventBus
+from athena.core.events import Event, EventBus, default_event_bus
 from athena.core.exceptions import AthenaError, AthenaEngineError, ConfigurationError, DataError, FeatureError, SimulationError, StrategyError, ValidationError
 from athena.core.interfaces import ComponentInterface, LifecycleInterface, SerializableInterface
 from athena.core.logging import configure_logging, get_logger
 from athena.core.metadata import ExecutionMetadata, compute_sha256_dict
 from athena.core.registry import Registry
 from athena.core.result import Err, Ok, Result
-from athena.core.runner import PipelineRunner
 from athena.core.types import BarField, ExecutionType, FeatureName, Symbol, TimeFrame, Timestamp, TradeSide
 
 __all__ = [
@@ -32,7 +31,6 @@ __all__ = [
     "LifecycleInterface",
     "MIN_STATISTICAL_SAMPLES",
     "Ok",
-    "PipelineRunner",
     "Registry",
     "Result",
     "SerializableInterface",
@@ -51,6 +49,7 @@ __all__ = [
     "compute_sha256_dict",
     "configure_logging",
     "constants",
+    "default_event_bus",
     "events",
     "exceptions",
     "get_logger",

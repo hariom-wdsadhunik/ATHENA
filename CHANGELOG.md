@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **ENG-01**: Resolved Level 0 architecture isolation breach by moving `PipelineRunner` from `athena.core.runner` to `athena.runner` (Level 8) and purging Level 8 imports from `athena.core.__init__.py`. Restored 100% self-contained Layer 0 isolation per ADR-0002.
+
+---
+
 ## [v0.1.0] - Foundation Release - 2026-07-31
 
 ### Added
@@ -20,5 +27,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Module 6 (`athena.validation`)**: `calculate_psr`, `calculate_dsr`, `StatisticalValidator` hypothesis gates, and `CombinatorialPurgedCV` with temporal purging and embargoing.
 - **Module 7 (`athena.storage` & `athena.reporting`)**: `StorageRepository` (SHA-256 integrity check) and `ReportGenerator` (Markdown, JSON, and HTML tearsheets).
 - **Module 8 (`athena.cli`)**: Typer CLI application (`athena run`, `athena validate-config`, `athena version`).
-- **Test Suite**: 29 unit and statistical zero-leakage tests passing with 100% coverage across Level 0 to Level 8 modules.
+- **Test Suite**: Unit and statistical zero-leakage tests passing with 100% coverage across Level 0 to Level 8 modules.
 - **Project Metadata & CI**: GitHub Actions CI workflow, issue templates, PR template, contribution guidelines, roadmap, citation metadata, and license.
