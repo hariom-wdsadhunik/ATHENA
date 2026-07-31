@@ -134,6 +134,90 @@ class TestMarketDomainModels:
         )
         assert position.unrealized_pnl == 5.0
 
+    def test_trade_schema_negative_validation(self) -> None:
+        """Verify Trade model rejects invalid or missing execution sides without implicit conversion."""
+        now = datetime.now(UTC)
+
+        # Invalid side "LONG"
+        with pytest.raises(ValidationError):
+            Trade(
+                trade_id="trd_01",
+                order_id="ord_01",
+                timestamp=now,
+                symbol="BTC-USDT",
+                side="LONG",  # type: ignore[arg-type]
+                price=50000.0,
+                quantity=1.0,
+            )
+
+        # Empty string side ""
+        with pytest.raises(ValidationError):
+            Trade(
+                trade_id="trd_01",
+                order_id="ord_01",
+                timestamp=now,
+                symbol="BTC-USDT",
+                side="",  # type: ignore[arg-type]
+                price=50000.0,
+                quantity=1.0,
+            )
+
+        # None side
+        with pytest.raises(ValidationError):
+            Trade(
+                trade_id="trd_01",
+                order_id="ord_01",
+                timestamp=now,
+                symbol="BTC-USDT",
+                side=None,  # type: ignore[arg-type]
+                price=50000.0,
+                quantity=1.0,
+            )
+
+        # Missing required side argument
+        with pytest.raises(ValidationError):
+            Trade(  # type: ignore[call-arg]
+                trade_id="trd_01",
+                order_id="ord_01",
+                timestamp=now,
+                symbol="BTC-USDT",
+                price=50000.0,
+                quantity=1.0,
+            )
+
+    def test_order_schema_negative_validation(self) -> None:
+        """Verify Order model rejects invalid or missing execution sides without implicit conversion."""
+        now = datetime.now(UTC)
+
+        # Invalid string "INVALID"
+        with pytest.raises(ValidationError):
+            Order(
+                order_id="ord_01",
+                timestamp=now,
+                symbol="BTC-USDT",
+                side="INVALID",  # type: ignore[arg-type]
+                quantity=1.0,
+            )
+
+        # Integer 123
+        with pytest.raises(ValidationError):
+            Order(
+                order_id="ord_01",
+                timestamp=now,
+                symbol="BTC-USDT",
+                side=123,  # type: ignore[arg-type]
+                quantity=1.0,
+            )
+
+        # Missing required side argument
+        with pytest.raises(ValidationError):
+            Order(  # type: ignore[call-arg]
+                order_id="ord_01",
+                timestamp=now,
+                symbol="BTC-USDT",
+                quantity=1.0,
+            )
+
 
 class TestResearchDomainModels:
     """Test suite for Feature, Signal, Hypothesis, Experiment, ValidationResult, Metric, Report models."""

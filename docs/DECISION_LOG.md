@@ -70,3 +70,14 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Updated `.github/workflows/ci.yml` to install dependencies via `pip install -e .[dev]`.
   - Authored institutional policy `docs/DEPENDENCY_POLICY.md`.
 - **Impact**: Guarantees scientific repeatability, protects CI builds from upstream breaking changes, and enforces zero documentation drift.
+
+---
+
+### [2026-07-31] DL-0007: Mandatory Explicit Trade Side Enforcement (ENG-05)
+
+- **Context**: Allowing default values for execution side (such as defaulting to `BUY`) in domain models introduces dangerous silent trade direction errors during order routing and backtesting.
+- **Decision**:
+  - Enforced `side: TradeSide = Field(...)` in `Trade` and `Order` models with zero default values.
+  - Added negative schema validation unit tests asserting Pydantic `ValidationError` for invalid strings (`"LONG"`, `"INVALID"`), empty strings (`""`), `None`, integers (`123`), and omitted arguments.
+  - Authored institutional reference `docs/ARCHITECTURE_INVARIANTS.md` containing research integrity and system invariants.
+- **Impact**: Eliminates implicit trade direction assumptions. Enforces fail-fast schema safety across order routing and backtest execution pipelines.

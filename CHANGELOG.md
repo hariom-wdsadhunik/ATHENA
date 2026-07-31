@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **ENG-05**: Enforced mandatory explicit trade direction in `Trade` and `Order` domain models (`side: TradeSide = Field(...)`). Added negative schema validation tests asserting Pydantic `ValidationError` when `side` is omitted or invalid. Published `docs/ARCHITECTURE_INVARIANTS.md` containing core system and research integrity invariants.
 - **ENG-04**: Established `pyproject.toml` as single machine-readable source of truth for runtime and dev dependencies under Major Bounded SemVer ranges (`pkg>=X.Y.Z,<(X+1).0.0`). Declared `"typer>=0.12.0,<1.0.0"` runtime dependency, updated ADR-0001, updated CI workflow (`pip install -e .[dev]`), and published institutional `docs/DEPENDENCY_POLICY.md`.
 - **ENG-02**: Integrated `FEATURE_TRANSFORMER_REGISTRY` and `STRATEGY_REGISTRY` into `PipelineRunner`. `PipelineRunner.execute_experiment()` is now 100% configuration-driven and dynamically instantiates feature transformers and strategy classes from `ExperimentConfig` without hardcoded class branches.
 

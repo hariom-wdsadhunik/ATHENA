@@ -16,6 +16,28 @@ class SimulationResult:
     positions_table: pa.Table
     initial_capital: float
 
+    def __init__(
+        self,
+        equity_curve: pa.Table | None = None,
+        trades_table: pa.Table | None = None,
+        positions_table: pa.Table | None = None,
+        initial_capital: float = 100000.0,
+        equity_table: pa.Table | None = None,
+        trade_table: pa.Table | None = None,
+        position_table: pa.Table | None = None,
+    ) -> None:
+        eq = equity_curve if equity_curve is not None else equity_table
+        tr = trades_table if trades_table is not None else trade_table
+        pos = positions_table if positions_table is not None else position_table
+
+        if eq is None or tr is None or pos is None:
+            raise ValueError("SimulationResult requires equity, trade, and position tables.")
+
+        object.__setattr__(self, "equity_curve", eq)
+        object.__setattr__(self, "trades_table", tr)
+        object.__setattr__(self, "positions_table", pos)
+        object.__setattr__(self, "initial_capital", float(initial_capital))
+
     @property
     def equity_table(self) -> pa.Table:
         """Alias for equity_curve table."""

@@ -8,14 +8,17 @@ import structlog
 from structlog.stdlib import BoundLogger
 
 
-def configure_logging(level: str = "INFO") -> None:
+def configure_logging(level: str = "INFO", json_format: bool = True) -> None:
     """Configure structlog JSON structured logging handlers and processors.
 
     Args:
         level: Log level string ("DEBUG", "INFO", "WARNING", "ERROR").
+        json_format: Whether to render logs as JSON (default: True).
     """
 
     log_level = getattr(logging, level.upper(), logging.INFO)
+
+    renderer = structlog.processors.JSONRenderer() if json_format else structlog.dev.ConsoleRenderer()
 
     structlog.configure(
         processors=[
@@ -24,7 +27,7 @@ def configure_logging(level: str = "INFO") -> None:
             structlog.processors.TimeStamper(fmt="iso"),
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
-            structlog.processors.JSONRenderer(),
+            renderer,
         ],
         wrapper_class=structlog.make_filtering_bound_logger(log_level),
         context_class=dict,
