@@ -8,7 +8,7 @@ This registry tracks all technical debt, architectural deviations, code quality 
 
 | ID | Title / Description | Category | Risk Level | Priority | Est. Effort | Current Status |
 |:---:|---|:---:|:---:|:---:|:---:|:---:|
-| **ENG-00** | **Baseline Architecture Freeze**<br>Document v0.1.0 baseline architecture, create technical debt registry, and establish decision log. | Architecture / Governance | Low | **CRITICAL** | 1 hour | **IN PROGRESS** |
+| **ENG-00** | **Baseline Architecture Freeze**<br>Document v0.1.0 baseline architecture, create technical debt registry, and establish decision log. | Architecture / Governance | Low | **CRITICAL** | 1 hour | **Completed** |
 | **ENG-01** | **`athena.core` Layer 0 Isolation Breach**<br>Move `runner.py` from `src/athena/core/runner.py` to `src/athena/runner.py` (Level 8) and remove `PipelineRunner` export from `athena.core.__init__.py`. | Architecture / Layering | High | **CRITICAL** | 2 hours | Open |
 | **ENG-02** | **Hardcoded Component Execution in `PipelineRunner`**<br>Refactor `PipelineRunner` to dynamically resolve feature transformers and strategy classes from `ExperimentConfig` using `Registry`. | Maintainability / Config | High | **CRITICAL** | 3 hours | Open |
 | **ENG-03** | **Silent Exception Catch in Zero-Leakage Audit**<br>Remove `except Exception: pass` block in `FeaturePipeline._verify_zero_leakage()` and log/raise context-wrapped errors. | Research Integrity / Safety | High | **HIGH** | 1 hour | Open |
