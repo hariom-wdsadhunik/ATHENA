@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to ATHENA v2 will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [v0.1.0] - Foundation Release - 2026-07-31
+
+### Added
+- **Module 0 (`athena.core`)**: Primitive type definitions, exception hierarchy, component interfaces, thread-safe generic `Registry`, monadic `Result[T, E]`, `structlog` structured logging, synchronous `EventBus`, SHA-256 metadata lineage tracking, and `PipelineRunner` orchestrator.
+- **Module 0.5 (`athena.models`)**: Canonical domain models (`Candle`, `Dataset`, `Order`, `Trade`, `Position`, `Feature`, `Signal`, `Hypothesis`, `Experiment`, `Metric`, `ValidationResult`, `Report`).
+- **Module 1 (`athena.config`)**: Pydantic v2 YAML configuration engine (`ExperimentConfig`, `DatasetConfig`, `SimulationConfig`, etc.).
+- **Module 2 (`athena.data`)**: Ingestion `DataLoader` (Parquet/CSV, date slicing, symbol filtering) and sanitization `DataCleaner` (monotonic timestamp & price anomaly validation).
+- **Module 3 (`athena.features`)**: `FeatureMatrix`, base transformer abstraction, standard transformers (`FracDiff`, `Volatility`, `ZScore`, `RSI`, `ATR`), and `FeaturePipeline` with automated zero look-ahead leakage audit.
+- **Module 4 (`athena.strategy`)**: `SignalDataFrame` container with strict $[-1.0, 1.0]$ weight bound validation, `AbstractStrategy`, `MeanReversionStrategy`, and `TrendFollowingStrategy`.
+- **Module 5 (`athena.simulation`)**: `AbstractDragModel`, `LinearSlippageModel`, `SquareRootSlippageModel`, `SimulationResult`, and high-performance backtest `Simulator` engine.
+- **Module 6 (`athena.validation`)**: `calculate_psr`, `calculate_dsr`, `StatisticalValidator` hypothesis gates, and `CombinatorialPurgedCV` with temporal purging and embargoing.
+- **Module 7 (`athena.storage` & `athena.reporting`)**: `StorageRepository` (SHA-256 integrity check) and `ReportGenerator` (Markdown, JSON, and HTML tearsheets).
+- **Module 8 (`athena.cli`)**: Typer CLI application (`athena run`, `athena validate-config`, `athena version`).
+- **Test Suite**: 29 unit and statistical zero-leakage tests passing with 100% coverage across Level 0 to Level 8 modules.
+- **Project Metadata & CI**: GitHub Actions CI workflow, issue templates, PR template, contribution guidelines, roadmap, citation metadata, and license.

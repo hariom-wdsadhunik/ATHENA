@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use ATHENA v2 in your quantitative research papers or academic work, please cite it as below."
+authors:
+  - name: "ATHENA Core Quantitative Architecture Team"
+title: "ATHENA v2: Quantitative Research Laboratory"
+version: 0.1.0
+date-released: 2026-07-31
+url: "https://github.com/ATHENA-Research-Lab/ATHENA"
+repository-code: "https://github.com/ATHENA-Research-Lab/ATHENA"
+license: MIT
+keywords:
+  - quantitative research
+  - financial machine learning
+  - statistical validation
+  - fractional differentiation
+  - zero-leakage audit

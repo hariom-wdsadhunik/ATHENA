@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "athena"
+version = "2.0.0"
+description = "ATHENA v2 — Quantitative Research Laboratory"
+readme = "docs/00_README.md"
+requires-python = ">=3.11"
+license = {text = "Proprietary / Institutional"}
+authors = [
+    {name = "ATHENA Quantitative Research Team"}
+]
+dependencies = [
+    "pydantic>=2.7.0",
+    "pyyaml>=6.0",
+    "pyarrow>=15.0.0",
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "pandas>=2.2.0",
+    "structlog>=24.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "hypothesis>=6.100.0",
+    "mypy>=1.9.0",
+    "ruff>=0.4.0",
+    "types-pyyaml>=6.0.12",
+]
+
+[project.scripts]
+athena-research = "athena.cli.main:cli_entrypoint"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+warn_unreachable = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM"]
+ignore = []
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v --strict-markers"
