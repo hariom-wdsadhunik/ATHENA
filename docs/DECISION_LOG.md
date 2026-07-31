@@ -36,3 +36,14 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Removed `PipelineRunner` from `src/athena/core/__init__.py`.
   - Updated imports in `src/athena/cli.py`, `src/athena/__init__.py`, and `tests/unit/test_runner_cli.py`.
 - **Impact**: Restores 100% self-contained Layer 0 isolation as mandated by ADR-0002.
+
+---
+
+### [2026-07-31] DL-0004: Config-Driven PipelineRunner via Registries (ENG-02)
+
+- **Context**: `PipelineRunner` hardcoded feature transformer instances and used string matching (`if "trend" in strategy_name...`) to instantiate strategies, preventing external plugin extensions.
+- **Decision**:
+  - Exported `FEATURE_TRANSFORMER_REGISTRY` in `athena.features` and registered standard transformers (`FractionalDiffTransformer`, `RollingZScoreTransformer`, `RollingVolatilityTransformer`, `RSIFeatureTransformer`, `ATRFeatureTransformer`).
+  - Exported `STRATEGY_REGISTRY` in `athena.strategy` and registered reference strategies (`MeanReversionStrategy`, `TrendFollowingStrategy`).
+  - Refactored `PipelineRunner.execute_experiment()` to dynamically look up transformer classes and strategy classes from registries using `t_cfg.name` and `exp_config.strategy.class_name`, instantiating them with `**parameters`.
+- **Impact**: Eliminates hardcoded component selection in `PipelineRunner`. Allows future feature and strategy plugins to work seamlessly without modifying runner code.

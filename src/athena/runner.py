@@ -8,11 +8,11 @@ from athena.core.events import EventBus
 from athena.core.exceptions import AthenaEngineError
 from athena.core.logging import get_logger
 from athena.data import DataCleaner, DataLoader
-from athena.features import FeaturePipeline, FractionalDiffTransformer, RSIFeatureTransformer, RollingZScoreTransformer
+from athena.features import FEATURE_TRANSFORMER_REGISTRY, FeaturePipeline
 from athena.reporting import ReportGenerator
 from athena.simulation import LinearSlippageModel, Simulator
 from athena.storage import StorageRepository
-from athena.strategy import MeanReversionStrategy, TrendFollowingStrategy
+from athena.strategy import STRATEGY_REGISTRY
 from athena.validation import StatisticalValidator
 
 logger = get_logger("athena.runner")
@@ -60,28 +60,26 @@ class PipelineRunner:
         except Exception as err:
             raise AthenaEngineError(f"Stage 2 (Data Ingestion & Cleaning) failed: {err}") from err
 
-        # 3. Compute Features
+        # 3. Dynamic Feature Engineering (via FEATURE_TRANSFORMER_REGISTRY)
         try:
             pipeline = FeaturePipeline(audit_leakage=True)
-            transformers = [
-                FractionalDiffTransformer(d=0.4, lookback_window=10),
-                RollingZScoreTransformer(window=20),
-                RSIFeatureTransformer(period=14),
-            ]
+            transformers = []
+            for t_cfg in exp_config.feature_pipeline.transformers:
+                transformer_cls = FEATURE_TRANSFORMER_REGISTRY.get(t_cfg.name)
+                transformer_instance = transformer_cls(**t_cfg.parameters)
+                transformers.append(transformer_instance)
+
             feature_matrix = pipeline.transform(cleaned_table, transformers)
             logger.info("Feature engineering complete", num_features=feature_matrix.num_features)
         except Exception as err:
             raise AthenaEngineError(f"Stage 3 (Feature Engineering) failed: {err}") from err
 
-        # 4. Strategy Signal Generation
+        # 4. Dynamic Strategy Signal Generation (via STRATEGY_REGISTRY)
         try:
-            strategy_name = getattr(exp_config.strategy, "name", None) or exp_config.strategy.class_name
-            if "trend" in strategy_name.lower():
-                strategy = TrendFollowingStrategy(feature_col="frac_diff_0.4")
-            else:
-                strategy = MeanReversionStrategy(zscore_col="zscore_20", entry_threshold=1.5)
+            strategy_cls = STRATEGY_REGISTRY.get(exp_config.strategy.class_name)
+            strategy_instance = strategy_cls(**exp_config.strategy.parameters)
 
-            signals = strategy.generate_signals(feature_matrix)
+            signals = strategy_instance.generate_signals(feature_matrix)
             logger.info("Strategy signals generated", signal_rows=signals.num_rows)
         except Exception as err:
             raise AthenaEngineError(f"Stage 4 (Strategy Signal Generation) failed: {err}") from err

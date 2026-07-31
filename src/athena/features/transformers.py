@@ -1,27 +1,23 @@
-"""Standard quantitative feature transformers for ATHENA v2.
-
-Implements vectorized feature transformations with zero look-ahead data leakage:
-Fractional Differentiation, Rolling Volatility, Rolling Z-Score, RSI, and ATR.
-"""
+"""Standard quantitative feature transformers for ATHENA v2."""
 
 import numpy as np
 import pyarrow as pa
 
 from athena.core.exceptions import FeatureCalculationError
+from athena.core.registry import Registry
 from athena.features.base import AbstractFeatureTransformer
+
+FEATURE_TRANSFORMER_REGISTRY = Registry[type[AbstractFeatureTransformer]]("feature_transformers")
 
 
 def get_fractional_weights(d: float, size: int) -> np.ndarray:
-    """Compute expansion weights for fractional differentiation.
-
-    w_0 = 1, w_k = -w_{k-1} * (d - k + 1) / k
-    """
     w = [1.0]
     for k in range(1, size):
         w.append(-w[-1] * (d - k + 1) / k)
     return np.array(w[::-1])
 
 
+@FEATURE_TRANSFORMER_REGISTRY.register("FractionalDiffTransformer")
 class FractionalDiffTransformer(AbstractFeatureTransformer):
     """Fractionally differenced time-series transformer for memory preservation & stationarity."""
 
@@ -31,13 +27,10 @@ class FractionalDiffTransformer(AbstractFeatureTransformer):
         self.threshold = threshold
 
     def transform(self, table: pa.Table) -> pa.Array:
-        """Compute fractionally differenced series on close prices."""
         try:
             close_prices = table["close"].to_numpy()
             n = len(close_prices)
             weights = get_fractional_weights(self.d, self.lookback_window)
-
-            # Keep weights exceeding absolute threshold
             weights = weights[np.abs(weights) >= self.threshold]
             window_len = len(weights)
 
@@ -51,6 +44,7 @@ class FractionalDiffTransformer(AbstractFeatureTransformer):
             raise FeatureCalculationError(f"Fractional differentiation failed: {err}") from err
 
 
+@FEATURE_TRANSFORMER_REGISTRY.register("RollingVolatilityTransformer")
 class RollingVolatilityTransformer(AbstractFeatureTransformer):
     """Rolling standard deviation of log returns."""
 
@@ -59,7 +53,6 @@ class RollingVolatilityTransformer(AbstractFeatureTransformer):
         self.window = window
 
     def transform(self, table: pa.Table) -> pa.Array:
-        """Compute rolling standard deviation of log returns."""
         try:
             close = table["close"].to_numpy()
             log_returns = np.zeros_like(close)
@@ -77,6 +70,7 @@ class RollingVolatilityTransformer(AbstractFeatureTransformer):
             raise FeatureCalculationError(f"Rolling volatility calculation failed: {err}") from err
 
 
+@FEATURE_TRANSFORMER_REGISTRY.register("RollingZScoreTransformer")
 class RollingZScoreTransformer(AbstractFeatureTransformer):
     """Rolling Z-score normalization: (x - mean) / std."""
 
@@ -85,7 +79,6 @@ class RollingZScoreTransformer(AbstractFeatureTransformer):
         self.window = window
 
     def transform(self, table: pa.Table) -> pa.Array:
-        """Compute rolling Z-score on close prices."""
         try:
             close = table["close"].to_numpy()
             n = len(close)
@@ -105,6 +98,7 @@ class RollingZScoreTransformer(AbstractFeatureTransformer):
             raise FeatureCalculationError(f"Rolling Z-score calculation failed: {err}") from err
 
 
+@FEATURE_TRANSFORMER_REGISTRY.register("RSIFeatureTransformer")
 class RSIFeatureTransformer(AbstractFeatureTransformer):
     """Relative Strength Index (RSI) momentum transformer."""
 
@@ -113,7 +107,6 @@ class RSIFeatureTransformer(AbstractFeatureTransformer):
         self.period = period
 
     def transform(self, table: pa.Table) -> pa.Array:
-        """Compute RSI indicator values."""
         try:
             close = table["close"].to_numpy()
             n = len(close)
@@ -141,6 +134,7 @@ class RSIFeatureTransformer(AbstractFeatureTransformer):
             raise FeatureCalculationError(f"RSI calculation failed: {err}") from err
 
 
+@FEATURE_TRANSFORMER_REGISTRY.register("ATRFeatureTransformer")
 class ATRFeatureTransformer(AbstractFeatureTransformer):
     """Average True Range (ATR) extreme volatility transformer."""
 
@@ -149,7 +143,6 @@ class ATRFeatureTransformer(AbstractFeatureTransformer):
         self.period = period
 
     def transform(self, table: pa.Table) -> pa.Array:
-        """Compute True Range and ATR."""
         try:
             high = table["high"].to_numpy()
             low = table["low"].to_numpy()

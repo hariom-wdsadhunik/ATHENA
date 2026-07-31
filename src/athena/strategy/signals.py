@@ -1,16 +1,17 @@
-"""Reference quantitative strategy implementations for ATHENA v2.
-
-Implements MeanReversionStrategy and TrendFollowingStrategy inheriting from AbstractStrategy.
-"""
+"""Reference quantitative strategy implementations for ATHENA v2."""
 
 import numpy as np
 import pyarrow as pa
 
 from athena.core.exceptions import StrategyExecutionError
+from athena.core.registry import Registry
 from athena.features.base import FeatureMatrix
 from athena.strategy.base import AbstractStrategy
 
+STRATEGY_REGISTRY = Registry[type[AbstractStrategy]]("strategies")
 
+
+@STRATEGY_REGISTRY.register("MeanReversionStrategy")
 class MeanReversionStrategy(AbstractStrategy):
     """Mean-reversion alpha strategy using rolling Z-score feature thresholds."""
 
@@ -20,7 +21,6 @@ class MeanReversionStrategy(AbstractStrategy):
         self.entry_threshold = entry_threshold
 
     def compute_weights(self, feature_matrix: FeatureMatrix) -> pa.Array:
-        """Generate long/short weights based on Z-score threshold breaches."""
         if self.zscore_col not in feature_matrix.column_names:
             raise StrategyExecutionError(f"Required Z-score column '{self.zscore_col}' not found in FeatureMatrix.")
 
@@ -32,10 +32,8 @@ class MeanReversionStrategy(AbstractStrategy):
             if np.isnan(z):
                 weights[i] = 0.0
             elif z > self.entry_threshold:
-                # Overbought: short signal (-1.0)
                 weights[i] = -1.0
             elif z < -self.entry_threshold:
-                # Oversold: long signal (+1.0)
                 weights[i] = 1.0
             else:
                 weights[i] = 0.0
@@ -43,6 +41,7 @@ class MeanReversionStrategy(AbstractStrategy):
         return pa.array(weights, type=pa.float64())
 
 
+@STRATEGY_REGISTRY.register("TrendFollowingStrategy")
 class TrendFollowingStrategy(AbstractStrategy):
     """Trend-following alpha strategy using fractionally differenced or trend feature direction."""
 
@@ -51,7 +50,6 @@ class TrendFollowingStrategy(AbstractStrategy):
         self.feature_col = feature_col
 
     def compute_weights(self, feature_matrix: FeatureMatrix) -> pa.Array:
-        """Generate trend-following weights based on feature direction."""
         if self.feature_col not in feature_matrix.column_names:
             raise StrategyExecutionError(f"Required feature column '{self.feature_col}' not found in FeatureMatrix.")
 

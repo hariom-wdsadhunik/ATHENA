@@ -43,6 +43,9 @@ feature_pipeline:
     - name: "FractionalDiffTransformer"
       parameters:
         d: 0.4
+    - name: "RollingZScoreTransformer"
+      parameters:
+        window: 20
 strategy:
   class_name: "MeanReversionStrategy"
   parameters:
@@ -116,8 +119,12 @@ dataset:
 feature_pipeline:
   transformers:
     - name: "FractionalDiffTransformer"
+      parameters:
+        d: 0.4
 strategy:
-  class_name: "MeanReversionStrategy"
+  class_name: "TrendFollowingStrategy"
+  parameters:
+    feature_col: "frac_diff_0.4"
 """
         data_table = create_sample_ohlcv_table(60)
         pq.write_table(data_table, data_path)

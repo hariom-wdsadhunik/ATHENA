@@ -1,13 +1,10 @@
-"""Feature Engine package for ATHENA v2.
-
-Provides Level 3 feature transformation abstractions, zero look-ahead bias audit pipelines,
-and standard quantitative feature transformers.
-"""
+"""Feature Engine package for ATHENA v2."""
 
 from athena.features.base import AbstractFeatureTransformer, FeatureMatrix
 from athena.features.pipeline import FeaturePipeline
 from athena.features.transformers import (
     ATRFeatureTransformer,
+    FEATURE_TRANSFORMER_REGISTRY,
     FractionalDiffTransformer,
     RSIFeatureTransformer,
     RollingVolatilityTransformer,
@@ -17,6 +14,7 @@ from athena.features.transformers import (
 __all__ = [
     "ATRFeatureTransformer",
     "AbstractFeatureTransformer",
+    "FEATURE_TRANSFORMER_REGISTRY",
     "FeatureMatrix",
     "FeaturePipeline",
     "FractionalDiffTransformer",
