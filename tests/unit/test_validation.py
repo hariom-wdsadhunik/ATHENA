@@ -1,6 +1,6 @@
 """Unit tests for ATHENA v2 statistical validation engine (athena.validation)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pyarrow as pa
@@ -9,13 +9,18 @@ import pytest
 from athena.core.exceptions import InsufficientDataError
 from athena.models.research import ValidationResult
 from athena.simulation.result import SimulationResult
-from athena.validation import CombinatorialPurgedCV, StatisticalValidator, calculate_dsr, calculate_psr
+from athena.validation import (
+    CombinatorialPurgedCV,
+    StatisticalValidator,
+    calculate_dsr,
+    calculate_psr,
+)
 
 
 @pytest.fixture
 def mock_simulation_result() -> SimulationResult:
     """Fixture producing a mock SimulationResult with 100 periods of equity data."""
-    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(100)]
     symbols = ["BTC-USDT"] * 100
 

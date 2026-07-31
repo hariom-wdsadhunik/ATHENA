@@ -4,16 +4,15 @@ Ingests raw market time-series (Parquet / CSV) into PyArrow tables with strict
 schema enforcement and temporal boundary slicing.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.csv as pa_csv
 import pyarrow.parquet as pq
 
-from athena.core.exceptions import DataIngestionError, DateRangeBoundsError, SchemaMismatchError
+from athena.core.exceptions import DataIngestionError, DateRangeBoundsError
 from athena.core.types import Symbol
 from athena.data.schemas import OHLCV_PYARROW_SCHEMA, validate_pyarrow_schema
 
@@ -85,9 +84,9 @@ class DataLoader:
 
         # Ensure datetime bounds are UTC timezone-aware timestamps
         if start_date.tzinfo is None:
-            start_date = start_date.replace(tzinfo=timezone.utc)
+            start_date = start_date.replace(tzinfo=UTC)
         if end_date.tzinfo is None:
-            end_date = end_date.replace(tzinfo=timezone.utc)
+            end_date = end_date.replace(tzinfo=UTC)
 
         # Symbol filtering if symbol column contains multiple symbols
         if "symbol" in table.column_names:

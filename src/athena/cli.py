@@ -1,6 +1,7 @@
 """Command Line Interface (CLI) entry point for ATHENA v2."""
 
 from pathlib import Path
+
 import typer
 
 from athena import __version__

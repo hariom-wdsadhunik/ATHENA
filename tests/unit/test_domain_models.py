@@ -1,6 +1,6 @@
 """Unit tests for ATHENA v2 canonical domain models (athena.models)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -27,7 +27,7 @@ class TestMarketDomainModels:
 
     def test_candle_valid_creation_and_serialization(self) -> None:
         """Verify valid Candle instantiation and immutability."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         candle = Candle(
             timestamp=now,
             symbol="BTC-USDT",
@@ -47,7 +47,7 @@ class TestMarketDomainModels:
 
     def test_candle_invalid_price_bounds(self) -> None:
         """Verify Candle raises ValidationError on invalid price bounds."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         # high < max(open, close)
         with pytest.raises(ValidationError):
             Candle(
@@ -74,8 +74,8 @@ class TestMarketDomainModels:
 
     def test_dataset_date_bounds_validation(self) -> None:
         """Verify Dataset date range validation."""
-        start = datetime(2025, 1, 1, tzinfo=timezone.utc)
-        end = datetime(2025, 12, 31, tzinfo=timezone.utc)
+        start = datetime(2025, 1, 1, tzinfo=UTC)
+        end = datetime(2025, 12, 31, tzinfo=UTC)
         dataset = Dataset(
             dataset_id="ds_001",
             symbol="BTC-USDT",
@@ -101,7 +101,7 @@ class TestMarketDomainModels:
 
     def test_order_trade_position_models(self) -> None:
         """Verify Order, Trade, and Position model instantiation."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         order = Order(
             order_id="ord_01",
             timestamp=now,
@@ -143,7 +143,7 @@ class TestResearchDomainModels:
         feature = Feature(name="vol_atr_14", category="volatility", lookback_window=14, is_stationary=True)
         assert feature.is_stationary is True
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         signal = Signal(timestamp=now, symbol="BTC-USDT", weight=0.75)
         assert signal.weight == 0.75
 

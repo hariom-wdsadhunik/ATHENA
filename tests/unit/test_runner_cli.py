@@ -1,8 +1,8 @@
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
 import pyarrow as pa
 import pyarrow.parquet as pq
-import pytest
 from typer.testing import CliRunner
 
 from athena.cli import app
@@ -11,7 +11,7 @@ from athena.runner import PipelineRunner
 
 
 def create_sample_ohlcv_table(num_bars: int = 60) -> pa.Table:
-    base_time = datetime(2024, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2024, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(num_bars)]
     return pa.Table.from_arrays(
         [
@@ -29,7 +29,7 @@ def create_sample_ohlcv_table(num_bars: int = 60) -> pa.Table:
 
 class TestPipelineRunnerAndCLI:
     def test_pipeline_runner_end_to_end(self, tmp_path: Path) -> None:
-        config_content = f"""
+        config_content = """
 experiment_id: "exp_runner_test"
 researcher: "Lead Architect"
 dataset:
@@ -79,7 +79,7 @@ validation:
         assert "ATHENA v2" in result.stdout
 
     def test_cli_validate_config_command(self, tmp_path: Path) -> None:
-        config_content = f"""
+        config_content = """
 experiment_id: "exp_val_cfg"
 researcher: "Quant"
 dataset:

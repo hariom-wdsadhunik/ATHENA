@@ -4,10 +4,10 @@ Defines immutable Pydantic models for Features, Signals, Hypotheses, Experiments
 ValidationResults, and Reports.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from athena.core.types import FeatureName, Symbol
 
@@ -97,7 +97,7 @@ class Experiment(BaseModel):
     title: str = Field(..., description="Descriptive experiment title.")
     researcher: str = Field(..., description="Quantitative researcher name.")
     hypothesis: Hypothesis = Field(..., description="Formal research hypothesis.")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Creation UTC timestamp.")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC), description="Creation UTC timestamp.")
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize experiment to dictionary."""
@@ -111,7 +111,7 @@ class Report(BaseModel):
 
     report_id: str = Field(..., description="Unique report identifier.")
     experiment_id: str = Field(..., description="Associated experiment identifier.")
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Generation UTC timestamp.")
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC), description="Generation UTC timestamp.")
     validation_result: ValidationResult = Field(..., description="Statistical validation result.")
     sha256_hash: str = Field(..., description="SHA-256 integrity hash of report artifact.")
 

@@ -5,7 +5,7 @@ applying market drag models and tracking account equity state.
 """
 
 from datetime import datetime
-import numpy as np
+
 import pyarrow as pa
 
 from athena.core.exceptions import SimulationError
@@ -56,7 +56,7 @@ class Simulator:
         timestamps = market_data["timestamp"].to_pylist()
         symbols = market_data["symbol"].to_pylist()
         close_prices = market_data["close"].to_numpy()
-        target_weights = signals.table["weight"].to_numpy()
+        target_weights = signals.get_weights().to_numpy()
 
         cash = float(self.initial_capital)
         current_position_units = 0.0
@@ -169,8 +169,8 @@ class Simulator:
         )
 
         return SimulationResult(
-            equity_table=equity_table,
-            trade_table=trade_table,
-            position_table=position_table,
+            equity_curve=equity_table,
+            trades_table=trade_table,
+            positions_table=position_table,
             initial_capital=self.initial_capital,
         )

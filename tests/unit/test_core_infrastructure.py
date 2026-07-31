@@ -1,6 +1,5 @@
 """Unit tests for ATHENA v2 core infrastructure (exceptions and types)."""
 
-from datetime import datetime, timezone
 
 import pytest
 
@@ -8,8 +7,8 @@ from athena.core.exceptions import (
     ArtifactChecksumError,
     AthenaError,
     ConfigNotFoundError,
-    ConfigValidationError,
     ConfigurationError,
+    ConfigValidationError,
     DataCleaningError,
     DataError,
     DataIngestionError,

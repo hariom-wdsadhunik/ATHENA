@@ -5,10 +5,13 @@ and StatisticalValidator hypothesis decision gates.
 """
 
 import numpy as np
+from scipy.stats import kurtosis, norm, skew
 
-from scipy.stats import norm, skew, kurtosis
-
-from athena.core.constants import DEFAULT_BENCHMARK_SHARPE, DEFAULT_CONFIDENCE_LEVEL, MIN_STATISTICAL_SAMPLES
+from athena.core.constants import (
+    DEFAULT_BENCHMARK_SHARPE,
+    DEFAULT_CONFIDENCE_LEVEL,
+    MIN_STATISTICAL_SAMPLES,
+)
 from athena.core.exceptions import InsufficientDataError
 from athena.models.research import Metric, ValidationResult
 from athena.simulation.result import SimulationResult

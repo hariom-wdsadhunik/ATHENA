@@ -8,7 +8,7 @@ import json
 import platform
 import sys
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -17,7 +17,7 @@ class ExecutionMetadata:
     """Immutable execution context and environment metadata tag."""
 
     run_id: str
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     python_version: str = field(default_factory=lambda: sys.version.split()[0])
     platform_system: str = field(default_factory=platform.system)
     platform_machine: str = field(default_factory=platform.machine)

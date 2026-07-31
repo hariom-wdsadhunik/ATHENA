@@ -3,8 +3,8 @@
 Defines immutable Pydantic models for Candles (OHLCV), Datasets, Orders, Trades, and Positions.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Literal
+from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 

@@ -4,7 +4,7 @@ Verifies that feature transformers strictly enforce temporal isolation (Tenet II
 Features computed at time t must be 100% invariant when future prices at t + k are perturbed.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pyarrow as pa
@@ -13,13 +13,13 @@ import pytest
 from athena.core.exceptions import LookAheadLeakageError
 from athena.data.schemas import OHLCV_PYARROW_SCHEMA
 from athena.features import (
-    ATRFeatureTransformer,
     AbstractFeatureTransformer,
+    ATRFeatureTransformer,
     FeaturePipeline,
     FractionalDiffTransformer,
-    RSIFeatureTransformer,
     RollingVolatilityTransformer,
     RollingZScoreTransformer,
+    RSIFeatureTransformer,
 )
 
 
@@ -43,7 +43,7 @@ class LeakageTransformer(AbstractFeatureTransformer):
 @pytest.fixture
 def synthetic_ohlcv_table() -> pa.Table:
     """Fixture producing 200 bars of synthetic data."""
-    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(200)]
 
     np.random.seed(123)

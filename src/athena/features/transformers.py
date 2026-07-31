@@ -7,7 +7,7 @@ from athena.core.exceptions import FeatureCalculationError
 from athena.core.registry import Registry
 from athena.features.base import AbstractFeatureTransformer
 
-FEATURE_TRANSFORMER_REGISTRY = Registry[type[AbstractFeatureTransformer]]("feature_transformers")
+FEATURE_TRANSFORMER_REGISTRY = Registry[AbstractFeatureTransformer]("feature_transformers")
 
 
 def get_fractional_weights(d: float, size: int) -> np.ndarray:

@@ -4,7 +4,7 @@ Provides Level 0 type definitions shared across all ATHENA package layers.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import TypeAlias
 
 # Core Primitive Type Aliases
@@ -13,7 +13,7 @@ Timestamp: TypeAlias = datetime
 FeatureName: TypeAlias = str
 
 
-class TimeFrame(str, Enum):
+class TimeFrame(StrEnum):
     """Supported market time-series granularity timeframes."""
 
     TICK = "tick"
@@ -24,7 +24,7 @@ class TimeFrame(str, Enum):
     DAY_1 = "1d"
 
 
-class BarField(str, Enum):
+class BarField(StrEnum):
     """Standard OHLCV column field identifiers."""
 
     TIMESTAMP = "timestamp"
@@ -36,14 +36,14 @@ class BarField(str, Enum):
     VOLUME = "volume"
 
 
-class TradeSide(str, Enum):
+class TradeSide(StrEnum):
     """Market order or trade side aggressor direction."""
 
     BUY = "BUY"
     SELL = "SELL"
 
 
-class ExecutionType(str, Enum):
+class ExecutionType(StrEnum):
     """Backtest simulation order execution type."""
 
     MARKET = "MARKET"

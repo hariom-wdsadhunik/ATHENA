@@ -9,9 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **ENG-04**: Established `pyproject.toml` as single machine-readable source of truth for runtime and dev dependencies under Major Bounded SemVer ranges (`pkg>=X.Y.Z,<(X+1).0.0`). Declared `"typer>=0.12.0,<1.0.0"` runtime dependency, updated ADR-0001, updated CI workflow (`pip install -e .[dev]`), and published institutional `docs/DEPENDENCY_POLICY.md`.
+- **ENG-02**: Integrated `FEATURE_TRANSFORMER_REGISTRY` and `STRATEGY_REGISTRY` into `PipelineRunner`. `PipelineRunner.execute_experiment()` is now 100% configuration-driven and dynamically instantiates feature transformers and strategy classes from `ExperimentConfig` without hardcoded class branches.
+
 ### Fixed
 - **ENG-03**: Removed silent `except Exception: return` block in `FeaturePipeline._verify_zero_leakage()`. Transformation errors encountered on synthetic perturbed data now raise `FeatureCalculationError`, guaranteeing that audit calculation failures strictly fail the audit rather than passing silently.
-- **ENG-02**: Integrated `FEATURE_TRANSFORMER_REGISTRY` and `STRATEGY_REGISTRY` into `PipelineRunner`. `PipelineRunner.execute_experiment()` is now 100% configuration-driven and dynamically instantiates feature transformers and strategy classes from `ExperimentConfig` without hardcoded class branches.
 - **ENG-01**: Resolved Level 0 architecture isolation breach by moving `PipelineRunner` from `athena.core.runner` to `athena.runner` (Level 8) and purging Level 8 imports from `athena.core.__init__.py`. Restored 100% self-contained Layer 0 isolation per ADR-0002.
 
 ---

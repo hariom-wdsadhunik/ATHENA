@@ -1,6 +1,5 @@
 """Unit tests for ATHENA v2 extended Level 0 core infrastructure (registry, result, events, metadata, constants, interfaces, logging)."""
 
-from datetime import datetime, timezone
 
 import pytest
 

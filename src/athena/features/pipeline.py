@@ -5,7 +5,6 @@ Orchestrates sequential feature transformation execution with automated zero loo
 
 import numpy as np
 import pyarrow as pa
-import pyarrow.compute as pc
 
 from athena.core.exceptions import FeatureCalculationError, LookAheadLeakageError
 from athena.data.schemas import OHLCV_PYARROW_SCHEMA, validate_pyarrow_schema

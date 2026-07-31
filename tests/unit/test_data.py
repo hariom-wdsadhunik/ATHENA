@@ -1,20 +1,25 @@
 """Unit tests for ATHENA v2 data layer (athena.data)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from athena.core.exceptions import DataCleaningError, DataIngestionError, DateRangeBoundsError, SchemaMismatchError
-from athena.data import DataCleaner, DataLoader, OHLCV_PYARROW_SCHEMA, validate_pyarrow_schema
+from athena.core.exceptions import (
+    DataCleaningError,
+    DataIngestionError,
+    DateRangeBoundsError,
+    SchemaMismatchError,
+)
+from athena.data import OHLCV_PYARROW_SCHEMA, DataCleaner, DataLoader, validate_pyarrow_schema
 
 
 @pytest.fixture
 def sample_ohlcv_table() -> pa.Table:
     """Fixture generating a valid PyArrow OHLCV table with 10 bars."""
-    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(10)]
 
     symbols = ["BTC-USDT"] * 10
@@ -66,8 +71,8 @@ class TestDataLoader:
         pq.write_table(sample_ohlcv_table, file_path)
 
         loader = DataLoader()
-        start = datetime(2025, 1, 1, 0, 2, tzinfo=timezone.utc)
-        end = datetime(2025, 1, 1, 0, 5, tzinfo=timezone.utc)
+        start = datetime(2025, 1, 1, 0, 2, tzinfo=UTC)
+        end = datetime(2025, 1, 1, 0, 5, tzinfo=UTC)
 
         result_table = loader.load_ohlcv(file_path, "BTC-USDT", start, end)
 
@@ -77,8 +82,8 @@ class TestDataLoader:
     def test_file_not_found_raises_ingestion_error(self) -> None:
         """Verify DataIngestionError when file is missing."""
         loader = DataLoader()
-        start = datetime(2025, 1, 1, tzinfo=timezone.utc)
-        end = datetime(2025, 1, 2, tzinfo=timezone.utc)
+        start = datetime(2025, 1, 1, tzinfo=UTC)
+        end = datetime(2025, 1, 2, tzinfo=UTC)
 
         with pytest.raises(DataIngestionError):
             loader.load_ohlcv("nonexistent_data.parquet", "BTC-USDT", start, end)
@@ -89,8 +94,8 @@ class TestDataLoader:
         pq.write_table(sample_ohlcv_table, file_path)
 
         loader = DataLoader()
-        out_of_bounds_start = datetime(2030, 1, 1, tzinfo=timezone.utc)
-        out_of_bounds_end = datetime(2030, 1, 2, tzinfo=timezone.utc)
+        out_of_bounds_start = datetime(2030, 1, 1, tzinfo=UTC)
+        out_of_bounds_end = datetime(2030, 1, 2, tzinfo=UTC)
 
         with pytest.raises(DateRangeBoundsError):
             loader.load_ohlcv(file_path, "BTC-USDT", out_of_bounds_start, out_of_bounds_end)
@@ -109,7 +114,7 @@ class TestDataCleaner:
 
     def test_clean_ohlcv_high_low_violation(self) -> None:
         """Verify DataCleaningError raised when high < max(open, close)."""
-        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
         invalid_table = pa.Table.from_arrays(
             [
                 pa.array([base_time], type=pa.timestamp("ns", tz="UTC")),
@@ -131,7 +136,7 @@ class TestDataCleaner:
 
     def test_clean_ohlcv_non_monotonic_timestamps(self) -> None:
         """Verify DataCleaningError raised when timestamps are non-monotonic."""
-        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
         unordered_times = [base_time + timedelta(minutes=1), base_time]  # Unordered
 
         invalid_table = pa.Table.from_arrays(

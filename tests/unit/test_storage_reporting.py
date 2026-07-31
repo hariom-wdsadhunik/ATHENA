@@ -1,8 +1,8 @@
 """Unit tests for ATHENA v2 Storage and Reporting layers (athena.storage & athena.reporting)."""
 
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
 import tempfile
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pyarrow as pa
@@ -18,7 +18,7 @@ from athena.storage import StorageRepository
 @pytest.fixture
 def sample_simulation_and_validation() -> tuple[SimulationResult, ValidationResult]:
     """Fixture producing mock simulation and validation result objects."""
-    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(50)]
     symbols = ["ETH-USDT"] * 50
 

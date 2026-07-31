@@ -1,6 +1,6 @@
 """Unit tests for ATHENA v2 configuration schemas and YAML parser (athena.config)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -10,12 +10,8 @@ from athena.config import (
     DatasetConfig,
     ExperimentConfig,
     FeatureConfig,
-    FeeModelConfig,
-    SimulationConfig,
-    SlippageModelConfig,
     StrategyConfig,
     TransformerConfig,
-    ValidationConfig,
 )
 from athena.core.exceptions import ConfigNotFoundError, ConfigValidationError
 from athena.core.types import TimeFrame
@@ -29,8 +25,8 @@ class TestConfigurationSchemas:
         dataset = DatasetConfig(
             symbol="BTC-USDT",
             timeframe=TimeFrame.MINUTE_1,
-            start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
-            end_date=datetime(2025, 12, 31, tzinfo=timezone.utc),
+            start_date=datetime(2025, 1, 1, tzinfo=UTC),
+            end_date=datetime(2025, 12, 31, tzinfo=UTC),
             source_uri="data/raw/btc_1m.parquet",
         )
         feature_cfg = FeatureConfig(
@@ -62,8 +58,8 @@ class TestConfigurationSchemas:
 
     def test_dataset_config_invalid_date_range(self) -> None:
         """Verify DatasetConfig raises ValidationError when start_date > end_date."""
-        start = datetime(2025, 12, 31, tzinfo=timezone.utc)
-        end = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        start = datetime(2025, 12, 31, tzinfo=UTC)
+        end = datetime(2025, 1, 1, tzinfo=UTC)
 
         with pytest.raises(ValidationError):
             DatasetConfig(

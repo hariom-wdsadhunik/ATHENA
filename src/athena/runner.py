@@ -1,18 +1,22 @@
 """End-to-end Pipeline Runner for ATHENA v2."""
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from athena.config import ExperimentConfig
 from athena.core.events import EventBus
 from athena.core.exceptions import AthenaEngineError
 from athena.core.logging import get_logger
 from athena.data import DataCleaner, DataLoader
-from athena.features import FEATURE_TRANSFORMER_REGISTRY, FeaturePipeline
+from athena.features import (
+    FEATURE_TRANSFORMER_REGISTRY,
+    AbstractFeatureTransformer,
+    FeaturePipeline,
+)
 from athena.reporting import ReportGenerator
 from athena.simulation import LinearSlippageModel, Simulator
 from athena.storage import StorageRepository
-from athena.strategy import STRATEGY_REGISTRY
+from athena.strategy import STRATEGY_REGISTRY, AbstractStrategy
 from athena.validation import StatisticalValidator
 
 logger = get_logger("athena.runner")
@@ -63,9 +67,9 @@ class PipelineRunner:
         # 3. Dynamic Feature Engineering (via FEATURE_TRANSFORMER_REGISTRY)
         try:
             pipeline = FeaturePipeline(audit_leakage=True)
-            transformers = []
+            transformers: list[AbstractFeatureTransformer] = []
             for t_cfg in exp_config.feature_pipeline.transformers:
-                transformer_cls = FEATURE_TRANSFORMER_REGISTRY.get(t_cfg.name)
+                transformer_cls = cast(type[AbstractFeatureTransformer], FEATURE_TRANSFORMER_REGISTRY.get(t_cfg.name))
                 transformer_instance = transformer_cls(**t_cfg.parameters)
                 transformers.append(transformer_instance)
 
@@ -76,7 +80,7 @@ class PipelineRunner:
 
         # 4. Dynamic Strategy Signal Generation (via STRATEGY_REGISTRY)
         try:
-            strategy_cls = STRATEGY_REGISTRY.get(exp_config.strategy.class_name)
+            strategy_cls = cast(type[AbstractStrategy], STRATEGY_REGISTRY.get(exp_config.strategy.class_name))
             strategy_instance = strategy_cls(**exp_config.strategy.parameters)
 
             signals = strategy_instance.generate_signals(feature_matrix)
@@ -87,9 +91,11 @@ class PipelineRunner:
         # 5. Simulation Execution
         try:
             simulator = Simulator(initial_capital=exp_config.simulation.initial_capital)
-            slippage_coeff = getattr(exp_config.simulation.slippage_model, "base_slippage", None)
-            if slippage_coeff is None:
-                slippage_coeff = getattr(exp_config.simulation.slippage_model, "impact_coefficient", 0.0001)
+            raw_slippage = getattr(exp_config.simulation.slippage_model, "base_slippage", None)
+            if raw_slippage is None:
+                raw_slippage = getattr(exp_config.simulation.slippage_model, "impact_coefficient", 0.0001)
+
+            slippage_coeff = float(raw_slippage) if raw_slippage is not None else 0.0001
 
             drag_model = LinearSlippageModel(
                 fee_rate=exp_config.simulation.fee_model.maker_fee,
@@ -102,9 +108,11 @@ class PipelineRunner:
 
         # 6. Statistical Validation
         try:
-            target_sharpe = getattr(exp_config.validation, "target_sharpe", None)
-            if target_sharpe is None:
-                target_sharpe = getattr(exp_config.validation, "benchmark_sharpe", 0.0)
+            raw_sharpe = getattr(exp_config.validation, "target_sharpe", None)
+            if raw_sharpe is None:
+                raw_sharpe = getattr(exp_config.validation, "benchmark_sharpe", 0.0)
+
+            target_sharpe = float(raw_sharpe) if raw_sharpe is not None else 0.0
 
             validator = StatisticalValidator(
                 benchmark_sharpe=target_sharpe,

@@ -1,6 +1,6 @@
 """Unit tests for ATHENA v2 feature engine (athena.features)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pyarrow as pa
@@ -9,21 +9,21 @@ import pytest
 from athena.core.exceptions import FeatureCalculationError
 from athena.data.schemas import OHLCV_PYARROW_SCHEMA
 from athena.features import (
-    ATRFeatureTransformer,
     AbstractFeatureTransformer,
+    ATRFeatureTransformer,
     FeatureMatrix,
     FeaturePipeline,
     FractionalDiffTransformer,
-    RSIFeatureTransformer,
     RollingVolatilityTransformer,
     RollingZScoreTransformer,
+    RSIFeatureTransformer,
 )
 
 
 @pytest.fixture
 def sample_market_table() -> pa.Table:
     """Fixture generating 100 rows of synthetic OHLCV data."""
-    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(100)]
     symbols = ["BTC-USDT"] * 100
 

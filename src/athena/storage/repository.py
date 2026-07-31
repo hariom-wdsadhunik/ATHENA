@@ -81,10 +81,10 @@ class StorageRepository:
             raise StorageError(f"Artifact files missing for experiment '{experiment_id}' in {exp_dir}")
 
         try:
-            with open(config_path, "r", encoding="utf-8") as f:
+            with open(config_path, encoding="utf-8") as f:
                 config_dict = yaml.safe_load(f)
 
-            with open(metrics_path, "r", encoding="utf-8") as f:
+            with open(metrics_path, encoding="utf-8") as f:
                 metrics_dict = json.load(f)
 
             stored_hash = hash_path.read_text(encoding="utf-8").strip()

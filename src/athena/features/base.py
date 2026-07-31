@@ -1,86 +1,47 @@
-"""Base classes and feature matrix abstractions for ATHENA v2.
-
-Defines FeatureMatrix container and AbstractFeatureTransformer base class.
-"""
+"""Abstract base classes and data containers for Feature Engine."""
 
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import cast
 
 import pyarrow as pa
 
-from athena.core.types import Symbol
-
 
 class FeatureMatrix:
-    """Immutable container wrapping a PyArrow feature table."""
+    """Immutable container wrapping PyArrow Table holding extracted features and metadata."""
 
     def __init__(self, table: pa.Table) -> None:
-        self._table = table
-
-    @property
-    def table(self) -> pa.Table:
-        """Return the underlying PyArrow table."""
-        return self._table
+        self.table = table
 
     @property
     def column_names(self) -> list[str]:
-        """Return list of column names in the feature matrix."""
-        return self._table.column_names
+        """Return list of column names in the FeatureMatrix."""
+        return cast(list[str], list(self.table.column_names))
 
     @property
     def num_rows(self) -> int:
-        """Return total number of rows."""
-        return self._table.num_rows
+        """Return row count of FeatureMatrix."""
+        return cast(int, self.table.num_rows)
 
     @property
     def num_features(self) -> int:
-        """Return total number of extracted feature columns (excluding standard OHLCV columns)."""
-        excluded = {"timestamp", "symbol", "open", "high", "low", "close", "volume"}
-        return len([c for c in self._table.column_names if c not in excluded])
+        """Return count of computed feature columns (excluding baseline OHLCV fields)."""
+        base_cols = {"timestamp", "symbol", "open", "high", "low", "close", "volume"}
+        return sum(1 for col in self.column_names if col not in base_cols)
 
-    def get_feature(self, feature_name: str) -> pa.ChunkedArray:
-        """Retrieve a specific feature column by name."""
-        return self._table[feature_name]
-
-    def to_dict(self) -> dict[str, Any]:
-        """Convert metadata summary to dictionary."""
-        return {
-            "num_rows": self.num_rows,
-            "num_features": self.num_features,
-            "columns": self.column_names,
-        }
+    def get_feature(self, name: str) -> pa.ChunkedArray:
+        """Retrieve a feature array by column name."""
+        return cast(pa.ChunkedArray, self.table[name])
 
 
 class AbstractFeatureTransformer(ABC):
     """Abstract base class for all quantitative feature transformers."""
 
-    def __init__(self, name: str, category: str, lookback_window: int) -> None:
-        self._name = name
-        self._category = category
-        self._lookback_window = lookback_window
-
-    @property
-    def name(self) -> str:
-        """Unique feature transformer instance name."""
-        return self._name
-
-    @property
-    def category(self) -> str:
-        """Feature category (e.g., 'volatility', 'momentum', 'fractional_diff')."""
-        return self._category
-
-    @property
-    def lookback_window(self) -> int:
-        """Required historical bars lookback window."""
-        return self._lookback_window
+    def __init__(self, name: str, category: str, lookback_window: int = 1) -> None:
+        self.name = name
+        self.category = category
+        self.lookback_window = lookback_window
 
     @abstractmethod
-    def transform(self, table: pa.Table) -> pa.Array | pa.ChunkedArray:
-        """Transform input PyArrow OHLCV table into a feature column array.
-
-        Args:
-            table: Input PyArrow table matching OHLCV schema.
-
-        Returns:
-            PyArrow Array/ChunkedArray containing computed float64 feature values.
-        """
+    def transform(self, table: pa.Table) -> pa.Array:
+        """Transform input OHLCV PyArrow table into a single PyArrow feature array."""
+        pass

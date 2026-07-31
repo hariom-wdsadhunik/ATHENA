@@ -57,3 +57,16 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Replaced `except Exception: return` with `except Exception as err: raise FeatureCalculationError(...) from err`.
   - Guaranteed that any transformer failure during zero-leakage audit explicitly fails the feature pipeline rather than passing silently.
 - **Impact**: Restores 100% research integrity in the zero look-ahead bias audit engine. Zero silent failures remain across the ATHENA codebase.
+
+---
+
+### [2026-07-31] DL-0006: Synchronization of Machine-Readable Dependency Bounds (ENG-04)
+
+- **Context**: `pyproject.toml` lacked `typer` runtime dependency declaration and contained open-ended minimum version bounds without upper limits, creating potential CI drift and unannounced major breaking change risks.
+- **Decision**:
+  - Established `pyproject.toml` as single PEP 621 machine-readable source of truth with Major Bounded SemVer ranges (`pkg>=X.Y.Z,<(X+1).0.0`).
+  - Added `"typer>=0.12.0,<1.0.0"` to runtime dependencies.
+  - Synchronized ADR-0001 and `docs/05_Technical_Requirements.md`.
+  - Updated `.github/workflows/ci.yml` to install dependencies via `pip install -e .[dev]`.
+  - Authored institutional policy `docs/DEPENDENCY_POLICY.md`.
+- **Impact**: Guarantees scientific repeatability, protects CI builds from upstream breaking changes, and enforces zero documentation drift.

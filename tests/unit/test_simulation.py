@@ -1,7 +1,7 @@
 """Unit tests for ATHENA v2 simulation engine (athena.simulation)."""
 
-from datetime import datetime, timedelta, timezone
 import time
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pyarrow as pa
@@ -10,14 +10,14 @@ import pytest
 from athena.core.exceptions import ExecutionDragError, SimulationError
 from athena.core.types import TradeSide
 from athena.data.schemas import OHLCV_PYARROW_SCHEMA
-from athena.simulation import LinearSlippageModel, SimulationResult, Simulator, SquareRootSlippageModel
+from athena.simulation import LinearSlippageModel, SimulationResult, Simulator
 from athena.strategy.base import SignalDataFrame
 
 
 @pytest.fixture
 def market_data_and_signals() -> tuple[pa.Table, SignalDataFrame]:
     """Fixture producing 100 bars of market data and matching signal dataframe."""
-    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(100)]
     symbols = ["BTC-USDT"] * 100
 
@@ -85,7 +85,7 @@ class TestSimulationEngine:
     def test_simulator_performance_benchmark(self) -> None:
         """Verify simulation speed benchmark SLA (< 500ms for 10,000 bars)."""
         n = 10000
-        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
         timestamps = [base_time + timedelta(minutes=i) for i in range(n)]
         symbols = ["BTC-USDT"] * n
         closes = 100.0 + np.sin(np.linspace(0, 100, n))

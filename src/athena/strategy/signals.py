@@ -8,7 +8,7 @@ from athena.core.registry import Registry
 from athena.features.base import FeatureMatrix
 from athena.strategy.base import AbstractStrategy
 
-STRATEGY_REGISTRY = Registry[type[AbstractStrategy]]("strategies")
+STRATEGY_REGISTRY = Registry[AbstractStrategy]("strategies")
 
 
 @STRATEGY_REGISTRY.register("MeanReversionStrategy")

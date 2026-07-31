@@ -1,59 +1,48 @@
-"""Structured JSON logging infrastructure for ATHENA v2.
-
-Provides contextual logger bindings and structured formatting without raw print calls.
-"""
+"""Structured logging engine for ATHENA v2 based on structlog."""
 
 import logging
 import sys
-from typing import Any
+from typing import Any, cast
 
 import structlog
+from structlog.stdlib import BoundLogger
 
 
-def configure_logging(level: str = "INFO", json_format: bool = True) -> None:
-    """Configure structlog and standard logging for ATHENA v2.
+def configure_logging(level: str = "INFO") -> None:
+    """Configure structlog JSON structured logging handlers and processors.
 
     Args:
-        level: Log level ("DEBUG", "INFO", "WARNING", "ERROR").
-        json_format: If True, output structured JSON. If False, output console text.
+        level: Log level string ("DEBUG", "INFO", "WARNING", "ERROR").
     """
 
     log_level = getattr(logging, level.upper(), logging.INFO)
 
-    processors: list[Any] = [
-        structlog.stdlib.add_log_level,
-        structlog.stdlib.add_logger_name,
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.processors.StackInfoRenderer(),
-        structlog.processors.format_exc_info,
-    ]
-
-    if json_format:
-        processors.append(structlog.processors.JSONRenderer())
-    else:
-        processors.append(structlog.dev.ConsoleRenderer())
-
     structlog.configure(
-        processors=processors,
-        logger_factory=structlog.stdlib.LoggerFactory(),
-        wrapper_class=structlog.stdlib.BoundLogger,
+        processors=[
+            structlog.contextvars.merge_contextvars,
+            structlog.processors.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.processors.StackInfoRenderer(),
+            structlog.processors.format_exc_info,
+            structlog.processors.JSONRenderer(),
+        ],
+        wrapper_class=structlog.make_filtering_bound_logger(log_level),
+        context_class=dict,
+        logger_factory=structlog.PrintLoggerFactory(sys.stderr),
         cache_logger_on_first_use=True,
     )
 
-    logging.basicConfig(
-        format="%(message)s",
-        stream=sys.stdout,
-        level=log_level,
-    )
 
-
-def get_logger(name: str) -> structlog.stdlib.BoundLogger:
-    """Obtain a structured logger bound with a specific module name.
+def get_logger(module_name: str, **default_context: Any) -> BoundLogger:
+    """Retrieve a bound structured logger instance for a given module.
 
     Args:
-        name: Name of module obtaining the logger.
+        module_name: Name of the calling module or component.
+        **default_context: Key-value context pairs to bind to all log statements.
 
     Returns:
-        Bound structured logger instance.
+        BoundLogger instance with attached module metadata.
     """
-    return structlog.get_logger(name)
+
+    logger = structlog.get_logger(module=module_name, **default_context)
+    return cast(BoundLogger, logger)

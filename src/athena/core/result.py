@@ -5,7 +5,7 @@ in inner loops or data parsing pipelines.
 """
 
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 T = TypeVar("T", covariant=True)
 E = TypeVar("E", covariant=True)

@@ -1,6 +1,6 @@
 """Unit tests for ATHENA v2 strategy SDK (athena.strategy)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pyarrow as pa
@@ -8,13 +8,18 @@ import pytest
 
 from athena.core.exceptions import StrategyExecutionError
 from athena.features import FeatureMatrix
-from athena.strategy import AbstractStrategy, MeanReversionStrategy, SignalDataFrame, TrendFollowingStrategy
+from athena.strategy import (
+    AbstractStrategy,
+    MeanReversionStrategy,
+    SignalDataFrame,
+    TrendFollowingStrategy,
+)
 
 
 @pytest.fixture
 def sample_feature_matrix() -> FeatureMatrix:
     """Fixture producing a FeatureMatrix with Z-score and FracDiff columns."""
-    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
     timestamps = [base_time + timedelta(minutes=i) for i in range(10)]
     symbols = ["BTC-USDT"] * 10
 
