@@ -18,6 +18,7 @@ from athena.features import (
     RollingZScoreTransformer,
     RSIFeatureTransformer,
 )
+from athena.features.transformers import get_fractional_weights
 
 
 @pytest.fixture
@@ -129,3 +130,33 @@ class TestFeatureTransformers:
         pipeline = FeaturePipeline(audit_leakage=True)
         with pytest.raises(FeatureCalculationError, match="requires at least one transformer"):
             pipeline.transform(sample_market_table, [])
+
+    def test_vectorized_transformers_numerical_equivalence(self, sample_market_table: pa.Table) -> None:
+        """Verify vectorized transformers output match scalar references within float64 precision."""
+        close = sample_market_table["close"].to_numpy()
+        n = len(close)
+
+        # 1. FractionalDiff scalar reference
+        d, lookback = 0.4, 10
+        weights = get_fractional_weights(d, lookback)
+        weights = weights[np.abs(weights) >= 1e-4]
+        w_len = len(weights)
+        scalar_frac = np.full(n, np.nan, dtype=np.float64)
+        for i in range(w_len - 1, n):
+            scalar_frac[i] = np.dot(weights, close[i - w_len + 1 : i + 1])
+
+        vec_frac = FractionalDiffTransformer(d=d, lookback_window=lookback).transform(sample_market_table).to_numpy()
+        valid = ~np.isnan(scalar_frac)
+        assert np.max(np.abs(scalar_frac[valid] - vec_frac[valid])) < 1e-6
+
+        # 2. RollingVolatility scalar reference
+        window = 10
+        log_ret = np.zeros_like(close)
+        log_ret[1:] = np.log(close[1:] / close[:-1])
+        scalar_vol = np.full(n, np.nan, dtype=np.float64)
+        for i in range(window, n):
+            scalar_vol[i] = np.std(log_ret[i - window + 1 : i + 1], ddof=1)
+
+        vec_vol = RollingVolatilityTransformer(window=window).transform(sample_market_table).to_numpy()
+        valid = ~np.isnan(scalar_vol)
+        assert np.array_equal(scalar_vol[valid], vec_vol[valid])

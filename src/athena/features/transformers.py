@@ -35,9 +35,11 @@ class FractionalDiffTransformer(AbstractFeatureTransformer):
             window_len = len(weights)
 
             res = np.full(n, np.nan, dtype=np.float64)
-            for i in range(window_len - 1, n):
-                window = close_prices[i - window_len + 1 : i + 1]
-                res[i] = np.dot(weights, window)
+            if n < window_len:
+                return pa.array(res, type=pa.float64())
+
+            windows = np.lib.stride_tricks.sliding_window_view(close_prices, window_len)
+            res[window_len - 1 :] = windows @ weights
 
             return pa.array(res, type=pa.float64())
         except Exception as err:
@@ -55,15 +57,16 @@ class RollingVolatilityTransformer(AbstractFeatureTransformer):
     def transform(self, table: pa.Table) -> pa.Array:
         try:
             close = table["close"].to_numpy()
+            n = len(close)
+            res = np.full(n, np.nan, dtype=np.float64)
+            if n <= self.window:
+                return pa.array(res, type=pa.float64())
+
             log_returns = np.zeros_like(close)
             log_returns[1:] = np.log(close[1:] / close[:-1])
 
-            n = len(close)
-            res = np.full(n, np.nan, dtype=np.float64)
-
-            for i in range(self.window, n):
-                sub = log_returns[i - self.window + 1 : i + 1]
-                res[i] = np.std(sub, ddof=1)
+            windows = np.lib.stride_tricks.sliding_window_view(log_returns, self.window)
+            res[self.window :] = np.std(windows[1:], axis=1, ddof=1)
 
             return pa.array(res, type=pa.float64())
         except Exception as err:
@@ -83,15 +86,17 @@ class RollingZScoreTransformer(AbstractFeatureTransformer):
             close = table["close"].to_numpy()
             n = len(close)
             res = np.full(n, np.nan, dtype=np.float64)
+            if n < self.window:
+                return pa.array(res, type=pa.float64())
 
-            for i in range(self.window - 1, n):
-                sub = close[i - self.window + 1 : i + 1]
-                mean = np.mean(sub)
-                std = np.std(sub, ddof=1)
-                if std > 1e-12:
-                    res[i] = (close[i] - mean) / std
-                else:
-                    res[i] = 0.0
+            windows = np.lib.stride_tricks.sliding_window_view(close, self.window)
+            means = np.mean(windows, axis=1)
+            stds = np.std(windows, axis=1, ddof=1)
+
+            curr_close = close[self.window - 1 :]
+            valid = stds > 1e-12
+            zscores = np.where(valid, (curr_close - means) / np.where(valid, stds, 1.0), 0.0)
+            res[self.window - 1 :] = zscores
 
             return pa.array(res, type=pa.float64())
         except Exception as err:
@@ -119,15 +124,18 @@ class RSIFeatureTransformer(AbstractFeatureTransformer):
             gains = np.where(diff > 0, diff, 0.0)
             losses = np.where(diff < 0, -diff, 0.0)
 
-            for i in range(self.period, n):
-                avg_gain = np.mean(gains[i - self.period : i])
-                avg_loss = np.mean(losses[i - self.period : i])
+            gain_windows = np.lib.stride_tricks.sliding_window_view(gains, self.period)
+            loss_windows = np.lib.stride_tricks.sliding_window_view(losses, self.period)
 
-                if avg_loss == 0:
-                    res[i] = 100.0
-                else:
-                    rs = avg_gain / avg_loss
-                    res[i] = 100.0 - (100.0 / (1.0 + rs))
+            avg_gains = np.mean(gain_windows, axis=1)
+            avg_losses = np.mean(loss_windows, axis=1)
+
+            rsi_vals = np.where(
+                avg_losses == 0,
+                100.0,
+                100.0 - (100.0 / (1.0 + (avg_gains / np.where(avg_losses == 0, 1.0, avg_losses)))),
+            )
+            res[self.period :] = rsi_vals
 
             return pa.array(res, type=pa.float64())
         except Exception as err:
@@ -156,14 +164,13 @@ class ATRFeatureTransformer(AbstractFeatureTransformer):
             tr = np.zeros(n, dtype=np.float64)
             tr[0] = high[0] - low[0]
 
-            for i in range(1, n):
-                tr1 = high[i] - low[i]
-                tr2 = abs(high[i] - close[i - 1])
-                tr3 = abs(low[i] - close[i - 1])
-                tr[i] = max(tr1, tr2, tr3)
+            tr1 = high[1:] - low[1:]
+            tr2 = np.abs(high[1:] - close[:-1])
+            tr3 = np.abs(low[1:] - close[:-1])
+            tr[1:] = np.maximum(tr1, np.maximum(tr2, tr3))
 
-            for i in range(self.period, n):
-                res[i] = np.mean(tr[i - self.period + 1 : i + 1])
+            tr_windows = np.lib.stride_tricks.sliding_window_view(tr, self.period)
+            res[self.period :] = np.mean(tr_windows[1:], axis=1)
 
             return pa.array(res, type=pa.float64())
         except Exception as err:

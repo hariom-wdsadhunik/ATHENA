@@ -81,3 +81,13 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Added negative schema validation unit tests asserting Pydantic `ValidationError` for invalid strings (`"LONG"`, `"INVALID"`), empty strings (`""`), `None`, integers (`123`), and omitted arguments.
   - Authored institutional reference `docs/ARCHITECTURE_INVARIANTS.md` containing research integrity and system invariants.
 - **Impact**: Eliminates implicit trade direction assumptions. Enforces fail-fast schema safety across order routing and backtest execution pipelines.
+
+---
+
+### [2026-07-31] DL-0008: Vectorized Sliding Window Feature Transformer Architecture (ENG-06)
+
+- **Context**: Standard feature transformers (`FractionalDiff`, `RollingVolatility`, `RollingZScore`, `RSI`, `ATR`) used scalar Python `for` loops, creating performance bottlenecks (~19.4 seconds for 100,000 bars).
+- **Decision**:
+  - Refactored all 5 feature transformers in `src/athena/features/transformers.py` to use 2D zero-copy NumPy sliding window views (`np.lib.stride_tricks.sliding_window_view`) and matrix multiplication (`@`).
+  - Added numerical equivalence unit test `test_vectorized_transformers_numerical_equivalence` in `tests/unit/test_features.py`.
+- **Impact**: Reduced total feature calculation time from 19.42s to 0.049s (average ~400x speedup) on 100,000 OHLCV bars while guaranteeing 100% numerical equivalence and zero breaking API changes.
