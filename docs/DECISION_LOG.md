@@ -91,3 +91,13 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Refactored all 5 feature transformers in `src/athena/features/transformers.py` to use 2D zero-copy NumPy sliding window views (`np.lib.stride_tricks.sliding_window_view`) and matrix multiplication (`@`).
   - Added numerical equivalence unit test `test_vectorized_transformers_numerical_equivalence` in `tests/unit/test_features.py`.
 - **Impact**: Reduced total feature calculation time from 19.42s to 0.049s (average ~400x speedup) on 100,000 OHLCV bars while guaranteeing 100% numerical equivalence and zero breaking API changes.
+
+---
+
+### [2026-07-31] DL-0009: Property-Based Testing Integration via Hypothesis (ENG-07)
+
+- **Context**: Static unit tests execute on fixed inputs, missing boundary conditions, stochastic floating-point edge cases, or zero volatility scenarios.
+- **Decision**:
+  - Integrated `hypothesis` generative property tests across 6 invariant categories: Domain Invariants, Mathematical Invariants, Shape Invariants, Temporal Invariants, Numerical Stability, and Determinism.
+  - Published institutional guides `docs/TESTING_STRATEGY.md` and `docs/PERFORMANCE_HISTORY.md`.
+- **Impact**: Stress-tests all domain models and feature transformers against hundreds of randomized time-series inputs per test run, guaranteeing mathematical safety under stochastic market data.
