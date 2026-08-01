@@ -4,13 +4,14 @@ Implements MonteCarloResampler (Trade Order Shuffle, I.I.D. Bootstrap, Politis &
 MonteCarloResult container, and MonteCarloValidator inheriting from AbstractValidator.
 """
 
+import math
 from dataclasses import dataclass
 from enum import StrEnum
-import math
 from typing import Any
 
 import numpy as np
 import pyarrow as pa
+from scipy.stats import norm
 
 from athena.core.exceptions import InsufficientDataError, ValidationEngineError
 from athena.features import AbstractFeatureTransformer
@@ -237,8 +238,8 @@ class MonteCarloValidator(AbstractValidator):
                     if trials_count > 1:
                         gamma_em = 0.5772156649015328
                         e_val = math.e
-                        z_p1 = (1.0 - gamma_em) * math.sqrt(2.0) * math.erfinv(2.0 * (1.0 - 1.0 / trials_count) - 1.0)
-                        z_p2 = gamma_em * math.sqrt(2.0) * math.erfinv(2.0 * (1.0 - 1.0 / (trials_count * e_val)) - 1.0)
+                        z_p1 = float((1.0 - gamma_em) * norm.ppf(1.0 - 1.0 / trials_count))
+                        z_p2 = float(gamma_em * norm.ppf(1.0 - 1.0 / (trials_count * e_val)))
                         sr_adj_star = float(math.sqrt(1.0 / (n - 1.0)) * (z_p1 + z_p2))
                         target_sr = max(benchmark_sharpe, sr_adj_star)
                         z_dsr = (sr_hat - target_sr) * sqrt_n_minus_1 / math.sqrt(denom_sq)
