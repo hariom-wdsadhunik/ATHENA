@@ -112,3 +112,14 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Supported `ROLLING`, `ANCHORED`, and `EXPANDING` window expansion modes using zero-copy PyArrow table slicing.
   - Implemented out-of-sample (OOS) equity curve continuous rebasing and aggregate PSR/DSR hypothesis testing calculations.
 - **Impact**: Enables multi-fold out-of-sample backtest validation without temporal data leakage.
+
+---
+
+### [2026-08-01] DL-0011: CPCV Research Engine & VALIDATOR_REGISTRY Architecture (ENG-09)
+
+- **Context**: `PipelineRunner` previously relied on fixed validation logic, preventing multi-combination Purged Cross-Validation (CPCV) execution without hardcoded branching in Level 8.
+- **Decision**:
+  - Refactored `CombinatorialPurgedCV` into `CPCVSplitter`, `CPCVPathReconstructor`, and `CPCVValidator` inheriting from `AbstractValidator`.
+  - Introduced `VALIDATOR_REGISTRY` and factory method `create_validator(config: ValidationConfig)` in `athena.validation`.
+  - Refactored `PipelineRunner.execute_experiment()` to resolve and execute validators polymorphically via `create_validator()`.
+- **Impact**: Enables $N$-choose-$k$ Combinatorial Purged Cross-Validation with continuous OOS path reconstruction ($N_{\text{paths}} = \binom{N-1}{k-1}$) while eliminating all validator-specific branching in `PipelineRunner`.

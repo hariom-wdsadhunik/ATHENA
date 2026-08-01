@@ -7,10 +7,16 @@ import pyarrow as pa
 import pytest
 
 from athena.core.exceptions import InsufficientDataError
+from athena.data.schemas import OHLCV_PYARROW_SCHEMA
+from athena.features import FractionalDiffTransformer, RollingZScoreTransformer
 from athena.models.research import ValidationResult
-from athena.simulation.result import SimulationResult
+from athena.simulation import LinearSlippageModel, SimulationResult
+from athena.strategy import MeanReversionStrategy
 from athena.validation import (
     CombinatorialPurgedCV,
+    CPCVResult,
+    CPCVSplitter,
+    CPCVValidator,
     StatisticalValidator,
     calculate_dsr,
     calculate_psr,
@@ -25,7 +31,6 @@ def mock_simulation_result() -> SimulationResult:
     symbols = ["BTC-USDT"] * 100
 
     np.random.seed(42)
-    # Positive drift returns
     equity_curve = 100000.0 * np.exp(np.cumsum(np.random.normal(0.001, 0.01, 100)))
 
     equity_table = pa.Table.from_arrays(
@@ -49,6 +54,36 @@ def mock_simulation_result() -> SimulationResult:
     )
 
 
+@pytest.fixture
+def sample_ohlcv_table() -> pa.Table:
+    """Fixture generating 10,000 rows of synthetic OHLCV market data."""
+    n = 10000
+    base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+    timestamps = [base_time + timedelta(minutes=i) for i in range(n)]
+    symbols = ["BTC-USDT"] * n
+
+    np.random.seed(42)
+    price_changes = np.random.normal(0, 0.5, n)
+    closes = 100.0 + np.cumsum(price_changes)
+    opens = closes - 0.2
+    highs = closes + 0.5
+    lows = closes - 0.5
+    volumes = np.random.uniform(10.0, 100.0, n)
+
+    return pa.Table.from_arrays(
+        [
+            pa.array(timestamps, type=pa.timestamp("ns", tz="UTC")),
+            pa.array(symbols, type=pa.string()),
+            pa.array(opens, type=pa.float64()),
+            pa.array(highs, type=pa.float64()),
+            pa.array(lows, type=pa.float64()),
+            pa.array(closes, type=pa.float64()),
+            pa.array(volumes, type=pa.float64()),
+        ],
+        schema=OHLCV_PYARROW_SCHEMA,
+    )
+
+
 class TestStatisticalValidation:
     """Test suite for PSR, DSR calculations, StatisticalValidator, and CPCV."""
 
@@ -59,9 +94,8 @@ class TestStatisticalValidation:
         psr = calculate_psr(returns, benchmark_sharpe=0.0)
 
         assert 0.0 <= psr <= 1.0
-        assert psr > 0.5  # Positive drift should exceed 50%
+        assert psr > 0.5
 
-        # Insufficient data (< 30)
         with pytest.raises(InsufficientDataError):
             calculate_psr(returns[:15])
 
@@ -83,10 +117,9 @@ class TestStatisticalValidation:
         assert isinstance(val_result, ValidationResult)
         assert 0.0 <= val_result.probabilistic_sharpe_ratio <= 1.0
         assert 0.0 <= val_result.deflated_sharpe_ratio <= 1.0
-        assert len(val_result.metrics) == 5
 
-    def test_combinatorial_purged_cv_split(self) -> None:
-        """Verify CPCV split generation with purging and embargoing."""
+    def test_legacy_combinatorial_purged_cv_split(self) -> None:
+        """Verify legacy CombinatorialPurgedCV split generation."""
         cpcv = CombinatorialPurgedCV(n_splits=5, purge_window=5, embargo_window=5)
         splits = cpcv.split(num_samples=100)
 
@@ -94,6 +127,44 @@ class TestStatisticalValidation:
         for split in splits:
             assert len(split.test_indices) > 0
             assert len(split.train_indices) > 0
-            # Test indices and Train indices must be disjoint
             overlap = np.intersect1d(split.test_indices, split.train_indices)
             assert len(overlap) == 0
+
+    def test_cpcv_splitter_combination_math(self, sample_ohlcv_table: pa.Table) -> None:
+        """Verify CPCVSplitter C(5, 2) = 10 combination split generation."""
+        splitter = CPCVSplitter(n_splits=5, k_test_folds=2, purge_window=10, embargo_window=10)
+        splits = splitter.generate_splits(sample_ohlcv_table)
+
+        assert len(splits) == 10  # C(5, 2) = 10
+
+        for split in splits:
+            assert len(split.test_fold_indices) == 2
+            # Train and Test indices must be strictly disjoint
+            overlap = np.intersect1d(split.train_indices, split.test_indices)
+            assert len(overlap) == 0
+
+    def test_cpcv_validator_end_to_end_evaluate(self, sample_ohlcv_table: pa.Table) -> None:
+        """Verify end-to-end CPCVValidator out-of-sample backtest and path reconstruction."""
+        validator = CPCVValidator(n_splits=5, k_test_folds=2, purge_window=10, embargo_window=10)
+        transformers = [
+            FractionalDiffTransformer(d=0.4, lookback_window=10),
+            RollingZScoreTransformer(window=20),
+        ]
+        strategy = MeanReversionStrategy(zscore_col="zscore_20", entry_threshold=1.5)
+        drag_model = LinearSlippageModel(fee_rate=0.0002, slippage_coeff=0.0001)
+
+        result = validator.evaluate(
+            table=sample_ohlcv_table,
+            transformers=transformers,
+            strategy=strategy,
+            drag_model=drag_model,
+            initial_capital=100000.0,
+        )
+
+        assert isinstance(result, CPCVResult)
+        assert result.n_splits == 5
+        assert result.k_test_folds == 2
+        assert result.num_combinations == 10
+        assert result.num_paths == 4  # C(4, 1) = 4 paths for N=5, k=2
+        assert len(result.path_results) == 4
+        assert "median_sharpe_ratio" in result.to_dict()

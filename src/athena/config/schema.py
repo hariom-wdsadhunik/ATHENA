@@ -89,14 +89,40 @@ class SimulationConfig(BaseModel):
     slippage_model: SlippageModelConfig = Field(default_factory=SlippageModelConfig, description="Slippage model configuration.")
 
 
+class WalkForwardConfig(BaseModel):
+    """Configuration schema for walk-forward validation engine."""
+
+    model_config = ConfigDict(frozen=True)
+
+    window_type: str = Field(default="rolling", description="Walk-forward mode ('rolling', 'anchored', 'expanding').")
+    train_window_size: int = Field(default=10000, gt=0, description="Train window size in bars.")
+    test_window_size: int = Field(default=2500, gt=0, description="Test window size in bars.")
+    step_size: int = Field(default=2500, gt=0, description="Step size in bars between folds.")
+    purge_window: int = Field(default=0, ge=0, description="Purge window size in bars between train and test.")
+
+
+class CPCVConfig(BaseModel):
+    """Configuration schema for Combinatorial Purged Cross-Validation engine."""
+
+    model_config = ConfigDict(frozen=True)
+
+    n_splits: int = Field(default=5, ge=2, description="Total number of dataset split groups.")
+    k_test_folds: int = Field(default=2, ge=1, description="Number of test folds per combination.")
+    purge_window: int = Field(default=10, ge=0, description="Purge window size in bars.")
+    embargo_window: int = Field(default=10, ge=0, description="Embargo window size in bars.")
+
+
 class ValidationConfig(BaseModel):
     """Configuration schema for statistical hypothesis validation engine."""
 
     model_config = ConfigDict(frozen=True)
 
+    mode: str = Field(default="statistical", description="Validation engine mode ('statistical', 'walk_forward', 'cpcv').")
     benchmark_sharpe: float = Field(default=DEFAULT_BENCHMARK_SHARPE, description="Benchmark Sharpe Ratio threshold (SR*).")
     confidence_level: float = Field(default=DEFAULT_CONFIDENCE_LEVEL, ge=0.5, le=0.999, description="Target statistical confidence level.")
     trials_count: int = Field(default=1, gt=0, description="Total parameter search trial attempts count (N) for DSR calculation.")
+    walk_forward: WalkForwardConfig | None = Field(default=None, description="Optional walk-forward configuration.")
+    cpcv: CPCVConfig | None = Field(default=None, description="Optional CPCV configuration.")
 
 
 class ExperimentConfig(BaseModel):

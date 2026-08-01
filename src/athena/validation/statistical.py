@@ -4,6 +4,8 @@ Implements Probabilistic Sharpe Ratio (PSR), Deflated Sharpe Ratio (DSR),
 and StatisticalValidator hypothesis decision gates.
 """
 
+from typing import Any
+
 import numpy as np
 from scipy.stats import kurtosis, norm, skew
 
@@ -15,6 +17,7 @@ from athena.core.constants import (
 from athena.core.exceptions import InsufficientDataError
 from athena.models.research import Metric, ValidationResult
 from athena.simulation.result import SimulationResult
+from athena.validation.base import AbstractValidator
 
 
 def calculate_psr(
@@ -90,12 +93,17 @@ def calculate_dsr(
     return calculate_psr(returns, target_sr)
 
 
-class StatisticalValidator:
+class StatisticalValidator(AbstractValidator):
     """Evaluates backtest simulation outputs against statistical hypothesis gates."""
 
     def __init__(self, benchmark_sharpe: float = DEFAULT_BENCHMARK_SHARPE, confidence_level: float = DEFAULT_CONFIDENCE_LEVEL) -> None:
+        super().__init__(name="StatisticalValidator")
         self.benchmark_sharpe = benchmark_sharpe
         self.confidence_level = confidence_level
+
+    def validate(self, *args: Any, **kwargs: Any) -> Any:
+        """Execute validation workflow per AbstractValidator interface."""
+        return self.evaluate(*args, **kwargs)
 
     def evaluate(self, sim_result: SimulationResult, trials_count: int = 1) -> ValidationResult:
         """Evaluate backtest simulation outputs and produce a ValidationResult.

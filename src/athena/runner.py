@@ -17,7 +17,7 @@ from athena.reporting import ReportGenerator
 from athena.simulation import LinearSlippageModel, Simulator
 from athena.storage import StorageRepository
 from athena.strategy import STRATEGY_REGISTRY, AbstractStrategy
-from athena.validation import StatisticalValidator
+from athena.validation import StatisticalValidator, create_validator
 
 logger = get_logger("athena.runner")
 
@@ -106,28 +106,33 @@ class PipelineRunner:
         except Exception as err:
             raise AthenaEngineError(f"Stage 5 (Simulation) failed: {err}") from err
 
-        # 6. Statistical Validation
+        # 6. Validation Execution (Polymorphic via create_validator & AbstractValidator)
         try:
-            raw_sharpe = getattr(exp_config.validation, "target_sharpe", None)
-            if raw_sharpe is None:
-                raw_sharpe = getattr(exp_config.validation, "benchmark_sharpe", 0.0)
+            validator = create_validator(exp_config.validation)
 
-            target_sharpe = float(raw_sharpe) if raw_sharpe is not None else 0.0
-
-            validator = StatisticalValidator(
-                benchmark_sharpe=target_sharpe,
-                confidence_level=exp_config.validation.confidence_level,
-            )
-            val_result = validator.evaluate(sim_result, trials_count=exp_config.validation.trials_count)
-            logger.info("Statistical validation complete", psr=val_result.probabilistic_sharpe_ratio, dsr=val_result.deflated_sharpe_ratio)
+            if isinstance(validator, StatisticalValidator):
+                val_result = validator.evaluate(sim_result, trials_count=exp_config.validation.trials_count)
+            else:
+                val_result = validator.validate(
+                    table=cleaned_table,
+                    transformers=transformers,
+                    strategy=strategy_instance,
+                    drag_model=drag_model,
+                    initial_capital=exp_config.simulation.initial_capital,
+                    benchmark_sharpe=exp_config.validation.benchmark_sharpe,
+                    confidence_level=exp_config.validation.confidence_level,
+                    trials_count=exp_config.validation.trials_count,
+                )
+            logger.info("Validation complete", validator=validator.name)
         except Exception as err:
-            raise AthenaEngineError(f"Stage 6 (Statistical Validation) failed: {err}") from err
+            raise AthenaEngineError(f"Stage 6 (Validation) failed: {err}") from err
 
         # 7. Artifact Storage & Report Generation
         try:
             storage = StorageRepository()
+            val_dump = val_result.to_dict() if hasattr(val_result, "to_dict") else val_result.model_dump()
             metrics_dict = {
-                "validation": val_result.model_dump(),
+                "validation": val_dump,
                 "simulation": sim_result.to_dict(),
             }
             sha256_hash = storage.save_artifact(
