@@ -71,4 +71,5 @@ ignore = ["E501", "B008"]
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-v --strict-markers"
+norecursedirs = [".*", "site-packages", "venv", ".venv"]
+addopts = "-v --strict-markers --import-mode=importlib"
