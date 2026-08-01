@@ -121,6 +121,14 @@ class ValidationError(AthenaError):
     """Base exception for statistical hypothesis validation errors."""
 
 
+class ValidationEngineError(ValidationError):
+    """Raised when validation engine calculation or fold evaluation fails."""
+
+
+class StatisticalValidationError(ValidationError):
+    """Alias for statistical hypothesis validation errors."""
+
+
 class InsufficientDataError(ValidationError):
     """Raised when return series is too short for higher-moment statistical tests."""
 

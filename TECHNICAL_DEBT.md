@@ -16,8 +16,12 @@ This registry tracks all technical debt, architectural deviations, code quality 
 | **ENG-05** | **Remove Default `TradeSide.BUY` from `Trade` Model**<br>Remove default value for `side` in `Trade` model schema to enforce explicit execution side declaration. | Public API / Models | Low | **MEDIUM** | 0.5 hours | **Completed** |
 | **ENG-06** | **Vectorized Feature Calculation Optimization**<br>Refactor feature transformers (`FractionalDiff`, `RollingZScore`, `RollingVolatility`, `RSI`, `ATR`) to use vectorized numpy sliding window operations instead of scalar `for` loops. | Performance | Medium | **MEDIUM** | 4 hours | **Completed** |
 | **ENG-07** | **Property-Based Testing Integration**<br>Add `hypothesis` property-based tests for domain models (`Candle`, `SignalDataFrame`) and feature transformers under stochastic inputs. | Testing Quality | Medium | **MEDIUM** | 3 hours | **Completed** |
-| **ENG-08** | **Exception Naming Alignment in Documentation**<br>Standardize references in `docs/07_API_Reference.md` to use `AthenaEngineError` consistently. | Documentation | Low | **LOW** | 0.5 hours | Open |
-| **ENG-09** | **CLI Execution Rich Formatting**<br>Enrich `athena.cli` execution summary outputs using `rich` terminal tables and progress indicators. | UX / CLI | Low | **LOW** | 2 hours | Open |
+| **ENG-08** | **Walk Forward Validation Engine**<br>Implement reusable `WalkForwardValidator` in `athena.validation` supporting rolling, anchored, and expanding window modes with zero temporal leakage. | Research Engine | High | **CRITICAL** | 4 hours | **Completed** |
+| **ENG-09** | **Full CPCV Integration into PipelineRunner**<br>Integrate Combinatorial Purged Cross-Validation fold generation directly into `PipelineRunner` research workflow. | Research Engine | High | **CRITICAL** | 3 hours | Open |
+| **ENG-10** | **Monte Carlo Validation Engine**<br>Implement trade shuffling and block bootstrap return resampling engines for statistical confidence interval estimation. | Research Engine | High | **HIGH** | 4 hours | Open |
+| **ENG-11** | **Experiment Orchestrator**<br>Implement multi-experiment grid/random hyperparameter search orchestrator with DSR multiple testing correction. | Research Engine | High | **HIGH** | 5 hours | Open |
+| **ENG-12** | **Research Report Enhancements**<br>Enrich Markdown and HTML research tearsheets with Walk Forward, CPCV, and Monte Carlo diagnostic charts. | Reporting | Medium | **MEDIUM** | 3 hours | Open |
+| **ENG-13** | **Documentation Synchronization**<br>Synchronize public API references and technical documentation with completed research engine implementations. | Documentation | Low | **LOW** | 1 hour | Open |
 
 ---
 

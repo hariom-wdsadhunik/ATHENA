@@ -101,3 +101,14 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Integrated `hypothesis` generative property tests across 6 invariant categories: Domain Invariants, Mathematical Invariants, Shape Invariants, Temporal Invariants, Numerical Stability, and Determinism.
   - Published institutional guides `docs/TESTING_STRATEGY.md` and `docs/PERFORMANCE_HISTORY.md`.
 - **Impact**: Stress-tests all domain models and feature transformers against hundreds of randomized time-series inputs per test run, guaranteeing mathematical safety under stochastic market data.
+
+---
+
+### [2026-08-01] DL-0010: Walk Forward Validation Engine Architecture (ENG-08)
+
+- **Context**: Evaluating quantitative strategies on a single static backtest window induces severe overfitting and parameter data mining bias.
+- **Decision**:
+  - Implemented `WalkForwardValidator` in `athena.validation.walk_forward` inheriting from `AbstractValidator`.
+  - Supported `ROLLING`, `ANCHORED`, and `EXPANDING` window expansion modes using zero-copy PyArrow table slicing.
+  - Implemented out-of-sample (OOS) equity curve continuous rebasing and aggregate PSR/DSR hypothesis testing calculations.
+- **Impact**: Enables multi-fold out-of-sample backtest validation without temporal data leakage.
