@@ -3,8 +3,10 @@
 A deterministic, reproducible quantitative research system.
 """
 
+from athena.orchestrator import ExperimentOrchestrator
 from athena.runner import PipelineRunner
 
 __version__ = "0.1.0"
 
-__all__ = ["PipelineRunner", "__version__"]
+__all__ = ["ExperimentOrchestrator", "PipelineRunner", "__version__"]
+

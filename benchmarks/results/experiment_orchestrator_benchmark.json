@@ -1,0 +1,48 @@
+{
+  "benchmark_name": "ExperimentOrchestrator Performance Benchmark",
+  "timestamp": "2026-08-01T08:49:40.097519+00:00",
+  "environment": {
+    "python_version": "3.14.6",
+    "platform_system": "Windows",
+    "platform_machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel"
+  },
+  "workload": {
+    "num_rows": 10000,
+    "runs": 5,
+    "feature_count": 3,
+    "strategy": "MeanReversionStrategy",
+    "validation_mode": "statistical"
+  },
+  "timing_metrics_seconds": {
+    "median_runtime": 0.1273135999999795,
+    "mean_runtime": 0.15991116000004696,
+    "std_runtime": 0.04462121427030657,
+    "min_runtime": 0.12098239999977523,
+    "max_runtime": 0.23162039999988338,
+    "runtimes_all_runs": [
+      0.23162039999988338,
+      0.12098239999977523,
+      0.12639080000008107,
+      0.19324860000051558,
+      0.1273135999999795
+    ]
+  },
+  "experiment_metrics": {
+    "total_return": -0.5543089774360708,
+    "sharpe_ratio": -0.5405984332230365,
+    "max_drawdown": -0.5745279877247524,
+    "win_rate": 0.0,
+    "num_trades": 1661,
+    "probabilistic_sharpe_ratio": 0.95,
+    "deflated_sharpe_ratio": 0.95,
+    "is_statistically_significant": true
+  },
+  "artifact_hashes_sample": [
+    "6666bd91e2fdede2f8f37e9f56c7de60ec067c72972a4d4a888cc584aa5e20ea",
+    "752b24c1106604ed8dd07e5bc0ecdebf385a9be0955275fb8f4eb8d7fd7139dc",
+    "9b67b7c4727791c08f9329e2124d377d696cb2e09c9da98eb3378ac00e360d1c",
+    "b0dba2d54b3f7bf116d4aa4bf332ecd2a505e5d1fbf5c5fdb6603fed4a37b3a4",
+    "3d1ad10f367e193e73157a768d571333275d9dace8e8647cb8dc250afad25b1a"
+  ]
+}

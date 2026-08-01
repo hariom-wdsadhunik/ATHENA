@@ -9,6 +9,7 @@ import platform
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 
@@ -54,3 +55,20 @@ def compute_sha256_dict(data: dict[str, Any]) -> str:
 
     canonical_json = json.dumps(data, sort_keys=True, default=str).encode("utf-8")
     return compute_sha256_bytes(canonical_json)
+
+
+def compute_sha256_file(file_path: str | Path) -> str:
+    """Compute hex-encoded SHA-256 cryptographic digest of a file on disk.
+
+    Args:
+        file_path: Path to target file.
+
+    Returns:
+        64-character hex string SHA-256 digest.
+    """
+    hasher = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        while chunk := f.read(65536):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+

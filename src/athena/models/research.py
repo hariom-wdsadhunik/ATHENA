@@ -118,3 +118,25 @@ class Report(BaseModel):
     def to_dict(self) -> dict[str, Any]:
         """Serialize report container to dictionary."""
         return self.model_dump(mode="json")
+
+
+class ExperimentResult(BaseModel):
+    """Immutable comprehensive research experiment execution result container."""
+
+    model_config = ConfigDict(frozen=True)
+
+    experiment_id: str = Field(..., description="Unique experiment identifier.")
+    configuration: dict[str, Any] = Field(..., description="Complete experiment configuration dictionary.")
+    dataset_metadata: dict[str, Any] = Field(..., description="Dataset metadata details.")
+    feature_metadata: dict[str, Any] = Field(..., description="Feature engineering metadata.")
+    validation_summary: dict[str, Any] = Field(..., description="Validation engine output summary.")
+    simulation_summary: dict[str, Any] = Field(..., description="Simulation engine output summary.")
+    performance_metrics: dict[str, Any] = Field(..., description="Key quantitative performance metrics.")
+    execution_time: float = Field(..., ge=0.0, description="Total execution runtime in seconds.")
+    artifact_locations: dict[str, str] = Field(default_factory=dict, description="Artifact names/types to file paths mapping.")
+    sha256_hashes: dict[str, str] = Field(default_factory=dict, description="Artifact paths to SHA256 checksums mapping.")
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize experiment result to dictionary."""
+        return self.model_dump(mode="json")
+

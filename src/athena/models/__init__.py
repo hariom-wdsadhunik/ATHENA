@@ -7,6 +7,7 @@ orders, trades, features, signals, hypotheses, experiments, validation results, 
 from athena.models.market import Candle, Dataset, Order, Position, Trade
 from athena.models.research import (
     Experiment,
+    ExperimentResult,
     Feature,
     Hypothesis,
     Metric,
@@ -19,6 +20,7 @@ __all__ = [
     "Candle",
     "Dataset",
     "Experiment",
+    "ExperimentResult",
     "Feature",
     "Hypothesis",
     "Metric",
@@ -29,3 +31,4 @@ __all__ = [
     "Trade",
     "ValidationResult",
 ]
+

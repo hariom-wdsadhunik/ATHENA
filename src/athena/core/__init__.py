@@ -35,7 +35,7 @@ from athena.core.exceptions import (
 )
 from athena.core.interfaces import ComponentInterface, LifecycleInterface, SerializableInterface
 from athena.core.logging import configure_logging, get_logger
-from athena.core.metadata import ExecutionMetadata, compute_sha256_dict
+from athena.core.metadata import ExecutionMetadata, compute_sha256_dict, compute_sha256_file
 from athena.core.registry import Registry
 from athena.core.result import Err, Ok, Result
 from athena.core.types import (
@@ -80,6 +80,7 @@ __all__ = [
     "StrategyError",
     "ValidationError",
     "compute_sha256_dict",
+    "compute_sha256_file",
     "configure_logging",
     "constants",
     "default_event_bus",
@@ -93,3 +94,4 @@ __all__ = [
     "result",
     "types",
 ]
+
