@@ -123,3 +123,14 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Introduced `VALIDATOR_REGISTRY` and factory method `create_validator(config: ValidationConfig)` in `athena.validation`.
   - Refactored `PipelineRunner.execute_experiment()` to resolve and execute validators polymorphically via `create_validator()`.
 - **Impact**: Enables $N$-choose-$k$ Combinatorial Purged Cross-Validation with continuous OOS path reconstruction ($N_{\text{paths}} = \binom{N-1}{k-1}$) while eliminating all validator-specific branching in `PipelineRunner`.
+
+---
+
+### [2026-08-01] DL-0012: Monte Carlo Validation Engine & Stochastic Resampling (ENG-10)
+
+- **Context**: Out-of-sample equity path evaluations need statistical distribution confidence bounds ($P_5, P_{50}, P_{95}$), loss probability estimations, and stationary time-series autocorrelation preservation.
+- **Decision**:
+  - Implemented `MonteCarloValidator`, `MonteCarloResampler`, and `MonteCarloResult` in `src/athena/validation/monte_carlo.py` inheriting from `AbstractValidator`.
+  - Supported `trade_shuffle`, `bootstrap`, and Politis & Romano (1994) `stationary_bootstrap` with geometric block lengths.
+  - Registered `"monte_carlo"` in `VALIDATOR_REGISTRY` and `create_validator()`.
+- **Impact**: Provides institutional-grade stochastic resampling validation with zero NaN statistics, deterministic random seeding, and full confidence interval quantiles.

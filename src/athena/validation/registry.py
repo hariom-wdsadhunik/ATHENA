@@ -10,6 +10,7 @@ from athena.config.schema import ValidationConfig
 from athena.core.registry import Registry
 from athena.validation.base import AbstractValidator
 from athena.validation.cross_val import CPCVValidator
+from athena.validation.monte_carlo import MonteCarloValidator
 from athena.validation.statistical import StatisticalValidator
 from athena.validation.walk_forward import WalkForwardValidator
 
@@ -18,6 +19,7 @@ VALIDATOR_REGISTRY: Registry[AbstractValidator] = Registry("validators")
 VALIDATOR_REGISTRY.register("statistical")(cast(Any, StatisticalValidator))
 VALIDATOR_REGISTRY.register("walk_forward")(cast(Any, WalkForwardValidator))
 VALIDATOR_REGISTRY.register("cpcv")(cast(Any, CPCVValidator))
+VALIDATOR_REGISTRY.register("monte_carlo")(cast(Any, MonteCarloValidator))
 
 
 def create_validator(config: ValidationConfig) -> AbstractValidator:
@@ -55,6 +57,18 @@ def create_validator(config: ValidationConfig) -> AbstractValidator:
                 embargo_window=cpcv_cfg.embargo_window,
             )
         return cpcv_cls()
+    elif mode == "monte_carlo":
+        mc_cls = cast(type[MonteCarloValidator], validator_cls)
+        mc_cfg = config.monte_carlo
+        if mc_cfg is not None:
+            return mc_cls(
+                iterations=mc_cfg.iterations,
+                resampling_method=mc_cfg.resampling_method,
+                random_seed=mc_cfg.random_seed,
+                confidence_level=mc_cfg.confidence_level,
+                block_length=mc_cfg.block_length,
+            )
+        return mc_cls()
     else:
         stat_cls = cast(type[StatisticalValidator], validator_cls)
         return stat_cls(

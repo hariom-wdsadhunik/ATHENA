@@ -1,7 +1,8 @@
 """Validation Engine package for ATHENA v2.
 
 Provides Level 6 statistical hypothesis testing, Probabilistic & Deflated Sharpe Ratio gates,
-Combinatorial Purged Cross-Validation (CPCV), Walk Forward Validation Engine, and VALIDATOR_REGISTRY.
+Combinatorial Purged Cross-Validation (CPCV), Walk Forward Validation Engine,
+Monte Carlo Validation Engine, and VALIDATOR_REGISTRY.
 """
 
 from athena.validation.base import AbstractValidator
@@ -14,6 +15,12 @@ from athena.validation.cross_val import (
     CPCVSplitter,
     CPCVValidator,
     CVSplit,
+)
+from athena.validation.monte_carlo import (
+    MonteCarloResampler,
+    MonteCarloResamplingMethod,
+    MonteCarloResult,
+    MonteCarloValidator,
 )
 from athena.validation.registry import VALIDATOR_REGISTRY, create_validator
 from athena.validation.statistical import StatisticalValidator, calculate_dsr, calculate_psr
@@ -34,6 +41,10 @@ __all__ = [
     "CPCVResult",
     "CVSplit",
     "CombinatorialPurgedCV",
+    "MonteCarloResampler",
+    "MonteCarloResamplingMethod",
+    "MonteCarloResult",
+    "MonteCarloValidator",
     "StatisticalValidator",
     "VALIDATOR_REGISTRY",
     "WalkForwardResult",

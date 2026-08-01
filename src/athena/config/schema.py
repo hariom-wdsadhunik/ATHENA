@@ -112,17 +112,30 @@ class CPCVConfig(BaseModel):
     embargo_window: int = Field(default=10, ge=0, description="Embargo window size in bars.")
 
 
+class MonteCarloConfig(BaseModel):
+    """Configuration schema for Monte Carlo Validation engine."""
+
+    model_config = ConfigDict(frozen=True)
+
+    iterations: int = Field(default=1000, gt=0, description="Total Monte Carlo simulation iterations.")
+    resampling_method: str = Field(default="bootstrap", description="Resampling method ('trade_shuffle', 'bootstrap', 'stationary_bootstrap').")
+    random_seed: int | None = Field(default=42, description="Random seed for deterministic reproducibility.")
+    confidence_level: float = Field(default=DEFAULT_CONFIDENCE_LEVEL, ge=0.5, le=0.999, description="Target statistical confidence level.")
+    block_length: int = Field(default=10, gt=0, description="Average block length for stationary bootstrap.")
+
+
 class ValidationConfig(BaseModel):
     """Configuration schema for statistical hypothesis validation engine."""
 
     model_config = ConfigDict(frozen=True)
 
-    mode: str = Field(default="statistical", description="Validation engine mode ('statistical', 'walk_forward', 'cpcv').")
+    mode: str = Field(default="statistical", description="Validation engine mode ('statistical', 'walk_forward', 'cpcv', 'monte_carlo').")
     benchmark_sharpe: float = Field(default=DEFAULT_BENCHMARK_SHARPE, description="Benchmark Sharpe Ratio threshold (SR*).")
     confidence_level: float = Field(default=DEFAULT_CONFIDENCE_LEVEL, ge=0.5, le=0.999, description="Target statistical confidence level.")
     trials_count: int = Field(default=1, gt=0, description="Total parameter search trial attempts count (N) for DSR calculation.")
     walk_forward: WalkForwardConfig | None = Field(default=None, description="Optional walk-forward configuration.")
     cpcv: CPCVConfig | None = Field(default=None, description="Optional CPCV configuration.")
+    monte_carlo: MonteCarloConfig | None = Field(default=None, description="Optional Monte Carlo configuration.")
 
 
 class ExperimentConfig(BaseModel):
