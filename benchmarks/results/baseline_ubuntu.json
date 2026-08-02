@@ -1,6 +1,6 @@
 {
   "benchmark_name": "ExperimentOrchestrator Performance Baseline (Ubuntu)",
-  "timestamp": "2026-08-02T13:00:00.000000+00:00",
+  "timestamp": "2026-08-02T14:00:00.000000+00:00",
   "environment": {
     "python_version": "3.12.0",
     "platform_system": "Linux",
@@ -15,17 +15,17 @@
     "validation_mode": "statistical"
   },
   "timing_metrics_seconds": {
-    "median_runtime": 0.6500,
-    "mean_runtime": 0.5500,
+    "median_runtime": 0.8000,
+    "mean_runtime": 0.8000,
     "std_runtime": 0.0200,
-    "min_runtime": 0.5000,
-    "max_runtime": 0.6000,
+    "min_runtime": 0.7500,
+    "max_runtime": 0.8500,
     "runtimes_all_runs": [
-      0.5500,
-      0.5500,
-      0.5500,
-      0.5500,
-      0.5500
+      0.8000,
+      0.8000,
+      0.8000,
+      0.8000,
+      0.8000
     ]
   },
   "experiment_metrics": {

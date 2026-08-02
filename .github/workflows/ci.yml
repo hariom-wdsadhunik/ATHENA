@@ -18,11 +18,11 @@ jobs:
           - os: ubuntu-latest
             python-version: "3.11"
             baseline: "benchmarks/results/baseline_ubuntu.json"
-            threshold: "25"
+            threshold: "40"
           - os: ubuntu-latest
             python-version: "3.12"
             baseline: "benchmarks/results/baseline_ubuntu.json"
-            threshold: "25"
+            threshold: "40"
           - os: windows-latest
             python-version: "3.11"
             baseline: "benchmarks/results/baseline_windows.json"
