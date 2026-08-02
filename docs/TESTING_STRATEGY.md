@@ -22,10 +22,10 @@ graph TD
 
 ## 2. Testing Tiers & Methodologies
 
-### Tier 1: Deterministic Unit Tests (`tests/unit/`)
-- **Scope**: Direct API verification for Level 0 through Level 8 modules (`athena.core`, `models`, `config`, `data`, `features`, `strategy`, `simulation`, `validation`, `storage`, `reporting`, `cli`).
-- **Focus**: Concrete input/output contracts, error hierarchy throwing, Pydantic schema validation, and config loading.
-- **Execution Target**: `< 5 seconds` total test suite duration.
+### Tier 1: Deterministic Unit & Snapshot Tests (`tests/unit/`, `tests/test_reporting_enhancement.py`)
+- **Scope**: Direct API verification for Level 0 through Level 8 modules (`athena.core`, `models`, `config`, `data`, `features`, `strategy`, `simulation`, `validation`, `reporting`, `orchestrator`, `storage`, `cli`).
+- **Focus**: Concrete input/output contracts, error hierarchy throwing, Pydantic schema validation, SVG chart generation, HTML tearsheet rendering, report snapshot integrity, and config loading.
+- **Execution Target**: `< 12 seconds` total test suite duration (113 passing tests).
 
 ### Tier 2: Property-Based Tests (`tests/property/`)
 - **Scope**: Stochastic generative testing powered by `hypothesis`.

@@ -13,6 +13,7 @@ app = typer.Typer(
     help="ATHENA v2 Quantitative Research Laboratory CLI",
     add_completion=False,
 )
+cli = app
 
 
 @app.command()

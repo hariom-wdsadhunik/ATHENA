@@ -7,9 +7,15 @@ from athena.simulation.drag import AbstractDragModel, LinearSlippageModel, Squar
 from athena.simulation.engine import Simulator
 from athena.simulation.result import SimulationResult
 
+# Convenient aliases for architectural backward compatibility
+SimulationEngine = Simulator
+LinearDragModel = LinearSlippageModel
+
 __all__ = [
     "AbstractDragModel",
+    "LinearDragModel",
     "LinearSlippageModel",
+    "SimulationEngine",
     "SimulationResult",
     "Simulator",
     "SquareRootSlippageModel",

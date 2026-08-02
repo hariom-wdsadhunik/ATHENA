@@ -314,6 +314,7 @@ TARGET ASSETS: SPY, QQQ, IWM (5-minute bars)
 | Version | Date | Author | Description of Changes |
 | :--- | :--- | :--- | :--- |
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial release of standardized experiment catalog templates for ATHENA v2. |
+| **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization for experiment templates and research artifacts. |
 
 ---
 

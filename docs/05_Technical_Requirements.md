@@ -125,17 +125,15 @@ Every module MUST comply with structural typing contracts defined in [07_API_Ref
 
 ## 7. CLI Contracts & Command Specification
 
-ATHENA v2 provides a unified command-line entry point `athena-research`:
+ATHENA v2 provides a unified command-line entry point `athena`:
 
 ```text
-athena-research [OPTIONS] COMMAND [ARGS]...
+athena [OPTIONS] COMMAND [ARGS]...
 
 Commands:
-  data ingest    --config <path>    Ingest and clean raw time-series data.
-  feature run    --config <path>    Generate feature matrix from cleaned data.
-  sim run        --config <path>    Execute backtest simulation on features.
-  val validate   --artifact <path>  Run DSR, PSR, and statistical validation tests.
-  exp execute    --catalog-id <id>  Run complete experiment pipeline end-to-end.
+  run              --config <path> [--output <dir>]  Execute complete experiment pipeline end-to-end.
+  validate-config  --config <path>                   Parse and validate an experiment configuration file.
+  version                                            Display ATHENA v2 core platform version.
 ```
 
 ---
@@ -199,6 +197,7 @@ Development phases ([06_Implementation_Roadmap.md](06_Implementation_Roadmap.md)
 | Version | Date | Author | Description of Changes |
 | :--- | :--- | :--- | :--- |
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial technical requirements specification for ATHENA v2. |
+| **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization across CLI contracts and validation requirements. |
 
 ---
 

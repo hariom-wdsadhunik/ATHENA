@@ -16,7 +16,7 @@ ATHENA v2 adheres to a strict **9-Level Layered Architecture** with zero circula
 
 ```text
 Level 8: CLI & Entry Points (athena.cli)
-Level 7: Experiment Orchestration & Reporting (athena.core.runner, athena.reporting, athena.storage)
+Level 7: Experiment Orchestration, Reporting & Storage (athena.orchestrator, athena.reporting, athena.storage)
 Level 6: Statistical Validation & Cross-Validation (athena.validation)
 Level 5: Simulation & Drag Engine (athena.simulation)
 Level 4: Strategy SDK & Signal Generators (athena.strategy)

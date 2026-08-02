@@ -12,6 +12,7 @@ from athena.reporting.renderers import (
     MarkdownReportRenderer,
 )
 from athena.reporting.tearsheet import ReportGenerator
+from athena.reporting.visualizer import SVGVisualizer
 
 __all__ = [
     "ReportGenerator",
@@ -21,4 +22,5 @@ __all__ = [
     "MarkdownReportRenderer",
     "HTMLReportRenderer",
     "JSONReportRenderer",
+    "SVGVisualizer",
 ]

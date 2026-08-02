@@ -11,14 +11,20 @@ from athena.features.transformers import (
     RSIFeatureTransformer,
 )
 
+# Convenient aliases for architectural backward compatibility
+RSITransformer = RSIFeatureTransformer
+ATRTransformer = ATRFeatureTransformer
+
 __all__ = [
     "ATRFeatureTransformer",
+    "ATRTransformer",
     "AbstractFeatureTransformer",
     "FEATURE_TRANSFORMER_REGISTRY",
     "FeatureMatrix",
     "FeaturePipeline",
     "FractionalDiffTransformer",
     "RSIFeatureTransformer",
+    "RSITransformer",
     "RollingVolatilityTransformer",
     "RollingZScoreTransformer",
 ]

@@ -106,16 +106,16 @@ The following diagram illustrates the high-level component topology and data flo
 * **Key Contracts**: `Simulator`, `ExecutionModel`, `PortfolioState`.
 
 ### 5.6 Validation & Statistical Engine
-* **Responsibility**: Evaluates backtest performance metrics against statistical significance thresholds. Calculates Deflated Sharpe Ratio (DSR), Probabilistic Sharpe Ratio (PSR), and performs combinatorial purged cross-validation (CPCV).
-* **Key Contracts**: `StatisticalValidator`, `OverfitDetector`, `SignificanceTestResult`.
+* **Responsibility**: Evaluates backtest performance metrics against statistical significance thresholds. Computes Deflated Sharpe Ratio (DSR), Probabilistic Sharpe Ratio (PSR), Walk-Forward Validation (Rolling, Anchored, Expanding windows), Combinatorial Purged Cross-Validation (CPCV with Purging & Embargoing), and Monte Carlo Resampling (Trade Order Shuffle, Bootstrap, Stationary Bootstrap).
+* **Key Contracts**: `AbstractValidator`, `StatisticalValidator`, `WalkForwardValidator`, `CPCVValidator`, `MonteCarloValidator`, `VALIDATOR_REGISTRY`, `create_validator`.
 
 ### 5.7 Reporting & Storage Layer
-* **Responsibility**: Persists experimental artifacts, exports structural data to Parquet/Arrow, generates diagnostic performance tearsheets, and writes immutable audit logs.
-* **Key Contracts**: `StorageRepository`, `ReportGenerator`, `ExperimentArtifact`.
+* **Responsibility**: Persists experimental artifacts, exports structural data to Parquet/Arrow, generates institutional quantitative research reports (Markdown, HTML Tearsheet, JSON), and produces standalone SVG vector charts.
+* **Key Contracts**: `StorageRepository`, `ResearchReportEngine`, `EnhancedReportBuilder`, `SVGVisualizer`, `MarkdownReportRenderer`, `HTMLReportRenderer`, `JSONReportRenderer`.
 
-### 5.8 Configuration Engine
-* **Responsibility**: Parses, validates, and freezes experimental configurations (YAML/JSON schema) before job execution.
-* **Key Contracts**: `ExperimentConfig`, `SchemaValidator`.
+### 5.8 Experiment Orchestration & CLI Engine
+* **Responsibility**: Coordinates complete research lifecycle execution (Dataset -> Features -> Strategy -> Simulation -> Out-of-Sample Validation -> Reporting & Storage), enforces immutability, handles error propagation, and exposes CLI commands (`athena run`, `athena validate-config`, `athena version`).
+* **Key Contracts**: `ExperimentOrchestrator`, `CLI`.
 
 ---
 
@@ -139,11 +139,11 @@ The following diagram illustrates the high-level component topology and data flo
         v (Temporal Step-by-Step Backtest & Drag Modeling)
 [ Simulation Engine ]
         |
-        v (Multiple Hypothesis Corrections, DSR / PSR)
+        v (Out-of-Sample Validation: Statistical / Walk Forward / CPCV / Monte Carlo)
 [ Validation Engine ]
         |
-        v (Artifact Archive & Performance Tearsheets)
-[ Storage & Reporting ]
+        v (Research Report Enhancement Engine: SVG Charts, Tearsheets, Parquet Storage)
+[ Reporting & Storage ]
 ```
 
 ---
@@ -159,21 +159,23 @@ athena/
 │   └── decisions/               # Architecture Decision Records (ADRs)
 ├── src/                         # Core Source Package
 │   ├── athena/
-│   │   ├── core/                # Infrastructure, Exceptions, Types & Runner
+│   │   ├── core/                # Infrastructure, Exceptions, Types & Extensions
+│   │   ├── models/              # Canonical Domain Models
 │   │   ├── config/              # Pydantic Configuration Schemas
 │   │   ├── data/                # Data Ingestion, Cleaning & Data Schemas
 │   │   ├── features/            # Vectorized Feature Pipeline & Transformers
 │   │   ├── strategy/            # Strategy SDK & Signal Generators
 │   │   ├── simulation/          # Vector/Event Backtest Simulator & Drag Models
-│   │   ├── validation/          # Statistical Engine (DSR, PSR, CPCV)
-│   │   ├── reporting/           # HTML/PDF Diagnostic Tearsheet Generator
+│   │   ├── validation/          # Statistical Engine (DSR, PSR, CPCV, Walk-Forward, Monte Carlo)
+│   │   ├── reporting/           # Research Report Enhancement Engine (SVG, HTML, MD, JSON)
+│   │   ├── orchestrator.py      # Master Experiment Orchestrator
 │   │   ├── storage/             # Parquet Persistence & SHA-256 Integrity
 │   │   └── cli/                 # Unified Command Line Interface
 ├── tests/                       # Complete Test Suite
 │   ├── unit/                    # Micro-level Contract & Unit Tests
-│   ├── integration/             # End-to-End Pipeline Data Flow Tests
-│   ├── statistical/             # Zero-Leakage & Overfitting Verification
-│   └── benchmarks/              # Performance & Memory SLA Benchmarks
+│   ├── property/                # Hypothesis Property-based Invariant Tests
+│   └── integration/             # End-to-End Pipeline Data Flow Tests
+├── benchmarks/                  # Performance & Memory SLA Benchmarks
 ├── configs/                     # Production Research YAML Configurations
 └── README.md                    # Root Repository Overview
 ```
@@ -191,9 +193,9 @@ As established in [ADR-0002](decisions/ADR-0002-package-structure-and-layered-ar
 | **Level 3** | `athena.features` | `Level 0..2` | Feature pipeline (`FeaturePipeline`) & mathematical transforms. |
 | **Level 4** | `athena.strategy` | `Level 0..3` | Strategy abstractions (`AbstractStrategy`) & signals. |
 | **Level 5** | `athena.simulation` | `Level 0..4` | Backtest engine (`Simulator`) & market drag models. |
-| **Level 6** | `athena.validation` | `Level 0..5` | Statistical metrics (`StatisticalValidator`, DSR, PSR, CPCV). |
-| **Level 7** | `athena.reporting`, `athena.storage` | `Level 0..6` | Parquet persistence (`StorageRepository`) & tearsheets. |
-| **Level 8** | `athena.core.runner`, `athena.cli` | `Level 0..7` | Master orchestrator (`PipelineRunner`) & CLI commands. |
+| **Level 6** | `athena.validation` | `Level 0..5` | Statistical metrics & OOS validators (`StatisticalValidator`, `WalkForwardValidator`, `CPCVValidator`, `MonteCarloValidator`). |
+| **Level 7** | `athena.orchestrator`, `athena.reporting`, `athena.storage` | `Level 0..6` | Master orchestrator (`ExperimentOrchestrator`), reporting engine (`ResearchReportEngine`), & Parquet storage (`StorageRepository`). |
+| **Level 8** | `athena.cli` | `Level 0..7` | Unified CLI commands (`athena run`, `athena validate-config`, `athena version`). |
 
 ### 7.3 Formal Proof of Acyclic Dependencies (Zero Circular Imports)
 
@@ -226,6 +228,7 @@ Let $G = (V, E)$ be the directed import graph where $V = \{L_0, L_1, \dots, L_8\
 | Version | Date | Author | Description of Changes |
 | :--- | :--- | :--- | :--- |
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial architectural specification release for ATHENA v2. |
+| **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization for WalkForward, CPCV, MonteCarlo, Orchestrator, & Reporting Engine. |
 
 ---
 

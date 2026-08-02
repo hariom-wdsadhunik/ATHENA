@@ -86,11 +86,21 @@ Every research task must begin with an explicit mathematical hypothesis recorded
 
 ## 7. Simulation & Validation Framework
 
-* **Event-Loop Simulation**: Backtest execution must simulate market friction drag, including:
-  * Linear and non-linear slippage models.
-  * Tiered exchange fee structures.
-  * Maximum participation rate liquidity constraints.
-* **Combinatorial Purged Cross-Validation (CPCV)**: Replaces standard k-fold cross-validation with temporal purging and embargoing, generating $N$ combinatorial paths to evaluate Sharpe Ratio distribution stability.
+* **Event-Loop & Vector Simulation**: Backtest execution simulates market friction drag via `SimulationEngine`, including:
+  * Linear and non-linear drag models (`LinearDragModel`).
+  * Tiered exchange fee and slippage structures.
+  * Portfolio position and trade table calculations.
+* **Walk-Forward Validation Engine (`WalkForwardValidator`)**:
+  * Evaluates out-of-sample temporal robustness across sliding windows.
+  * Supports three window modes: **Rolling Window** (fixed-length train/test), **Anchored Window** (expanding train, fixed test), and **Expanding Window** (growing evaluation train).
+* **Combinatorial Purged Cross-Validation (`CPCVValidator`)**:
+  * Replaces standard k-fold cross-validation using `CPCVSplitter` with temporal purging and embargoing.
+  * Generates $\binom{N}{k}$ combinatorial paths to evaluate Sharpe Ratio distribution stability across out-of-sample sub-periods.
+* **Monte Carlo Resampling Engine (`MonteCarloValidator`)**:
+  * Resamples execution sequences using three distinct methods: **Trade Order Shuffle**, **Bootstrap Resampling**, and **Stationary Bootstrap**.
+  * Evaluates metric distributions, median Sharpe, and probability of ruin under non-iid execution sequences.
+* **Research Report Enhancement Engine (`ResearchReportEngine`)**:
+  * Generates institutional research tearsheets comprising Executive Summary, Performance Metrics (CAGR, Sortino, Calmar, Expectancy, Profit Factor, Exposure), Statistical Validation (PSR, DSR, p-value), Risk Analysis (VaR 95%, CVaR 95%, Skewness, Kurtosis), and 6 vector SVG charts (Equity Curve, Drawdown, Monthly Heatmap, Return Distribution, Trade Duration, Rolling Sharpe).
 
 ---
 
@@ -155,6 +165,7 @@ ATHENA v2 maintains an active Knowledge Base of all completed experiments:
 | Version | Date | Author | Description of Changes |
 | :--- | :--- | :--- | :--- |
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial release of scientific research methodology for ATHENA v2. |
+| **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization for Walk-Forward, CPCV, Monte Carlo, & Reporting Engine. |
 
 ---
 
