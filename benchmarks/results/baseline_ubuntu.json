@@ -15,7 +15,7 @@
     "validation_mode": "statistical"
   },
   "timing_metrics_seconds": {
-    "median_runtime_seconds": 0.8000,
+    "median_runtime_seconds": 0.9000,
     "mean_runtime": 0.5500,
     "std_runtime": 0.0200,
     "min_runtime": 0.5000,
