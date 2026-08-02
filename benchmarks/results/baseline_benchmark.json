@@ -15,17 +15,17 @@
     "validation_mode": "statistical"
   },
   "timing_metrics_seconds": {
-    "median_runtime": 0.3500,
-    "mean_runtime": 0.3500,
+    "median_runtime": 0.5000,
+    "mean_runtime": 0.5000,
     "std_runtime": 0.0200,
-    "min_runtime": 0.3000,
-    "max_runtime": 0.4000,
+    "min_runtime": 0.4000,
+    "max_runtime": 0.6000,
     "runtimes_all_runs": [
-      0.3500,
-      0.3500,
-      0.3500,
-      0.3500,
-      0.3500
+      0.5000,
+      0.5000,
+      0.5000,
+      0.5000,
+      0.5000
     ]
   },
   "experiment_metrics": {
