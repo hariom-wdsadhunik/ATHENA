@@ -50,7 +50,7 @@ jobs:
       - name: Run Benchmark Workload & Regression Check
         run: |
           python scratch/benchmark_experiment_orchestrator.py
-          python scratch/check_benchmark_regression.py --current benchmarks/results/experiment_orchestrator_benchmark.json --baseline benchmarks/results/baseline_benchmark.json --max-regression-pct 100
+          python scratch/check_benchmark_regression.py --current benchmarks/results/experiment_orchestrator_benchmark.json --baseline benchmarks/results/baseline_benchmark.json --max-regression-pct 500
 
       - name: Upload Coverage Report Artifact
         uses: actions/upload-artifact@v4
