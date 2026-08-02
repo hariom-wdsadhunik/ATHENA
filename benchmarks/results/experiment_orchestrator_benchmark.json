@@ -1,6 +1,6 @@
 {
   "benchmark_name": "ExperimentOrchestrator Performance Benchmark",
-  "timestamp": "2026-08-01T08:49:40.097519+00:00",
+  "timestamp": "2026-08-02T13:12:09.325670+00:00",
   "environment": {
     "python_version": "3.14.6",
     "platform_system": "Windows",
@@ -15,17 +15,17 @@
     "validation_mode": "statistical"
   },
   "timing_metrics_seconds": {
-    "median_runtime": 0.1273135999999795,
-    "mean_runtime": 0.15991116000004696,
-    "std_runtime": 0.04462121427030657,
-    "min_runtime": 0.12098239999977523,
-    "max_runtime": 0.23162039999988338,
+    "median_runtime": 0.1890339999954449,
+    "mean_runtime": 0.19160791999893262,
+    "std_runtime": 0.05326245341703238,
+    "min_runtime": 0.12927309999940917,
+    "max_runtime": 0.2852262999949744,
     "runtimes_all_runs": [
-      0.23162039999988338,
-      0.12098239999977523,
-      0.12639080000008107,
-      0.19324860000051558,
-      0.1273135999999795
+      0.2852262999949744,
+      0.1890339999954449,
+      0.2008715999982087,
+      0.153634600006626,
+      0.12927309999940917
     ]
   },
   "experiment_metrics": {

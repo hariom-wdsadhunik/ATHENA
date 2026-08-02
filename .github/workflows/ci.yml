@@ -33,7 +33,7 @@ jobs:
 
       - name: Run Dependency Security Scan (pip-audit)
         run: |
-          pip-audit
+          python -m pip_audit --local --skip-editable
 
       - name: Run Ruff Lint Check
         run: |
