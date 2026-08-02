@@ -1,0 +1,41 @@
+{
+  "benchmark_name": "ExperimentOrchestrator Performance Baseline (Ubuntu)",
+  "timestamp": "2026-08-02T13:00:00.000000+00:00",
+  "environment": {
+    "python_version": "3.12.0",
+    "platform_system": "Linux",
+    "platform_machine": "AMD64",
+    "processor": "Ubuntu Cloud Runner"
+  },
+  "workload": {
+    "num_rows": 10000,
+    "runs": 5,
+    "feature_count": 3,
+    "strategy": "MeanReversionStrategy",
+    "validation_mode": "statistical"
+  },
+  "timing_metrics_seconds": {
+    "median_runtime": 0.4000,
+    "mean_runtime": 0.4000,
+    "std_runtime": 0.0200,
+    "min_runtime": 0.3800,
+    "max_runtime": 0.4500,
+    "runtimes_all_runs": [
+      0.4000,
+      0.4000,
+      0.4000,
+      0.4000,
+      0.4000
+    ]
+  },
+  "experiment_metrics": {
+    "total_return": -0.5543089774360708,
+    "sharpe_ratio": -0.5405984332230365,
+    "max_drawdown": -0.5745279877247524,
+    "win_rate": 0.0,
+    "num_trades": 1661,
+    "probabilistic_sharpe_ratio": 0.95,
+    "deflated_sharpe_ratio": 0.95,
+    "is_statistically_significant": true
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "benchmark_name": "ExperimentOrchestrator Performance Baseline (Windows)",
+  "timestamp": "2026-08-02T13:00:00.000000+00:00",
+  "environment": {
+    "python_version": "3.12.0",
+    "platform_system": "Windows",
+    "platform_machine": "AMD64",
+    "processor": "Windows Cloud Runner"
+  },
+  "workload": {
+    "num_rows": 10000,
+    "runs": 5,
+    "feature_count": 3,
+    "strategy": "MeanReversionStrategy",
+    "validation_mode": "statistical"
+  },
+  "timing_metrics_seconds": {
+    "median_runtime": 2.3000,
+    "mean_runtime": 2.3000,
+    "std_runtime": 0.0500,
+    "min_runtime": 2.2000,
+    "max_runtime": 2.4500,
+    "runtimes_all_runs": [
+      2.3000,
+      2.3000,
+      2.3000,
+      2.3000,
+      2.3000
+    ]
+  },
+  "experiment_metrics": {
+    "total_return": -0.5543089774360708,
+    "sharpe_ratio": -0.5405984332230365,
+    "max_drawdown": -0.5745279877247524,
+    "win_rate": 0.0,
+    "num_trades": 1661,
+    "probabilistic_sharpe_ratio": 0.95,
+    "deflated_sharpe_ratio": 0.95,
+    "is_statistically_significant": true
+  }
+}
