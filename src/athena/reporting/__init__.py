@@ -1,8 +1,24 @@
 """Reporting Layer package for ATHENA v2.
 
-Provides Level 7 ReportGenerator creating Markdown, JSON, and HTML research tearsheets.
+Provides Level 7 ResearchReportEngine and ReportGenerator creating Markdown, JSON, and HTML research tearsheets.
 """
 
+from athena.reporting.builder import EnhancedReportBuilder
+from athena.reporting.engine import ResearchReportEngine
+from athena.reporting.models import EnhancedReportData
+from athena.reporting.renderers import (
+    HTMLReportRenderer,
+    JSONReportRenderer,
+    MarkdownReportRenderer,
+)
 from athena.reporting.tearsheet import ReportGenerator
 
-__all__ = ["ReportGenerator"]
+__all__ = [
+    "ReportGenerator",
+    "ResearchReportEngine",
+    "EnhancedReportBuilder",
+    "EnhancedReportData",
+    "MarkdownReportRenderer",
+    "HTMLReportRenderer",
+    "JSONReportRenderer",
+]

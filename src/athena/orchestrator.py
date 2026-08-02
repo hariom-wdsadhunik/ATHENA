@@ -24,7 +24,7 @@ from athena.features import (
     FeaturePipeline,
 )
 from athena.models.research import ExperimentResult, Metric, ValidationResult
-from athena.reporting import ReportGenerator
+from athena.reporting import ReportGenerator, ResearchReportEngine
 from athena.simulation import LinearSlippageModel, Simulator
 from athena.storage import StorageRepository
 from athena.strategy import STRATEGY_REGISTRY, AbstractStrategy
@@ -243,16 +243,24 @@ class ExperimentOrchestrator:
         # Step 7: Artifact Generation & Storage Persistence
         try:
             exp_artifacts_dir = Path(artifacts_dir) / exp_id
-            exp_artifacts_dir.mkdir(parents=True, exist_ok=True)
+            report_engine = ResearchReportEngine()
+            reports = report_engine.generate_reports(
+                config=exp_config,
+                sim_result=sim_result,
+                val_result=domain_val_result,
+                output_dir=exp_artifacts_dir,
+                dataset_metadata=dataset_metadata,
+                feature_metadata=feature_metadata,
+                execution_time=float(time.perf_counter() - t_start),
+            )
+            md_path = reports["report_md"]
+            html_path = reports["tearsheet_html"]
+            json_path = reports["report_json"]
 
+            # Also generate legacy/results.json alias for backward compatibility
             reporter = ReportGenerator()
-            md_path = exp_artifacts_dir / "report.md"
-            json_path = exp_artifacts_dir / "results.json"
-            html_path = exp_artifacts_dir / "tearsheet.html"
-
-            reporter.generate_markdown_report(domain_val_result, sim_result, md_path)
-            reporter.generate_json_report(domain_val_result, sim_result, json_path)
-            reporter.generate_tearsheet(domain_val_result, sim_result, html_path)
+            results_alias_path = exp_artifacts_dir / "results.json"
+            reporter.generate_json_report(domain_val_result, sim_result, results_alias_path)
 
             storage = StorageRepository()
             perf_metrics: dict[str, Any] = {
