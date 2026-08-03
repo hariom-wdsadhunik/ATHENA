@@ -1,0 +1,47 @@
+"""FastAPI application factory for ATHENA Interactive Research Workspace (ENG-16)."""
+
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from athena.workspace.server.dependencies import get_workspace_context
+from athena.workspace.server.routes.catalog import router as catalog_router
+from athena.workspace.server.routes.intelligence import router as intelligence_router
+from athena.workspace.server.routes.reports import router as reports_router
+from athena.workspace.server.routes.storage import router as storage_router
+
+
+def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
+    """Create and configure FastAPI Workspace Server application instance."""
+    root_path = Path(root_dir).resolve()
+    get_workspace_context(root_dir=root_path)
+
+    app = FastAPI(
+        title="ATHENA Interactive Research Workspace",
+        description="Desktop-first quantitative research explorer, diff viewer, and intelligence dashboard.",
+        version="2.0.0",
+    )
+
+    # Configure CORS for local UI client
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    # Include REST routers
+    app.include_router(catalog_router)
+    app.include_router(intelligence_router)
+    app.include_router(reports_router)
+    app.include_router(storage_router)
+
+    # Mount static assets if static directory exists
+    static_dir = Path(__file__).parent.parent / "static"
+    if static_dir.exists():
+        app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+
+    return app

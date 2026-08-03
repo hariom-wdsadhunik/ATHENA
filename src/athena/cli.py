@@ -53,9 +53,25 @@ def version() -> None:
     typer.echo(f"ATHENA v2 Quantitative Research Laboratory v{__version__}")
 
 
+@app.command()
+def workspace(
+    host: str = typer.Option("127.0.0.1", "--host", "-h", help="Host address to bind workspace server."),
+    port: int = typer.Option(8080, "--port", "-p", help="Port number for workspace server."),
+) -> None:
+    """Start ATHENA Interactive Research Workspace Server (ENG-16)."""
+    import uvicorn
+
+    from athena.workspace.server.app import create_workspace_app
+
+    typer.secho(f"Starting ATHENA Research Workspace Server at http://{host}:{port}", fg=typer.colors.CYAN, bold=True)
+    server_app = create_workspace_app()
+    uvicorn.run(server_app, host=host, port=port, log_level="info")
+
+
 def main() -> None:
     app()
 
 
 if __name__ == "__main__":
     main()
+

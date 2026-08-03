@@ -17,6 +17,10 @@ class ExperimentCatalog:
     def __init__(self, registry: ExperimentRegistry | None = None) -> None:
         self.registry = registry or ExperimentRegistry()
 
+    def get(self, experiment_id: str) -> ExperimentRecord | None:
+        """Retrieve experiment record by ID."""
+        return self.registry.get(experiment_id)
+
     def search(self, query: str | Pattern[str]) -> list[ExperimentRecord]:
         """Search experiment records by string or regular expression pattern.
 

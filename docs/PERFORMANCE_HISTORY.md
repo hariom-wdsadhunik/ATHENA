@@ -132,4 +132,24 @@ The CI benchmark verification enforces a dual-gate statistical threshold ($\Delt
 | **Recommendation Plan Generator** | Information gain ranking & dedup | `0.83 ms` | Prioritized plan |
 | **Statistical Leaderboard Build** | 100 records -> 100 entries | `0.80 ms` | DSR/PSR confidence rank |
 
+---
+
+### Entry 006: ENG-16 Interactive Research Workspace Engine
+
+- **Date**: 2026-08-03
+- **Task**: `ENG-16`
+- **Commit Hash**: `local_dev`
+- **Objective**: Benchmark workspace REST API response latencies across catalog searching, side-by-side comparison, Pareto frontier calculation, statistical leaderboard building, and feature importance queries.
+
+#### Workspace API Benchmark Results (200 Catalog Experiments)
+
+| Endpoint Route | Query Scope / Input | Latency (ms) | Performance & Status |
+|:---|:---:|:---:|:---:|
+| **GET /api/v1/catalog/records** | 200 records -> 100 matches | `14.78 ms` | Filtered & Sorted JSON |
+| **POST /api/v1/catalog/compare** | 3 side-by-side experiments | `3.69 ms` | Matrix response |
+| **GET /api/v1/catalog/pareto** | 200 records scatter points | `9.24 ms` | Non-dominated set |
+| **GET /api/v1/intelligence/leaderboard** | 200 records statistical rank | `4.94 ms` | Ranked confidence list |
+| **GET /api/v1/intelligence/importance** | Single experiment importance | `3.21 ms` | Feature decay matrix |
+
+
 

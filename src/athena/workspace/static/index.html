@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATHENA v2 — Interactive Research Workspace</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-header">
+                <div class="brand-logo">A</div>
+                <div class="brand-title">ATHENA v2</div>
+            </div>
+            <ul class="nav-list">
+                <li><a href="#explorer" class="nav-item active" data-view="explorer"><span>🔍</span> Experiment Explorer</a></li>
+                <li><a href="#diff" class="nav-item" data-view="diff"><span>⚖️</span> Diff Viewer</a></li>
+                <li><a href="#leaderboard" class="nav-item" data-view="leaderboard"><span>🏆</span> Research Leaderboard</a></li>
+                <li><a href="#pareto" class="nav-item" data-view="pareto"><span>🎯</span> Pareto Frontier</a></li>
+                <li><a href="#importance" class="nav-item" data-view="importance"><span>🔥</span> Feature Importance</a></li>
+                <li><a href="#sensitivity" class="nav-item" data-view="sensitivity"><span>📈</span> Parameter Sensitivity</a></li>
+                <li><a href="#walkforward" class="nav-item" data-view="walkforward"><span>🔄</span> Walk Forward Explorer</a></li>
+                <li><a href="#cpcv" class="nav-item" data-view="cpcv"><span>🔀</span> CPCV Explorer</a></li>
+                <li><a href="#montecarlo" class="nav-item" data-view="montecarlo"><span>🎲</span> Monte Carlo Viewer</a></li>
+                <li><a href="#timeline" class="nav-item" data-view="timeline"><span>📅</span> Research Timeline</a></li>
+                <li><a href="#benchmark" class="nav-item" data-view="benchmark"><span>⚡</span> Benchmark History</a></li>
+                <li><a href="#artifacts" class="nav-item" data-view="artifacts"><span>📁</span> Artifact Browser</a></li>
+                <li><a href="#reproducibility" class="nav-item" data-view="reproducibility"><span>🔒</span> Reproducibility Inspector</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content View -->
+        <main class="main-content">
+            <header class="header-bar">
+                <h1 class="page-title" id="page-title">Experiment Explorer</h1>
+                <div style="font-size: 0.85rem; color: var(--text-muted);">ATHENA Level 9 Workspace</div>
+            </header>
+            <div class="view-container" id="view-container">
+                <!-- Dynamically rendered component views -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="js/api_client.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/router.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
