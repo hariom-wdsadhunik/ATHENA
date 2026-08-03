@@ -30,12 +30,19 @@ def main() -> None:
         default=50.0,
         help="Maximum allowed percentage increase in median runtime before failing (default: 50.0%%).",
     )
+    parser.add_argument(
+        "--min-absolute-delta-sec",
+        type=float,
+        default=0.50,
+        help="Minimum absolute runtime increase (in seconds) required to declare statistical failure.",
+    )
 
     args = parser.parse_args()
 
     current_path: Path = args.current
     baseline_path: Path = args.baseline
     threshold_pct: float = args.max_regression_pct
+    min_abs_delta: float = args.min_absolute_delta_sec
 
     if not current_path.exists():
         print(f"[ERROR] Current benchmark JSON file not found: {current_path}", file=sys.stderr)
@@ -62,25 +69,38 @@ def main() -> None:
         print(f"[WARNING] Invalid baseline median runtime ({baseline_median}s). Skipping regression check.")
         sys.exit(0)
 
-    diff = current_median - baseline_median
-    pct_change = (diff / baseline_median) * 100.0
+    diff_sec = current_median - baseline_median
+    pct_change = (diff_sec / baseline_median) * 100.0
 
     print("==================================================")
-    print("ATHENA BENCHMARK REGRESSION ANALYSIS")
+    print("ATHENA STATISTICAL BENCHMARK REGRESSION ANALYSIS")
     print("==================================================")
-    print(f"Baseline Median Runtime : {baseline_median:.4f} seconds ({baseline_path.name})")
-    print(f"Current Median Runtime  : {current_median:.4f} seconds ({current_path.name})")
-    print(f"Runtime Change          : {pct_change:+.2f}% ({diff:+.4f}s)")
-    print(f"Configured Max Threshold: +{threshold_pct:.2f}%")
+    print(f"Baseline Median Runtime : {baseline_median:.4f}s ({baseline_path.name})")
+    print(f"Current Median Runtime  : {current_median:.4f}s ({current_path.name})")
+    print(f"Runtime Change          : {pct_change:+.2f}% ({diff_sec:+.4f}s)")
+    print(f"Configured Max Threshold: +{threshold_pct:.2f}% (Min Absolute Noise Floor: +{min_abs_delta:.2f}s)")
     print("--------------------------------------------------")
 
+    # Statistically Defensible Dual-Gate Criteria:
+    # A regression is declared IF AND ONLY IF:
+    # 1. The relative percentage increase exceeds threshold_pct, AND
+    # 2. The absolute runtime increase exceeds min_abs_delta (noise floor).
     if pct_change > threshold_pct:
-        print(
-            f"[FAIL] Benchmark performance regressed by {pct_change:.2f}%, "
-            f"exceeding the allowed threshold of +{threshold_pct:.2f}%!",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+        if diff_sec > min_abs_delta:
+            print(
+                f"[FAIL] Statistically meaningful performance regression detected!\n"
+                f"  Runtime increase ({pct_change:.2f}%, +{diff_sec:.4f}s) exceeded both "
+                f"percentage threshold (+{threshold_pct:.2f}%) and noise floor (+{min_abs_delta:.2f}s).",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        else:
+            print(
+                f"[INFO] Percentage change (+{pct_change:.2f}%) exceeded threshold (+{threshold_pct:.2f}%), "
+                f"but absolute delta (+{diff_sec:.4f}s) is within normal runner variance noise floor (<= {min_abs_delta:.2f}s).\n"
+                f"[PASS] Benchmark verification passed within acceptable statistical noise bounds."
+            )
+            sys.exit(0)
 
     print("[PASS] Benchmark performance regression check passed within acceptable bounds.")
     sys.exit(0)

@@ -58,7 +58,8 @@ def generate_benchmark_market_table(num_rows: int = 10000, seed: int = 42) -> pa
 def run_orchestrator_benchmark() -> dict:
     """Run automated benchmark suite for ExperimentOrchestrator."""
     num_rows = 10000
-    runs = 5
+    warmup_runs = 2
+    runs = 7
     data_table = generate_benchmark_market_table(num_rows, seed=42)
 
     config = ExperimentConfig(
@@ -86,12 +87,17 @@ def run_orchestrator_benchmark() -> dict:
         validation=ValidationConfig(mode="statistical", benchmark_sharpe=0.0),
     )
 
-
-
     orchestrator = ExperimentOrchestrator()
     artifacts_dir = Path("benchmarks/artifacts")
     artifacts_dir.mkdir(parents=True, exist_ok=True)
 
+    # 1. Execute Warmup Iterations (discard timing)
+    print(f"Executing {warmup_runs} warmup iterations...")
+    for _w in range(warmup_runs):
+        _ = orchestrator.run_experiment(config=config, data_table=data_table, artifacts_dir=artifacts_dir)
+
+    # 2. Execute Timed Benchmark Iterations
+    print(f"Executing {runs} timed benchmark iterations...")
     runtimes = []
     last_result = None
 
@@ -107,6 +113,8 @@ def run_orchestrator_benchmark() -> dict:
     std_runtime = float(np.std(runtimes))
     min_runtime = float(np.min(runtimes))
     max_runtime = float(np.max(runtimes))
+    q75, q25 = np.percentile(runtimes, [75, 25])
+    iqr_runtime = float(q75 - q25)
 
     benchmark_data = {
         "benchmark_name": "ExperimentOrchestrator Performance Benchmark",
@@ -119,6 +127,7 @@ def run_orchestrator_benchmark() -> dict:
         },
         "workload": {
             "num_rows": num_rows,
+            "warmup_runs": warmup_runs,
             "runs": runs,
             "feature_count": 3,
             "strategy": "MeanReversionStrategy",
@@ -130,6 +139,7 @@ def run_orchestrator_benchmark() -> dict:
             "std_runtime": std_runtime,
             "min_runtime": min_runtime,
             "max_runtime": max_runtime,
+            "iqr_runtime": iqr_runtime,
             "runtimes_all_runs": runtimes,
         },
         "experiment_metrics": last_result.performance_metrics if last_result else {},

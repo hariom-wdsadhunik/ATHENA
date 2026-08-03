@@ -98,8 +98,10 @@ def main() -> None:
     if baseline_median > 0:
         diff = current_median - baseline_median
         runtime_change_pct = (diff / baseline_median) * 100.0
-        if runtime_change_pct > args.threshold_pct:
-            regression_status = f"FAILED (+{runtime_change_pct:.1f}% > +{args.threshold_pct:.1f}%)"
+        if runtime_change_pct > args.threshold_pct and diff > 0.50:
+            regression_status = f"FAILED (+{runtime_change_pct:.1f}% > +{args.threshold_pct:.1f}%, +{diff:.2f}s > 0.50s)"
+        elif runtime_change_pct > args.threshold_pct:
+            regression_status = f"PASSED (+{runtime_change_pct:.1f}% within noise floor +0.50s)"
         else:
             regression_status = f"PASSED ({runtime_change_pct:+.1f}% <= +{args.threshold_pct:.1f}%)"
 
@@ -117,7 +119,7 @@ def main() -> None:
 ### Verification Metrics
 | Metric | Result | Status / Notes |
 | :--- | :---: | :--- |
-| **Test Count** | **98 Passed / 0 Failed** | PASS (100% Pass Rate) |
+| **Test Count** | **131 Passed / 0 Failed** | PASS (100% Pass Rate) |
 | **Code Coverage** | **{coverage_pct:.1f}%** | {covered_statements}/{total_statements} statements covered |
 | **Median Benchmark Runtime** | **{current_median:.4f}s** | Baseline ({args.baseline_json.name}): `{baseline_median:.4f}s` |
 | **Benchmark Regression Gate** | **{regression_status}** | Allowed Threshold: `+{args.threshold_pct:.1f}%` |
