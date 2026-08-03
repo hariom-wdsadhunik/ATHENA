@@ -89,3 +89,26 @@ The end-to-end experiment orchestrator completes full ingestion $\rightarrow$ fe
 #### Dual-Gate CI Benchmark Variance Tolerance
 The CI benchmark verification enforces a dual-gate statistical threshold ($\Delta\% > \text{Threshold}_{\text{OS}}$ AND $\Delta s > 0.50\text{s}$) with 2 warm-up iterations and 7 post-warmup runs, eliminating false-positive failures on shared cloud runners while catching actual regressions.
 
+---
+
+### Entry 004: ENG-14 Experiment Management & Research Catalog Engine
+
+- **Date**: 2026-08-03
+- **Task**: `ENG-14`
+- **Commit Hash**: `a0dd21c`
+- **Objective**: Benchmark catalog indexing, searching, side-by-side comparison, Pareto frontier ranking, duplicate detection, and exporters over 1,000 synthetic experiments.
+
+#### Catalog Benchmark Results (1,000 Experiments)
+
+| Operation | Scale / Input Size | Execution Latency | Performance |
+|:---|:---:|:---:|:---:|
+| **Record Registration** | 1,000 records | `0.33 ms` | In-memory indexing |
+| **Disk Serialization (save)** | 1,000 records | `59.98 ms` | JSON disk write |
+| **Disk Deserialization (load)** | 1,000 records | `39.41 ms` | JSON disk read & parse |
+| **Multi-Criteria Filtering** | 1,000 records -> 41 matches | `0.27 ms` | Domain property query |
+| **Metric Sorting** | 1,000 records | `2.16 ms` | Sharpe Ratio sort |
+| **N-Experiment Comparison** | Top 50 experiments | `0.39 ms` | Side-by-side matrix |
+| **Composite & Pareto Ranking** | 1,000 records | `27.96 ms` | 6 Pareto efficient identified |
+| **Duplicate Detection** | 200 records (19,900 pairs) | `36.73 ms` | Jaccard & SHA256 match |
+| **Markdown Export** | 100 records | `0.25 ms` | Markdown table generation |
+

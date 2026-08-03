@@ -372,6 +372,51 @@ class ExperimentOrchestrator:
         except Exception as err:
             raise AthenaEngineError(f"Step 7 (Artifact Generation & Storage) failed: {err}") from err
 
+        # Step 7.5: Auto-Register Experiment in Research Catalog
+        try:
+            from datetime import UTC, datetime
+
+            from athena.catalog import ExperimentRecord, ExperimentRegistry
+
+            cat_registry = ExperimentRegistry(registry_file=Path(artifacts_dir) / "catalog" / "registry.json")
+            ds_file_str = str(getattr(exp_config.dataset, "file_path", "") or "")
+            ds_sha = compute_sha256_file(ds_file_str) if (ds_file_str and Path(ds_file_str).is_file()) else ""
+
+            cat_record = ExperimentRecord(
+                experiment_id=exp_id,
+                timestamp_utc=datetime.now(UTC).isoformat(),
+                symbol=exp_config.dataset.symbol,
+                timeframe=exp_config.dataset.timeframe,
+                strategy_name=exp_config.strategy.class_name,
+                strategy_params=exp_config.strategy.parameters,
+                validation_method=exp_config.validation.mode,
+                execution_time_seconds=float(time.perf_counter() - t_start),
+                git_commit_hash=getattr(exp_config, "git_commit_hash", "") or "local_dev",
+                dataset_sha256=ds_sha,
+                config_sha256=sha256_hashes.get(artifact_locations.get("config_yaml", ""), ""),
+                metrics={
+                    "total_return": float(sim_result.total_return),
+                    "cagr": float(getattr(sim_result, "cagr", 0.0)),
+                    "sharpe_ratio": float(sim_result.sharpe_ratio),
+                    "sortino_ratio": float(getattr(sim_result, "sortino_ratio", 0.0)),
+                    "calmar_ratio": float(getattr(sim_result, "calmar_ratio", 0.0)),
+                    "profit_factor": float(getattr(sim_result, "profit_factor", 0.0)),
+                    "win_rate": float(win_rate),
+                    "expectancy": float(getattr(sim_result, "expectancy", 0.0)),
+                    "max_drawdown": float(sim_result.max_drawdown),
+                    "probabilistic_sharpe_ratio": float(domain_val_result.probabilistic_sharpe_ratio),
+                    "deflated_sharpe_ratio": float(domain_val_result.deflated_sharpe_ratio),
+                    "p_value": float(domain_val_result.p_value),
+                    "is_statistically_significant": float(1.0 if domain_val_result.is_statistically_significant else 0.0),
+                },
+                artifact_paths=artifact_locations,
+                tags=getattr(exp_config, "tags", []) or [],
+            )
+            cat_registry.register(cat_record)
+            cat_registry.save()
+        except Exception as err:
+            logger.warning(f"Step 7.5 (Catalog Auto-Registration) encountered non-fatal error: {err}")
+
         t_end = time.perf_counter()
         execution_time = float(t_end - t_start)
 
