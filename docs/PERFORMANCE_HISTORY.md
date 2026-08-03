@@ -151,5 +151,22 @@ The CI benchmark verification enforces a dual-gate statistical threshold ($\Delt
 | **GET /api/v1/intelligence/leaderboard** | 200 records statistical rank | `4.94 ms` | Ranked confidence list |
 | **GET /api/v1/intelligence/importance** | Single experiment importance | `3.21 ms` | Feature decay matrix |
 
+---
+
+### Entry 007 — Milestone M3 (ENG-17: Real Research Campaign Framework Benchmarks)
+**Date**: 2026-08-03  
+**Commit**: `ENG-17-campaign-framework`  
+**Environment**: Windows 11 AMD Ryzen / GitHub Actions (Ubuntu / Windows)  
+
+#### Summary of Latency Metrics
+
+| Component / Function | Workload / Specification | Median Latency | Status / Target |
+| :--- | :--- | :---: | :--- |
+| **DAG Topological Sort** | 100 hypotheses dependency graph | `0.0616 ms` | Deadlock-free queue ordering |
+| **Bayesian Evidence Update** | Single trial $BF_{10}$ odds calculation | `4.1576 μs` | Real-time conviction update |
+| **Duplicate Experiment Detection** | SHA256 + Jaccard parameter scan (50 rec) | `0.0620 ms` | Redundant trial prevention |
+| **End-to-End Campaign Execution** | Full trial run + Ledger + Report/Notebook | `19.17 ms` | Full multi-hypothesis orchestration |
+
+
 
 

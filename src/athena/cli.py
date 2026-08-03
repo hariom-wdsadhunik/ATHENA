@@ -68,6 +68,28 @@ def workspace(
     uvicorn.run(server_app, host=host, port=port, log_level="info")
 
 
+@app.command()
+def campaign(
+    campaign_id: str = typer.Option(..., "--id", "-i", help="Unique research campaign ID to execute."),
+    storage_dir: Path = typer.Option(Path("artifacts/campaigns"), "--storage", "-s", help="Campaign storage directory."),
+) -> None:
+    """Execute quantitative research campaign (ENG-17)."""
+    from athena.campaign.engine import CampaignEngine
+
+    typer.secho(f"Executing ATHENA Research Campaign '{campaign_id}'...", fg=typer.colors.CYAN, bold=True)
+    engine = CampaignEngine(storage_dir=str(storage_dir))
+    try:
+        record = engine.run_campaign(campaign_id=campaign_id)
+        typer.secho(
+            f"Campaign '{record.campaign_id}' finished in state: {record.state}",
+            fg=typer.colors.GREEN,
+            bold=True,
+        )
+    except Exception as err:
+        typer.secho(f"Campaign execution failed: {err}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from err
+
+
 def main() -> None:
     app()
 

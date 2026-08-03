@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from athena.workspace.server.dependencies import get_workspace_context
+from athena.workspace.server.routes.campaigns import router as campaigns_router
 from athena.workspace.server.routes.catalog import router as catalog_router
 from athena.workspace.server.routes.intelligence import router as intelligence_router
 from athena.workspace.server.routes.reports import router as reports_router
@@ -38,6 +39,7 @@ def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
     app.include_router(intelligence_router)
     app.include_router(reports_router)
     app.include_router(storage_router)
+    app.include_router(campaigns_router)
 
     # Mount static assets if static directory exists
     static_dir = Path(__file__).parent.parent / "static"
