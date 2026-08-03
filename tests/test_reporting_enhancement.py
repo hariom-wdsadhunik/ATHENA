@@ -253,3 +253,89 @@ def test_report_snapshot_structure() -> None:
     json_data = json.loads(JSONReportRenderer().render(data))
     assert json_data["executive_summary"]["symbol"] == "ETHUSDT"
     assert len(json_data["visualizations"]) == 6
+
+
+def test_report_section_registry() -> None:
+    from typing import Any
+
+    from athena.reporting import (
+        AbstractReportSectionGenerator,
+        EnhancedReportData,
+        ReportSectionRegistry,
+    )
+
+    class CustomSectionGenerator(AbstractReportSectionGenerator):
+        @property
+        def section_name(self) -> str:
+            return "custom_benchmark"
+
+        def generate(self, data: EnhancedReportData) -> dict[str, Any]:
+            return {"summary": f"Evaluated experiment {data.executive_summary.experiment_id}"}
+
+    registry = ReportSectionRegistry()
+    gen = CustomSectionGenerator()
+
+    registry.register(gen)
+    assert "custom_benchmark" in registry.list_sections()
+    assert registry.get_generator("custom_benchmark") is gen
+
+    sections = registry.generate_all_sections(
+        EnhancedReportData(
+            executive_summary={
+                "experiment_id": "REGISTRY_TEST",
+                "symbol": "BTC",
+                "timeframe": "1m",
+                "row_count": 100,
+                "start_date": "2025-01-01",
+                "end_date": "2025-01-02",
+                "strategy_name": "Test",
+                "strategy_params": {},
+                "validation_method": "statistical",
+                "execution_time_seconds": 0.1,
+            },
+            performance_metrics={
+                "initial_capital": 100.0,
+                "ending_equity": 110.0,
+                "total_return": 0.1,
+                "cagr": 0.1,
+                "sharpe_ratio": 1.0,
+                "sortino_ratio": 1.0,
+                "calmar_ratio": 1.0,
+                "profit_factor": 1.5,
+                "win_rate": 0.6,
+                "expectancy": 2.0,
+                "max_drawdown": -0.05,
+                "avg_drawdown": -0.02,
+                "exposure_time_pct": 0.5,
+                "total_trades": 10,
+            },
+            statistical_validation={
+                "probabilistic_sharpe_ratio": 0.95,
+                "deflated_sharpe_ratio": 0.95,
+                "p_value": 0.05,
+                "is_statistically_significant": True,
+            },
+            risk_analysis={
+                "var_95": -0.02,
+                "cvar_95": -0.03,
+                "skewness": 0.1,
+                "kurtosis": 3.0,
+                "max_consecutive_wins": 3,
+                "max_consecutive_losses": 2,
+            },
+            experiment_metadata={
+                "git_commit_hash": "abc1234",
+                "dataset_sha256": "def5678",
+                "config_sha256": "ghi9012",
+                "timestamp_utc": "2025-01-01T00:00:00Z",
+                "python_version": "3.11.0",
+                "athena_version": "2.0.0",
+            },
+        )
+    )
+
+    assert sections["custom_benchmark"]["summary"] == "Evaluated experiment REGISTRY_TEST"
+
+    registry.unregister("custom_benchmark")
+    assert "custom_benchmark" not in registry.list_sections()
+
