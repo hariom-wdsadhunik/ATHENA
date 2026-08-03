@@ -112,3 +112,24 @@ The CI benchmark verification enforces a dual-gate statistical threshold ($\Delt
 | **Duplicate Detection** | 200 records (19,900 pairs) | `36.73 ms` | Jaccard & SHA256 match |
 | **Markdown Export** | 100 records | `0.25 ms` | Markdown table generation |
 
+---
+
+### Entry 005: ENG-15 Research Intelligence & Alpha Discovery Engine
+
+- **Date**: 2026-08-03
+- **Task**: `ENG-15`
+- **Commit Hash**: `c29a144`
+- **Objective**: Benchmark permutation feature importance, parameter sensitivity sweeps, market regime noise robustness, auto-hypothesis generation, and statistical leaderboard building.
+
+#### Research Intelligence Benchmark Results
+
+| Intelligence Module | Scope / Iterations | Execution Latency | Metric / Output |
+|:---|:---:|:---:|:---:|
+| **Permutation Feature Importance** | 2 features, 3 permutation passes | `256.86 ms` | Mean drop & p-value |
+| **Parameter Sensitivity Sweep** | 5 perturbation points ($\pm 20\%$) | `1142.24 ms` | Stability score `1.0000` |
+| **Market Regime Noise Robustness** | 0.5% Gaussian noise injection | `425.14 ms` | Robustness score `1.0000` |
+| **Auto-Hypothesis Generation** | 100 catalog records -> 5 hypotheses | `0.50 ms` | Candidate DTOs |
+| **Recommendation Plan Generator** | Information gain ranking & dedup | `0.83 ms` | Prioritized plan |
+| **Statistical Leaderboard Build** | 100 records -> 100 entries | `0.80 ms` | DSR/PSR confidence rank |
+
+

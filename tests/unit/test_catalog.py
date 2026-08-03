@@ -121,8 +121,8 @@ class TestExperimentRegistry:
 
 
 class TestExperimentCatalog:
-    def test_search_by_string_and_regex(self, sample_records: list[ExperimentRecord]) -> None:
-        registry = ExperimentRegistry()
+    def test_search_by_string_and_regex(self, tmp_path: Path, sample_records: list[ExperimentRecord]) -> None:
+        registry = ExperimentRegistry(registry_file=tmp_path / "reg1.json")
         for r in sample_records:
             registry.register(r)
 
@@ -138,8 +138,8 @@ class TestExperimentCatalog:
         assert len(res_trend) == 1
         assert res_trend[0].experiment_id == "EXP_002"
 
-    def test_multi_criteria_filtering_and_sorting(self, sample_records: list[ExperimentRecord]) -> None:
-        registry = ExperimentRegistry()
+    def test_multi_criteria_filtering_and_sorting(self, tmp_path: Path, sample_records: list[ExperimentRecord]) -> None:
+        registry = ExperimentRegistry(registry_file=tmp_path / "reg2.json")
         for r in sample_records:
             registry.register(r)
 
