@@ -90,6 +90,35 @@ def campaign(
         raise typer.Exit(code=1) from err
 
 
+@app.command()
+def knowledge(
+    artifact_dir: Path = typer.Option(Path("artifacts/knowledge"), "--output", "-o", help="Knowledge artifact output directory."),
+) -> None:
+    """Build Research Knowledge Graph from experiment catalog (ENG-18)."""
+    from athena.catalog.catalog import ExperimentCatalog
+    from athena.catalog.registry import ExperimentRegistry
+    from athena.knowledge.engine import KnowledgeEngine
+
+    typer.secho("Building ATHENA Research Knowledge Graph...", fg=typer.colors.CYAN, bold=True)
+    registry = ExperimentRegistry()
+    catalog = ExperimentCatalog(registry=registry)
+    engine = KnowledgeEngine(catalog=catalog, artifact_dir=artifact_dir)
+    try:
+        summary = engine.build()
+        typer.secho(
+            f"Knowledge Graph built: {summary.total_nodes} nodes, "
+            f"{summary.total_edges} edges, "
+            f"{summary.findings_count} findings, "
+            f"{summary.contradictions_count} contradictions.",
+            fg=typer.colors.GREEN,
+            bold=True,
+        )
+        typer.echo(f"Artifacts saved to: {artifact_dir}")
+    except Exception as err:
+        typer.secho(f"Knowledge graph build failed: {err}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from err
+
+
 def main() -> None:
     app()
 
