@@ -113,8 +113,12 @@ The following diagram illustrates the high-level component topology and data flo
 * **Responsibility**: Persists experimental artifacts, exports structural data to Parquet/Arrow, generates institutional quantitative research reports (Markdown, HTML Tearsheet, JSON), and produces standalone SVG vector charts.
 * **Key Contracts**: `StorageRepository`, `ResearchReportEngine`, `EnhancedReportBuilder`, `SVGVisualizer`, `MarkdownReportRenderer`, `HTMLReportRenderer`, `JSONReportRenderer`.
 
-### 5.8 Experiment Orchestration & CLI Engine
-* **Responsibility**: Coordinates complete research lifecycle execution (Dataset -> Features -> Strategy -> Simulation -> Out-of-Sample Validation -> Reporting & Storage), enforces immutability, handles error propagation, and exposes CLI commands (`athena run`, `athena validate-config`, `athena version`).
+### 5.8 Hyperparameter Optimization Engine
+* **Responsibility**: Provides production-grade hyperparameter optimization supporting Grid Search, Random Search, Bayesian Optimization (stub for ENG-16), early stopping, parallel execution, deterministic random seeds, and polymorphic integration into `ExperimentOrchestrator`.
+* **Key Contracts**: `AbstractOptimizer`, `GridSearchOptimizer`, `RandomSearchOptimizer`, `BayesianOptimizer`, `OptimizationTrial`, `OptimizationResult`, `OPTIMIZER_REGISTRY`, `create_optimizer`.
+
+### 5.9 Experiment Orchestration & CLI Engine
+* **Responsibility**: Coordinates complete research lifecycle execution (Dataset -> Hyperparameter Optimization -> Features -> Strategy -> Simulation -> Out-of-Sample Validation -> Reporting & Storage), enforces immutability, handles error propagation, and exposes CLI commands (`athena run`, `athena validate-config`, `athena version`).
 * **Key Contracts**: `ExperimentOrchestrator`, `CLI`.
 
 ---
@@ -129,6 +133,9 @@ The following diagram illustrates the high-level component topology and data flo
         |
         v (Imputation, Cleaning & Outlier Removal)
 [ Data Cleaner ] ---> [ Immutable Parquet Lake ]
+        |
+        v (Hyperparameter Optimization Loop - Grid / Random / Bayesian)
+[ Optimization Engine ]
         |
         v (Rolling Window Transformations - Strict t <= T)
 [ Feature Engine ]
@@ -167,6 +174,7 @@ athena/
 │   │   ├── strategy/            # Strategy SDK & Signal Generators
 │   │   ├── simulation/          # Vector/Event Backtest Simulator & Drag Models
 │   │   ├── validation/          # Statistical Engine (DSR, PSR, CPCV, Walk-Forward, Monte Carlo)
+│   │   ├── optimization/        # Hyperparameter Optimization Engine (Grid, Random, Bayesian)
 │   │   ├── reporting/           # Research Report Enhancement Engine (SVG, HTML, MD, JSON)
 │   │   ├── orchestrator.py      # Master Experiment Orchestrator
 │   │   ├── storage/             # Parquet Persistence & SHA-256 Integrity

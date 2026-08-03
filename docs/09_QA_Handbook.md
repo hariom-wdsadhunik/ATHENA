@@ -134,12 +134,12 @@ Before tagging any production release (e.g., `v2.0.0`), the Release Engineer mus
 | Verification Item | Command / Protocol | Pass Criteria | Status |
 | :--- | :--- | :--- | :--- |
 | **Constitutional Audit** | Manual & CI Dependency Check | Zero trading/broker dependencies present. | **PASS** |
-| **Static Type Check** | `python -m mypy --strict src` | 0 Errors across 51 source files | **PASS** |
+| **Static Type Check** | `python -m mypy --strict src` | 0 Errors across 59 source files | **PASS** |
 | **Code Linting** | `python -m ruff check src tests` | 0 Warnings | **PASS** |
-| **Unit & Integration** | `python -m pytest` | 113 Tests Pass, 100% Core Coverage | **PASS** |
+| **Unit & Integration** | `python -m pytest` | 131 Tests Pass, 100% Core Coverage | **PASS** |
 | **Zero-Leakage Audit** | `python -m pytest tests/unit/test_features.py` | 100% Temporal Isolation Invariants Pass | **PASS** |
 | **Property Invariants** | `python -m pytest tests/property/` | Hypothesis Property Tests Pass | **PASS** |
-| **Performance SLA** | `python scratch/check_benchmark_regression.py` | SLA Thresholds Met (Linux/Windows) | **PASS** |
+| **Performance SLA** | `python scratch/benchmark_optimization.py` | SLA Thresholds Met (Grid & Random) | **PASS** |
 | **GitHub Actions CI** | Multi-OS Matrix (Windows/Ubuntu, Py3.11/3.12) | 100% Green CI Status | **PASS** |
 
 ---
@@ -161,6 +161,7 @@ Before tagging any production release (e.g., `v2.0.0`), the Release Engineer mus
 | :--- | :--- | :--- | :--- |
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial release of QA handbook and release verification protocol for ATHENA v2. |
 | **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization for 113 passing tests & multi-OS CI matrix. |
+| **v2.2.0** | 2026-08-03 | Lead Architect & Technical Writer | Milestone M3 ENG-14 Hyperparameter Optimization Engine for 131 passing tests. |
 
 ---
 

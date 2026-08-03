@@ -134,6 +134,18 @@ class InsufficientDataError(ValidationError):
 
 
 # =============================================================================
+# Level 6.5: Optimization Exceptions
+# =============================================================================
+
+
+class OptimizationError(AthenaError):
+    """Base exception for hyperparameter optimization engine errors."""
+
+
+AthenaOptimizationError = OptimizationError
+
+
+# =============================================================================
 # Level 7: Storage & Reporting Exceptions
 # =============================================================================
 

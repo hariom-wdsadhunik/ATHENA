@@ -159,8 +159,8 @@ Phase 4: Research Workbench & Analytics Catalog
 | :--- | :--- | :--- | :--- | :--- |
 | **M 1.0** | Phase 1 | Q3 2026 | Data Ingestion, Cleaning & Immutable Storage (ENG-01 to ENG-07) | **COMPLETED** |
 | **M 2.0** | Phase 2 | Q4 2026 | Feature Pipeline, Walk-Forward, CPCV, Monte Carlo & Reporting (ENG-08 to ENG-12) | **COMPLETED** |
-| **M 3.0** | Phase 3 | Q1 2027 | Documentation Synchronization & Production Lab Release (ENG-13) | **COMPLETED** |
-| **M 4.0** | Phase 4 | Q2 2027 | Distributed Cloud Cluster & Live Research Replay Engine | **PLANNED** |
+| **M 3.0** | Phase 3 | Q1 2027 | Documentation Sync & Hyperparameter Optimization Engine (ENG-13, ENG-14) | **COMPLETED** |
+| **M 4.0** | Phase 4 | Q2 2027 | Distributed Cloud Cluster & Live Research Replay Engine (ENG-15 to ENG-16) | **IN PROGRESS** |
 
 ---
 

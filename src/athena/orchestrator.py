@@ -24,6 +24,7 @@ from athena.features import (
     FeaturePipeline,
 )
 from athena.models.research import ExperimentResult, Metric, ValidationResult
+from athena.optimization import create_optimizer
 from athena.reporting import ReportGenerator, ResearchReportEngine
 from athena.simulation import LinearSlippageModel, Simulator
 from athena.storage import StorageRepository
@@ -116,6 +117,78 @@ class ExperimentOrchestrator:
             logger.info("Dataset loaded", rows=num_rows, symbol=exp_config.dataset.symbol)
         except Exception as err:
             raise AthenaEngineError(f"Step 2 (Dataset Ingestion) failed: {err}") from err
+
+        # Step 2.5: Hyperparameter Optimization (if configured)
+        optimization_summary: dict[str, Any] = {}
+        if exp_config.optimization is not None and exp_config.optimization.search_space:
+            try:
+                opt_config = exp_config.optimization
+                logger.info("Executing Hyperparameter Optimization", method=opt_config.method)
+                optimizer = create_optimizer(opt_config)
+                opt_pipeline = FeaturePipeline(audit_leakage=False)
+
+                def objective_fn(candidate_params: dict[str, Any]) -> float:
+                    cand_dict = exp_config.model_dump()
+                    for k, v in candidate_params.items():
+                        if k.startswith("strategy.parameters."):
+                            param_name = k.replace("strategy.parameters.", "")
+                            cand_dict["strategy"]["parameters"][param_name] = v
+                        elif k.startswith("strategy."):
+                            param_name = k.replace("strategy.", "")
+                            cand_dict["strategy"]["parameters"][param_name] = v
+                        elif k in cand_dict["strategy"]["parameters"]:
+                            cand_dict["strategy"]["parameters"][k] = v
+                        else:
+                            cand_dict["strategy"]["parameters"][k] = v
+
+                    cand_config = ExperimentConfig.model_validate(cand_dict)
+                    cand_transformers: list[AbstractFeatureTransformer] = []
+                    for t_cfg in cand_config.feature_pipeline.transformers:
+                        t_cls = cast(type[AbstractFeatureTransformer], FEATURE_TRANSFORMER_REGISTRY.get(t_cfg.name))
+                        cand_transformers.append(t_cls(**t_cfg.parameters))
+
+                    cand_feat_matrix = opt_pipeline.transform(cleaned_table, cand_transformers)
+                    cand_strat_cls = cast(type[AbstractStrategy], STRATEGY_REGISTRY.get(cand_config.strategy.class_name))
+                    cand_strat = cand_strat_cls(**cand_config.strategy.parameters)
+                    cand_signals = cand_strat.generate_signals(cand_feat_matrix)
+
+                    cand_drag = LinearSlippageModel()
+                    cand_sim = Simulator(initial_capital=cand_config.simulation.initial_capital)
+                    cand_res = cand_sim.run_simulation(cand_feat_matrix.table, cand_signals, cand_drag)
+
+                    target_metric = opt_config.metric_name
+                    if hasattr(cand_res, target_metric):
+                        return float(getattr(cand_res, target_metric))
+                    return float(cand_res.sharpe_ratio)
+
+                opt_result = optimizer.optimize(objective_fn, opt_config.search_space)
+                logger.info(
+                    "Hyperparameter optimization complete",
+                    best_score=opt_result.best_score,
+                    best_params=opt_result.best_parameters,
+                )
+
+                best_config_dict = exp_config.model_dump()
+                for k, v in opt_result.best_parameters.items():
+                    if k.startswith("strategy.parameters."):
+                        param_name = k.replace("strategy.parameters.", "")
+                        best_config_dict["strategy"]["parameters"][param_name] = v
+                    elif k.startswith("strategy."):
+                        param_name = k.replace("strategy.", "")
+                        best_config_dict["strategy"]["parameters"][param_name] = v
+                    else:
+                        best_config_dict["strategy"]["parameters"][k] = v
+
+                exp_config = ExperimentConfig.model_validate(best_config_dict)
+                optimization_summary = {
+                    "method": opt_result.metadata.get("method", opt_config.method),
+                    "best_score": opt_result.best_score,
+                    "best_parameters": opt_result.best_parameters,
+                    "total_trials": opt_result.total_trials,
+                    "execution_time": opt_result.execution_time,
+                }
+            except Exception as err:
+                raise AthenaEngineError(f"Step 2.5 (Hyperparameter Optimization) failed: {err}") from err
 
         # Step 3: Feature Engineering Pipeline
         try:
@@ -273,6 +346,8 @@ class ExperimentOrchestrator:
                 "deflated_sharpe_ratio": domain_val_result.deflated_sharpe_ratio,
                 "is_statistically_significant": domain_val_result.is_statistically_significant,
             }
+            if optimization_summary:
+                perf_metrics["optimization_summary"] = optimization_summary
 
             storage.save_artifact(
                 experiment_id=exp_id,

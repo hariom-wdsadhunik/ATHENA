@@ -178,6 +178,24 @@ config = ExperimentConfig.from_yaml("configs/experiment_001.yaml")
 4. **`MonteCarloValidator(resampler_type: str = "trade_shuffle", iterations: int = 1000, block_size: int = 10, confidence_level: float = 0.95)`**:
    - `validate(table: SimulationResult | pa.Table, benchmark_sharpe: float = 0.0, ...) -> ValidationResult`
 
+### 10.3 Hyperparameter Optimization Engine API (`athena.optimization`)
+* **Package**: `athena.optimization`
+* **Purpose**: Provides hyperparameter optimization supporting Grid Search, Random Search, Bayesian Optimization (stub for ENG-16), early stopping, parallel execution, deterministic random seeds, and polymorphic factory creation.
+
+#### Base Class & Concrete Optimizers
+* `AbstractOptimizer(metric_name="sharpe_ratio", mode="max", early_stopping_rounds=None, min_delta=0.001, n_jobs=1, seed=42)`
+* `GridSearchOptimizer(AbstractOptimizer)` — Exhaustive Cartesian grid optimizer.
+* `RandomSearchOptimizer(n_iter=10, AbstractOptimizer)` — Deterministic random search optimizer.
+* `BayesianOptimizer(AbstractOptimizer)` — Stub interface raising `NotImplementedError` for ENG-16.
+
+#### Registry & Factory
+* `OPTIMIZER_REGISTRY`: Dictionary mapping `"grid"`, `"random"`, `"bayesian"` to optimizer classes.
+* `create_optimizer(config: OptimizationConfig | dict[str, Any]) -> AbstractOptimizer`
+
+#### Result & Trial Containers
+* `OptimizationTrial(trial_id: int, parameters: dict[str, Any], metric_score: float, execution_time: float, status: str)`
+* `OptimizationResult(best_trial: OptimizationTrial, best_parameters: dict[str, Any], best_score: float, all_trials: list[OptimizationTrial], total_trials: int, execution_time: float, search_space_size: int, metadata: dict[str, Any])`
+
 ---
 
 ## 11. Research Report Enhancement Engine API (`athena.reporting`)

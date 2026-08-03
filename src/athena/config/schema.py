@@ -138,6 +138,22 @@ class ValidationConfig(BaseModel):
     monte_carlo: MonteCarloConfig | None = Field(default=None, description="Optional Monte Carlo configuration.")
 
 
+class OptimizationConfig(BaseModel):
+    """Configuration schema for hyperparameter optimization engine."""
+
+    model_config = ConfigDict(frozen=True)
+
+    method: str = Field(default="grid", description="Optimization method ('grid', 'random', 'bayesian').")
+    search_space: dict[str, Any] = Field(default_factory=dict, description="Hyperparameter search space map.")
+    n_iter: int | None = Field(default=10, ge=1, description="Number of iterations for random search.")
+    metric_name: str = Field(default="sharpe_ratio", description="Target evaluation metric to optimize.")
+    mode: str = Field(default="max", description="Optimization objective mode ('max', 'min').")
+    early_stopping_rounds: int | None = Field(default=None, ge=1, description="Patience rounds before early stopping.")
+    min_delta: float = Field(default=0.001, ge=0.0, description="Minimum improvement delta threshold.")
+    n_jobs: int = Field(default=1, ge=1, description="Parallel worker processes/threads count.")
+    seed: int = Field(default=42, description="Random seed for deterministic sampling.")
+
+
 class ExperimentConfig(BaseModel):
     """Master immutable experiment configuration model for ATHENA v2."""
 
@@ -150,6 +166,7 @@ class ExperimentConfig(BaseModel):
     strategy: StrategyConfig = Field(..., description="Strategy configuration.")
     simulation: SimulationConfig = Field(default_factory=SimulationConfig, description="Simulation engine configuration.")
     validation: ValidationConfig = Field(default_factory=ValidationConfig, description="Statistical validation configuration.")
+    optimization: OptimizationConfig | None = Field(default=None, description="Optional hyperparameter optimization configuration.")
 
     @classmethod
     def from_yaml(cls, file_path: str | Path) -> "ExperimentConfig":
