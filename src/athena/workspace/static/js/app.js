@@ -7,6 +7,7 @@ import { wsClient } from './ws.js';
 import { router } from './router.js';
 import { shortcutManager } from './shortcuts.js';
 
+import { renderDatasetsView } from './components/datasets.js';
 import { renderTimelineView } from './components/timeline.js';
 import { renderGraphView } from './components/graph.js';
 import { renderScientistView } from './components/scientist.js';
@@ -38,6 +39,9 @@ class WorkspaceApp {
     if (!container) return;
 
     switch (moduleName) {
+      case 'datasets':
+        renderDatasetsView(container, store);
+        break;
       case 'timeline':
         renderTimelineView(container, store);
         break;

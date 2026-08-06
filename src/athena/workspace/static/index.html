@@ -46,6 +46,13 @@
     <!-- Live Status Indicators -->
     <div class="flex items-center space-x-6">
       <div class="flex items-center space-x-2 text-xs text-gray-400">
+        <span>Active Dataset:</span>
+        <span id="header-active-dataset" class="px-2 py-0.5 rounded font-mono font-semibold bg-emerald-900/50 text-emerald-300 border border-emerald-700/50">
+          None Selected
+        </span>
+      </div>
+
+      <div class="flex items-center space-x-2 text-xs text-gray-400">
         <span>Director State:</span>
         <span id="header-fsm-state" class="px-2 py-0.5 rounded font-mono font-semibold bg-blue-900/50 text-blue-300 border border-blue-700/50">
           IDLE
@@ -74,6 +81,10 @@
     <!-- Navigation Sidebar -->
     <aside class="w-64 bg-athena-800 border-r border-athena-700 flex flex-col justify-between overflow-y-auto">
       <nav class="p-3 space-y-1 text-sm font-medium" id="sidebar-nav">
+        <a href="#/datasets" data-module="datasets" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>📦</span> <span>Dataset Management</span></span>
+          <kbd class="text-[10px] font-mono text-gray-500">g a</kbd>
+        </a>
         <a href="#/timeline" data-module="timeline" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
           <span class="flex items-center space-x-2"><span>📊</span> <span>Experiment Timeline</span></span>
           <kbd class="text-[10px] font-mono text-gray-500">g e</kbd>
