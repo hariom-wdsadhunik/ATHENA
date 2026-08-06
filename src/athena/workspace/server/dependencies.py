@@ -1,6 +1,7 @@
 """Dependency injection providers for ATHENA Workspace API Server (ENG-16)."""
 
 from pathlib import Path
+from typing import Any
 
 from athena.catalog.catalog import ExperimentCatalog
 from athena.catalog.duplicates import DuplicateDetectionEngine
@@ -34,11 +35,22 @@ class WorkspaceContext:
         self.robustness_engine = MarketRegimeRobustnessEngine()
         self.hypothesis_generator = HypothesisGenerator()
         self.recommender = ExperimentRecommender()
+        self._director: Any = None
+
+    def get_director(self) -> Any:
+        """Get or initialize workspace AutonomousResearchDirector singleton."""
+        if self._director is None:
+            from athena.director.integration.workspace_adapter import WorkspaceDirectorAdapter
+
+            adapter = WorkspaceDirectorAdapter(root_dir=self.root_dir)
+            self._director = adapter.get_director()
+        return self._director
 
     def reload(self) -> None:
         """Reload catalog from registry file."""
         self.registry = ExperimentRegistry(registry_file=self.registry_file)
         self.catalog = ExperimentCatalog(registry=self.registry)
+        self._director = None
 
 
 _GLOBAL_CONTEXT: WorkspaceContext | None = None

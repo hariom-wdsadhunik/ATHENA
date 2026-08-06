@@ -158,6 +158,61 @@ def scientist(
         raise typer.Exit(code=1)
 
 
+@app.command()
+def director(
+    action: str = typer.Argument("status", help="Director action: 'status', 'roadmap', 'approve', or 'pause'."),
+    token: str = typer.Option("", "--token", "-t", help="Approval token for sign-off."),
+    campaign_id: str = typer.Option("", "--campaign-id", "-c", help="Campaign ID to pause/resume."),
+) -> None:
+    """Autonomous Research Director assistant CLI (ENG-20)."""
+    from athena.catalog.catalog import ExperimentCatalog
+    from athena.catalog.registry import ExperimentRegistry
+    from athena.director.engine import AutonomousResearchDirector
+
+    registry = ExperimentRegistry()
+    catalog = ExperimentCatalog(registry=registry)
+    director_engine = AutonomousResearchDirector(catalog=catalog)
+
+    if action == "status":
+        rec = director_engine.get_status_record()
+        typer.secho(f"Autonomous Research Director State: {rec.current_state}", fg=typer.colors.CYAN, bold=True)
+        typer.echo(f"Active Objectives: {rec.active_objectives_count}")
+        typer.echo(f"Budget Usage: {rec.budget_usage_percent:.1f}%")
+        typer.echo(f"Pending Approvals: {rec.pending_approvals_count}")
+    elif action == "roadmap":
+        director_engine.run_lifecycle_cycle()
+        roadmap = director_engine.get_roadmap()
+        if roadmap:
+            markdown = director_engine.roadmap_generator.export_markdown(roadmap)
+            typer.secho("\n--- Quantitative Research Roadmap ---", fg=typer.colors.GREEN, bold=True)
+            typer.echo(markdown)
+        else:
+            typer.secho("No active roadmap found.", fg=typer.colors.YELLOW)
+    elif action == "approve":
+        if not token:
+            typer.secho("Error: --token is required for approval action.", fg=typer.colors.RED)
+            raise typer.Exit(code=1)
+        success = director_engine.approve_token(token)
+        if success:
+            typer.secho(f"Human sign-off accepted for token '{token}'!", fg=typer.colors.GREEN, bold=True)
+        else:
+            typer.secho(f"Token '{token}' not found or invalid.", fg=typer.colors.RED)
+            raise typer.Exit(code=1)
+    elif action == "pause":
+        if not campaign_id:
+            typer.secho("Error: --campaign-id is required for pause action.", fg=typer.colors.RED)
+            raise typer.Exit(code=1)
+        success = director_engine.scheduler.pause_campaign(campaign_id, reason="Manual CLI pause")
+        if success:
+            typer.secho(f"Campaign '{campaign_id}' paused successfully.", fg=typer.colors.GREEN)
+        else:
+            typer.secho(f"Campaign '{campaign_id}' not active.", fg=typer.colors.RED)
+            raise typer.Exit(code=1)
+    else:
+        typer.secho(f"Unknown action: '{action}'. Use 'status', 'roadmap', 'approve', or 'pause'.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+
+
 def main() -> None:
     app()
 
