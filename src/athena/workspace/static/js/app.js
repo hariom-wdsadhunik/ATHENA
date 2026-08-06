@@ -7,6 +7,7 @@ import { wsClient } from './ws.js';
 import { router } from './router.js';
 import { shortcutManager } from './shortcuts.js';
 
+import { renderDashboardView } from './components/dashboard.js';
 import { renderDatasetsView } from './components/datasets.js';
 import { renderResearchView } from './components/research.js';
 import { renderTimelineView } from './components/timeline.js';
@@ -40,6 +41,9 @@ class WorkspaceApp {
     if (!container) return;
 
     switch (moduleName) {
+      case 'dashboard':
+        renderDashboardView(container, store);
+        break;
       case 'research':
         renderResearchView(container, store);
         break;
@@ -92,7 +96,7 @@ class WorkspaceApp {
         renderShortcutsView(container, store);
         break;
       default:
-        renderTimelineView(container, store);
+        renderDashboardView(container, store);
         break;
     }
   }

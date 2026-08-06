@@ -66,7 +66,10 @@ export class ShortcutManager {
     if (this.bufferTimeout) clearTimeout(this.bufferTimeout);
     this.bufferTimeout = setTimeout(() => { this.keyBuffer = ''; }, 600);
 
-    if (this.keyBuffer === 'gr') {
+    if (this.keyBuffer === 'gh') {
+      router.navigate('dashboard');
+      this.keyBuffer = '';
+    } else if (this.keyBuffer === 'gr') {
       router.navigate('research');
       this.keyBuffer = '';
     } else if (this.keyBuffer === 'ga') {

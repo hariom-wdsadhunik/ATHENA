@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from athena.workspace.server.dependencies import get_workspace_context
 from athena.workspace.server.routes.campaigns import router as campaigns_router
 from athena.workspace.server.routes.catalog import router as catalog_router
+from athena.workspace.server.routes.dashboard import router as dashboard_router
 from athena.workspace.server.routes.datasets import router as datasets_router
 from athena.workspace.server.routes.director import router as director_router
 from athena.workspace.server.routes.intelligence import router as intelligence_router
@@ -41,6 +42,7 @@ def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
     )
 
     # Include REST and WebSocket routers
+    app.include_router(dashboard_router)
     app.include_router(catalog_router)
     app.include_router(intelligence_router)
     app.include_router(reports_router)

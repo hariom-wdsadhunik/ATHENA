@@ -12,8 +12,9 @@ export class WorkspaceRouter {
   }
 
   handleRoute() {
-    const hash = window.location.hash || '#/timeline';
-    const moduleName = hash.replace('#/', '').split('?')[0];
+    const rawHash = window.location.hash || '#/';
+    let moduleName = rawHash.replace('#/', '').replace('#', '').split('?')[0];
+    if (!moduleName) moduleName = 'dashboard';
 
     // Update active nav styling
     const navItems = document.querySelectorAll('.nav-item');
