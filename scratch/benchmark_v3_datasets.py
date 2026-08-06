@@ -4,9 +4,8 @@ Measures end-to-end dataset ingestion throughput, validation latency, fingerprin
 Parquet compression ratio, and registry catalog operations.
 """
 
-from datetime import UTC, datetime
-from pathlib import Path
 import time
+from pathlib import Path
 
 from athena.datasets.service import DatasetService
 
