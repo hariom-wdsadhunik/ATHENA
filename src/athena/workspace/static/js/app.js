@@ -8,6 +8,7 @@ import { router } from './router.js';
 import { shortcutManager } from './shortcuts.js';
 
 import { renderDatasetsView } from './components/datasets.js';
+import { renderResearchView } from './components/research.js';
 import { renderTimelineView } from './components/timeline.js';
 import { renderGraphView } from './components/graph.js';
 import { renderScientistView } from './components/scientist.js';
@@ -39,6 +40,9 @@ class WorkspaceApp {
     if (!container) return;
 
     switch (moduleName) {
+      case 'research':
+        renderResearchView(container, store);
+        break;
       case 'datasets':
         renderDatasetsView(container, store);
         break;
