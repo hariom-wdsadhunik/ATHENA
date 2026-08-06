@@ -15,6 +15,7 @@ from athena.workspace.server.routes.knowledge import router as knowledge_router
 from athena.workspace.server.routes.reports import router as reports_router
 from athena.workspace.server.routes.scientist import router as scientist_router
 from athena.workspace.server.routes.storage import router as storage_router
+from athena.workspace.server.routes.websocket import router as ws_router
 
 
 def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
@@ -37,7 +38,7 @@ def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
         allow_headers=["*"],
     )
 
-    # Include REST routers
+    # Include REST and WebSocket routers
     app.include_router(catalog_router)
     app.include_router(intelligence_router)
     app.include_router(reports_router)
@@ -46,6 +47,7 @@ def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
     app.include_router(knowledge_router)
     app.include_router(scientist_router)
     app.include_router(director_router)
+    app.include_router(ws_router)
 
     # Mount static assets if static directory exists
     static_dir = Path(__file__).parent.parent / "static"

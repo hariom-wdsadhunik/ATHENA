@@ -1,34 +1,36 @@
 /**
- * Hash-based URL Router with Query Parameter Sync (ENG-16)
+ * URL Hash Router (ENG-21).
+ * Maps location hash (#/timeline, #/graph, etc.) to store activeModule.
  */
-class AthenaRouter {
-    constructor(routes = {}) {
-        this.routes = routes;
-        window.addEventListener('hashchange', () => this.handleRoute());
-    }
 
-    init() {
-        this.handleRoute();
-    }
+import { store } from './store.js';
 
-    navigate(view, params = {}) {
-        const query = new URLSearchParams(params).toString();
-        window.location.hash = query ? `#${view}?${query}` : `#${view}`;
-    }
+export class WorkspaceRouter {
+  init() {
+    window.addEventListener('hashchange', () => this.handleRoute());
+    this.handleRoute();
+  }
 
-    handleRoute() {
-        const hash = window.location.hash.substring(1) || 'explorer';
-        const [view, queryString] = hash.split('?');
-        const params = Object.fromEntries(new URLSearchParams(queryString || ''));
+  handleRoute() {
+    const hash = window.location.hash || '#/timeline';
+    const moduleName = hash.replace('#/', '').split('?')[0];
 
-        window.store.setState({ currentView: view });
+    // Update active nav styling
+    const navItems = document.querySelectorAll('.nav-item');
+    navItems.forEach(item => {
+      if (item.getAttribute('data-module') === moduleName) {
+        item.classList.add('active');
+      } else {
+        item.classList.remove('active');
+      }
+    });
 
-        if (this.routes[view]) {
-            this.routes[view](params);
-        } else if (this.routes['explorer']) {
-            this.routes['explorer'](params);
-        }
-    }
+    store.setState({ activeModule: moduleName });
+  }
+
+  navigate(moduleName) {
+    window.location.hash = `#/${moduleName}`;
+  }
 }
 
-window.router = new AthenaRouter();
+export const router = new WorkspaceRouter();

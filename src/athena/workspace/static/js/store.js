@@ -1,39 +1,34 @@
 /**
- * Reactive State Store for ATHENA Workspace UI (ENG-16)
+ * Client Workspace State Store (ENG-21).
+ * Single source of truth for UI state, catalog data, director state, and live events.
  */
-class AthenaStore {
-    constructor() {
-        this.state = {
-            currentView: 'explorer',
-            selectedExperimentIds: [],
-            records: [],
-            leaderboard: [],
-            timeline: [],
-            pareto: null,
-            activeRecord: null,
-        };
-        this.listeners = [];
-    }
 
-    getState() {
-        return this.state;
-    }
+export class WorkspaceStore {
+  constructor() {
+    this.activeModule = 'timeline';
+    this.records = [];
+    this.findings = [];
+    this.contradictions = [];
+    this.roadmap = null;
+    this.directorStatus = { state: 'IDLE', pending_approvals_count: 0 };
+    this.listeners = new Set();
+  }
 
-    setState(newState) {
-        this.state = { ...this.state, ...newState };
-        this.notify();
-    }
+  setState(partialState) {
+    Object.assign(this, partialState);
+    this.notify();
+  }
 
-    subscribe(listener) {
-        this.listeners.push(listener);
-        return () => {
-            this.listeners = this.listeners.filter(l => l !== listener);
-        };
-    }
+  subscribe(callback) {
+    this.listeners.add(callback);
+    return () => this.listeners.delete(callback);
+  }
 
-    notify() {
-        this.listeners.forEach(l => l(this.state));
+  notify() {
+    for (const listener of this.listeners) {
+      listener(this);
     }
+  }
 }
 
-window.store = new AthenaStore();
+export const store = new WorkspaceStore();

@@ -1,53 +1,182 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ATHENA v2 — Interactive Research Workspace</title>
-    <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATHENA Interactive Research Workspace</title>
+  <link rel="stylesheet" href="/css/workspace.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            athena: {
+              900: '#0B0F19',
+              800: '#111827',
+              700: '#1F2937',
+              600: '#374151',
+              accent: '#3B82F6',
+              green: '#10B981',
+              purple: '#8B5CF6',
+              amber: '#F59E0B',
+              red: '#EF4444',
+            }
+          }
+        }
+      }
+    }
+  </script>
 </head>
-<body>
-    <div class="app-container">
-        <!-- Sidebar Navigation -->
-        <aside class="sidebar">
-            <div class="brand-header">
-                <div class="brand-logo">A</div>
-                <div class="brand-title">ATHENA v2</div>
-            </div>
-            <ul class="nav-list">
-                <li><a href="#explorer" class="nav-item active" data-view="explorer"><span>🔍</span> Experiment Explorer</a></li>
-                <li><a href="#diff" class="nav-item" data-view="diff"><span>⚖️</span> Diff Viewer</a></li>
-                <li><a href="#leaderboard" class="nav-item" data-view="leaderboard"><span>🏆</span> Research Leaderboard</a></li>
-                <li><a href="#pareto" class="nav-item" data-view="pareto"><span>🎯</span> Pareto Frontier</a></li>
-                <li><a href="#importance" class="nav-item" data-view="importance"><span>🔥</span> Feature Importance</a></li>
-                <li><a href="#sensitivity" class="nav-item" data-view="sensitivity"><span>📈</span> Parameter Sensitivity</a></li>
-                <li><a href="#walkforward" class="nav-item" data-view="walkforward"><span>🔄</span> Walk Forward Explorer</a></li>
-                <li><a href="#cpcv" class="nav-item" data-view="cpcv"><span>🔀</span> CPCV Explorer</a></li>
-                <li><a href="#montecarlo" class="nav-item" data-view="montecarlo"><span>🎲</span> Monte Carlo Viewer</a></li>
-                <li><a href="#timeline" class="nav-item" data-view="timeline"><span>📅</span> Research Timeline</a></li>
-                <li><a href="#benchmark" class="nav-item" data-view="benchmark"><span>⚡</span> Benchmark History</a></li>
-                <li><a href="#artifacts" class="nav-item" data-view="artifacts"><span>📁</span> Artifact Browser</a></li>
-                <li><a href="#reproducibility" class="nav-item" data-view="reproducibility"><span>🔒</span> Reproducibility Inspector</a></li>
-            </ul>
-        </aside>
+<body class="bg-athena-900 text-gray-100 font-sans antialiased h-screen overflow-hidden flex flex-col">
 
-        <!-- Main Content View -->
-        <main class="main-content">
-            <header class="header-bar">
-                <h1 class="page-title" id="page-title">Experiment Explorer</h1>
-                <div style="font-size: 0.85rem; color: var(--text-muted);">ATHENA Level 9 Workspace</div>
-            </header>
-            <div class="view-container" id="view-container">
-                <!-- Dynamically rendered component views -->
-            </div>
-        </main>
+  <!-- Header Bar -->
+  <header class="bg-athena-800 border-b border-athena-700 px-4 py-2.5 flex items-center justify-between shadow-md z-20">
+    <div class="flex items-center space-x-4">
+      <div class="flex items-center space-x-2">
+        <span class="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></span>
+        <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+          ATHENA Quantitative Research Workspace
+        </h1>
+        <span class="text-xs px-2 py-0.5 rounded bg-athena-700 text-gray-300 font-mono">v2.0.0</span>
+      </div>
     </div>
 
-    <!-- Application Scripts -->
-    <script src="js/api_client.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/router.js"></script>
-    <script src="js/app.js"></script>
+    <!-- Live Status Indicators -->
+    <div class="flex items-center space-x-6">
+      <div class="flex items-center space-x-2 text-xs text-gray-400">
+        <span>Director State:</span>
+        <span id="header-fsm-state" class="px-2 py-0.5 rounded font-mono font-semibold bg-blue-900/50 text-blue-300 border border-blue-700/50">
+          IDLE
+        </span>
+      </div>
+
+      <div class="flex items-center space-x-2 text-xs text-gray-400">
+        <span>WebSocket:</span>
+        <span id="header-ws-status" class="w-2.5 h-2.5 rounded-full bg-green-500" title="Connected"></span>
+      </div>
+
+      <!-- Quick Action Triggers -->
+      <button id="btn-cmd-palette" class="flex items-center space-x-2 bg-athena-700 hover:bg-athena-600 px-3 py-1.5 rounded-md text-xs text-gray-300 transition">
+        <span>Search & Commands</span>
+        <kbd class="bg-athena-800 px-1.5 py-0.5 rounded text-[10px] font-mono text-gray-400">Ctrl+K</kbd>
+      </button>
+      <button id="btn-shortcuts-help" class="bg-athena-700 hover:bg-athena-600 p-1.5 rounded-md text-gray-300 text-xs font-mono" title="Keyboard Shortcuts (?)">
+        ?
+      </button>
+    </div>
+  </header>
+
+  <!-- Workspace Shell Body -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- Navigation Sidebar -->
+    <aside class="w-64 bg-athena-800 border-r border-athena-700 flex flex-col justify-between overflow-y-auto">
+      <nav class="p-3 space-y-1 text-sm font-medium" id="sidebar-nav">
+        <a href="#/timeline" data-module="timeline" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>📊</span> <span>Experiment Timeline</span></span>
+          <kbd class="text-[10px] font-mono text-gray-500">g e</kbd>
+        </a>
+        <a href="#/graph" data-module="graph" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>🕸️</span> <span>Knowledge Graph</span></span>
+          <kbd class="text-[10px] font-mono text-gray-500">g k</kbd>
+        </a>
+        <a href="#/scientist" data-module="scientist" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>🤖</span> <span>Scientist Chat</span></span>
+          <kbd class="text-[10px] font-mono text-gray-500">g s</kbd>
+        </a>
+        <a href="#/director" data-module="director" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>🎯</span> <span>Director Dashboard</span></span>
+          <kbd class="text-[10px] font-mono text-gray-500">g d</kbd>
+        </a>
+        <a href="#/campaigns" data-module="campaigns" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>🚀</span> <span>Campaign Dashboard</span></span>
+          <kbd class="text-[10px] font-mono text-gray-500">g c</kbd>
+        </a>
+        <a href="#/evidence" data-module="evidence" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>🔍</span> <span>Evidence Browser</span></span>
+        </a>
+        <a href="#/contradictions" data-module="contradictions" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>⚡</span> <span>Contradiction Explorer</span></span>
+        </a>
+        <a href="#/reports" data-module="reports" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>📄</span> <span>Report Viewer</span></span>
+        </a>
+        <a href="#/comparison" data-module="comparison" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>⚖️</span> <span>Comparison Matrix</span></span>
+        </a>
+        <a href="#/compute" data-module="compute" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>💻</span> <span>Compute Usage</span></span>
+        </a>
+        <a href="#/roadmap" data-module="roadmap" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>🗺️</span> <span>Research Roadmap</span></span>
+        </a>
+        <a href="#/artifacts" data-module="artifacts" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>📁</span> <span>Artifact Inspector</span></span>
+        </a>
+        <a href="#/progress" data-module="progress" class="nav-item flex items-center justify-between px-3 py-2 rounded-md hover:bg-athena-700 transition text-gray-300">
+          <span class="flex items-center space-x-2"><span>📈</span> <span>Live Monitoring</span></span>
+        </a>
+      </nav>
+
+      <!-- Read-Only Mode Badge -->
+      <div class="p-3 border-t border-athena-700 text-xs text-center text-gray-400">
+        <div class="bg-athena-700/50 p-2 rounded-md border border-athena-600/50">
+          <span class="text-amber-400 font-semibold">🔒 Read-Only Active</span>
+          <p class="text-[11px] text-gray-400 mt-0.5">Actions require Human Approval</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Active View Container -->
+    <main id="app-content" class="flex-1 overflow-y-auto p-6 bg-athena-900">
+      <!-- Active module template will be mounted here dynamically -->
+    </main>
+
+  </div>
+
+  <!-- Command Palette Modal Overlay -->
+  <div id="cmd-palette-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-start justify-center pt-24">
+    <div class="bg-athena-800 border border-athena-700 rounded-xl w-full max-w-xl shadow-2xl overflow-hidden">
+      <div class="p-3 border-b border-athena-700 flex items-center space-x-3">
+        <span class="text-gray-400">🔍</span>
+        <input type="text" id="cmd-input" placeholder="Type a command or search experiments, findings, strategies..." class="bg-transparent text-gray-100 placeholder-gray-500 w-full focus:outline-none text-sm">
+        <kbd class="text-xs bg-athena-700 px-2 py-0.5 rounded text-gray-400 font-mono">ESC</kbd>
+      </div>
+      <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1 text-sm">
+        <!-- Search results / quick links dynamically mounted -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Human Approval Modal -->
+  <div id="human-approval-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-athena-800 border border-amber-500/40 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden p-6 space-y-4">
+      <div class="flex items-center space-x-3 border-b border-athena-700 pb-3">
+        <span class="text-2xl">⚠️</span>
+        <div>
+          <h3 class="text-lg font-bold text-gray-100">Human Approval Sign-Off Required</h3>
+          <p class="text-xs text-amber-400">Zero Live Trading Invariant Enforced</p>
+        </div>
+      </div>
+
+      <div id="approval-modal-body" class="text-xs text-gray-300 space-y-2 bg-athena-900/50 p-3 rounded border border-athena-700">
+        <!-- Request details dynamically populated -->
+      </div>
+
+      <div class="flex justify-end space-x-3 pt-2">
+        <button id="btn-approval-cancel" class="px-4 py-2 bg-athena-700 hover:bg-athena-600 rounded text-xs font-semibold text-gray-300">
+          Cancel / Reject
+        </button>
+        <button id="btn-approval-confirm" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded text-xs font-semibold text-white">
+          Approve Sign-Off
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript App Bootstrapper -->
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>
