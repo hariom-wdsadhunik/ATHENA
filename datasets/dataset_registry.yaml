@@ -1,3 +1,2803 @@
 version: '1.0'
-updated_at_utc: '2026-08-06T10:40:18.247707+00:00'
-datasets: {}
+updated_at_utc: '2026-08-06T16:14:50.610799+00:00'
+datasets:
+  DS_FOREX_EURUSD_1D_V1:
+    dataset_id: DS_FOREX_EURUSD_1D_V1
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v1
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1D_v1_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:47:59.918342+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v1
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:47:59.923074+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_1D_V2:
+    dataset_id: DS_FOREX_EURUSD_1D_V2
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v2
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1D_v2_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:48:43.245139+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v2
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:48:43.248516+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_5M_V1:
+    dataset_id: DS_FOREX_EURUSD_5M_V1
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v1
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_5M_EURUSD_M5_202401020000_202605110845.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_5M_v1_f2e00279.parquet
+    raw_sha256: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+    parquet_sha256: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:49:00.227539+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 175111
+      missing_candles_count: 1694
+      duplicate_candles_count: 0
+      sha256_raw_csv: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+      sha256_processed_parquet: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+      timezone: UTC
+      import_version: v1
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:49:00.275927+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_1D_V3:
+    dataset_id: DS_FOREX_EURUSD_1D_V3
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v3
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1D_v3_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:49:21.864408+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v3
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:49:21.870481+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_5M_V2:
+    dataset_id: DS_FOREX_EURUSD_5M_V2
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v2
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_5M_EURUSD_M5_202401020000_202605110845.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_5M_v2_f2e00279.parquet
+    raw_sha256: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+    parquet_sha256: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:49:34.498949+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 175111
+      missing_candles_count: 1694
+      duplicate_candles_count: 0
+      sha256_raw_csv: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+      sha256_processed_parquet: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+      timezone: UTC
+      import_version: v2
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:49:34.521547+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_1M_V1:
+    dataset_id: DS_FOREX_EURUSD_1M_V1
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1M
+    current_version: v1
+    health_score: 84.2
+    health_status: GOOD
+    raw_path: forex\EURUSD\raw\EURUSD_1M_EURUSD_M1_202401020000_202605110847.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1M_v1_9f2c46f7.parquet
+    raw_sha256: cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f
+    parquet_sha256: 9f2c46f78499477cf5e37bb498917b4e197038cd8b2a0a05f50933c653137efc
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:14.272804+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:47:00+00:00'
+      row_count: 874893
+      missing_candles_count: 8955
+      duplicate_candles_count: 0
+      sha256_raw_csv: cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f
+      sha256_processed_parquet: 9f2c46f78499477cf5e37bb498917b4e197038cd8b2a0a05f50933c653137efc
+      timezone: UTC
+      import_version: v1
+      health_score: 84.2
+      health_status: GOOD
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:14.389939+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1M
+    - status:GOOD
+  DS_FOREX_GBPUSD_1D_V1:
+    dataset_id: DS_FOREX_GBPUSD_1D_V1
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v1
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1D_GBPUSD_Daily_202401020000_202603270000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1D_v1_21d6be64.parquet
+    raw_sha256: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+    parquet_sha256: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:14.586344+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T00:00:00+00:00'
+      row_count: 581
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+      sha256_processed_parquet: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+      timezone: UTC
+      import_version: v1
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:14.589508+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_4H_V1:
+    dataset_id: DS_FOREX_GBPUSD_4H_V1
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 4H
+    current_version: v1
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_4H_GBPUSD_H4_202401020000_202603272000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_4H_v1_4dfff57f.parquet
+    raw_sha256: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+    parquet_sha256: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:14.836157+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T20:00:00+00:00'
+      row_count: 3477
+      missing_candles_count: 27
+      duplicate_candles_count: 0
+      sha256_raw_csv: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+      sha256_processed_parquet: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+      timezone: UTC
+      import_version: v1
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:14.838824+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_1H_V1:
+    dataset_id: DS_FOREX_GBPUSD_1H_V1
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1H
+    current_version: v1
+    health_score: 96.8
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1H_GBPUSD_H1_202401020000_202603272200.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1H_v1_69a30245.parquet
+    raw_sha256: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+    parquet_sha256: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:15.609741+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:00:00+00:00'
+      row_count: 13877
+      missing_candles_count: 128
+      duplicate_candles_count: 0
+      sha256_raw_csv: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+      sha256_processed_parquet: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+      timezone: UTC
+      import_version: v1
+      health_score: 96.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:15.613782+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_15M_V1:
+    dataset_id: DS_FOREX_GBPUSD_15M_V1
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 15M
+    current_version: v1
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_15M_GBPUSD_M15_202401020000_202603272245.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_15M_v1_96824b9c.parquet
+    raw_sha256: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+    parquet_sha256: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:18.476542+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:45:00+00:00'
+      row_count: 55475
+      missing_candles_count: 545
+      duplicate_candles_count: 0
+      sha256_raw_csv: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+      sha256_processed_parquet: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+      timezone: UTC
+      import_version: v1
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:18.483707+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_5M_V1:
+    dataset_id: DS_FOREX_GBPUSD_5M_V1
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v1
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_5M_GBPUSD_M5_202401020000_202603272255.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_5M_v1_b63f9f40.parquet
+    raw_sha256: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+    parquet_sha256: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:27.043859+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:55:00+00:00'
+      row_count: 166378
+      missing_candles_count: 1682
+      duplicate_candles_count: 0
+      sha256_raw_csv: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+      sha256_processed_parquet: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+      timezone: UTC
+      import_version: v1
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:27.066988+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1D_V1:
+    dataset_id: DS_FOREX_USDJPY_1D_V1
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1D
+    current_version: v1
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1D_USDJPY_Daily_202401020000_202605110000.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1D_v1_e9788973.parquet
+    raw_sha256: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+    parquet_sha256: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:27.267353+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 613
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+      sha256_processed_parquet: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+      timezone: UTC
+      import_version: v1
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:27.272598+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_4H_V1:
+    dataset_id: DS_FOREX_USDJPY_4H_V1
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 4H
+    current_version: v1
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_4H_USDJPY_H4_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_4H_v1_aa4fa288.parquet
+    raw_sha256: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+    parquet_sha256: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:27.646158+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 3661
+      missing_candles_count: 26
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+      sha256_processed_parquet: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+      timezone: UTC
+      import_version: v1
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:27.649383+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1H_V1:
+    dataset_id: DS_FOREX_USDJPY_1H_V1
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1H
+    current_version: v1
+    health_score: 96.8
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1H_USDJPY_H1_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1H_v1_484aec74.parquet
+    raw_sha256: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+    parquet_sha256: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:28.847907+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 14608
+      missing_candles_count: 126
+      duplicate_candles_count: 0
+      sha256_raw_csv: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+      sha256_processed_parquet: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+      timezone: UTC
+      import_version: v1
+      health_score: 96.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:28.853234+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_15M_V1:
+    dataset_id: DS_FOREX_USDJPY_15M_V1
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 15M
+    current_version: v1
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_15M_USDJPY_M15_202401020000_202605110845.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_15M_v1_fde825af.parquet
+    raw_sha256: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+    parquet_sha256: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:31.455907+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 58398
+      missing_candles_count: 538
+      duplicate_candles_count: 0
+      sha256_raw_csv: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+      sha256_processed_parquet: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+      timezone: UTC
+      import_version: v1
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:31.465509+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1D_V1:
+    dataset_id: DS_METALS_XAUUSD_1D_V1
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1D
+    current_version: v1
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_1D_XAUUSD_Daily_201608080000_202607150000.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1D_v1_fe89ea33.parquet
+    raw_sha256: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+    parquet_sha256: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:31.755727+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T00:00:00+00:00'
+      row_count: 2564
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+      sha256_processed_parquet: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+      timezone: UTC
+      import_version: v1
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:31.759150+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_4H_V1:
+    dataset_id: DS_METALS_XAUUSD_4H_V1
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 4H
+    current_version: v1
+    health_score: 84.6
+    health_status: GOOD
+    raw_path: metals\XAUUSD\raw\XAUUSD_4H_XAUUSD_H4_201608080000_202607151200.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_4H_v1_038f69a4.parquet
+    raw_sha256: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+    parquet_sha256: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:32.744814+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T12:00:00+00:00'
+      row_count: 15339
+      missing_candles_count: 85
+      duplicate_candles_count: 0
+      sha256_raw_csv: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+      sha256_processed_parquet: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+      timezone: UTC
+      import_version: v1
+      health_score: 84.6
+      health_status: GOOD
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:32.752642+00:00'
+    tags:
+    - asset:metals
+    - timeframe:4H
+    - status:GOOD
+  DS_METALS_XAUUSD_1H_V1:
+    dataset_id: DS_METALS_XAUUSD_1H_V1
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1H
+    current_version: v1
+    health_score: 81.6
+    health_status: GOOD
+    raw_path: metals\XAUUSD\raw\XAUUSD_1H_XAUUSD_H1_201608080100_202607151400.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1H_v1_7d8b2c5b.parquet
+    raw_sha256: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+    parquet_sha256: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:35.953709+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:00:00+00:00'
+      row_count: 58508
+      missing_candles_count: 2597
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+      sha256_processed_parquet: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+      timezone: UTC
+      import_version: v1
+      health_score: 81.6
+      health_status: GOOD
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:35.962655+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1H
+    - status:GOOD
+  DS_METALS_XAUUSD_15M_V1:
+    dataset_id: DS_METALS_XAUUSD_15M_V1
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 15M
+    current_version: v1
+    health_score: 91.6
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_15M_XAUUSD_M15_201608080100_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_15M_v1_394319e7.parquet
+    raw_sha256: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+    parquet_sha256: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:50:47.890634+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 233875
+      missing_candles_count: 10523
+      duplicate_candles_count: 0
+      sha256_raw_csv: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+      sha256_processed_parquet: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+      timezone: UTC
+      import_version: v1
+      health_score: 91.6
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:50:47.921738+00:00'
+    tags:
+    - asset:metals
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_5M_V1:
+    dataset_id: DS_METALS_XAUUSD_5M_V1
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 5M
+    current_version: v1
+    health_score: 93.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_5M_XAUUSD_M5_201608080105_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_5M_v1_787db796.parquet
+    raw_sha256: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+    parquet_sha256: 787db796da805303d39da2c0b6ee69b096bc17ba3d8e9a2c743ca7393a12ab75
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:51:29.368635+00:00'
+      first_candle_utc: '2016-08-08T01:05:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 698442
+      missing_candles_count: 34132
+      duplicate_candles_count: 0
+      sha256_raw_csv: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+      sha256_processed_parquet: 787db796da805303d39da2c0b6ee69b096bc17ba3d8e9a2c743ca7393a12ab75
+      timezone: UTC
+      import_version: v1
+      health_score: 93.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:51:29.500848+00:00'
+    tags:
+    - asset:metals
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_1D_V4:
+    dataset_id: DS_FOREX_EURUSD_1D_V4
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v4
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1D_v4_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:02.111989+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v4
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:02.116158+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_5M_V3:
+    dataset_id: DS_FOREX_EURUSD_5M_V3
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v3
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_5M_EURUSD_M5_202401020000_202605110845.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_5M_v3_f2e00279.parquet
+    raw_sha256: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+    parquet_sha256: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:07.898250+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 175111
+      missing_candles_count: 1694
+      duplicate_candles_count: 0
+      sha256_raw_csv: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+      sha256_processed_parquet: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+      timezone: UTC
+      import_version: v3
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:07.928715+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_1M_V2:
+    dataset_id: DS_FOREX_EURUSD_1M_V2
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1M
+    current_version: v2
+    health_score: 94.6
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1M_EURUSD_M1_202401020000_202605110847.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1M_v2_9f2c46f7.parquet
+    raw_sha256: cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f
+    parquet_sha256: 9f2c46f78499477cf5e37bb498917b4e197038cd8b2a0a05f50933c653137efc
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:43.261488+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:47:00+00:00'
+      row_count: 874893
+      missing_candles_count: 3988
+      duplicate_candles_count: 0
+      sha256_raw_csv: cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f
+      sha256_processed_parquet: 9f2c46f78499477cf5e37bb498917b4e197038cd8b2a0a05f50933c653137efc
+      timezone: UTC
+      import_version: v2
+      health_score: 94.6
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:43.426364+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1M
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_1D_V2:
+    dataset_id: DS_FOREX_GBPUSD_1D_V2
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v2
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1D_GBPUSD_Daily_202401020000_202603270000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1D_v2_21d6be64.parquet
+    raw_sha256: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+    parquet_sha256: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:43.721905+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T00:00:00+00:00'
+      row_count: 581
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+      sha256_processed_parquet: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+      timezone: UTC
+      import_version: v2
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:43.753187+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_4H_V2:
+    dataset_id: DS_FOREX_GBPUSD_4H_V2
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 4H
+    current_version: v2
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_4H_GBPUSD_H4_202401020000_202603272000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_4H_v2_4dfff57f.parquet
+    raw_sha256: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+    parquet_sha256: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:44.071300+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T20:00:00+00:00'
+      row_count: 3477
+      missing_candles_count: 27
+      duplicate_candles_count: 0
+      sha256_raw_csv: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+      sha256_processed_parquet: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+      timezone: UTC
+      import_version: v2
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:44.074944+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_1H_V2:
+    dataset_id: DS_FOREX_GBPUSD_1H_V2
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1H
+    current_version: v2
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1H_GBPUSD_H1_202401020000_202603272200.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1H_v2_69a30245.parquet
+    raw_sha256: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+    parquet_sha256: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:44.958938+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:00:00+00:00'
+      row_count: 13877
+      missing_candles_count: 128
+      duplicate_candles_count: 0
+      sha256_raw_csv: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+      sha256_processed_parquet: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+      timezone: UTC
+      import_version: v2
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:44.963692+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_15M_V2:
+    dataset_id: DS_FOREX_GBPUSD_15M_V2
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 15M
+    current_version: v2
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_15M_GBPUSD_M15_202401020000_202603272245.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_15M_v2_96824b9c.parquet
+    raw_sha256: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+    parquet_sha256: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:47.461394+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:45:00+00:00'
+      row_count: 55475
+      missing_candles_count: 545
+      duplicate_candles_count: 0
+      sha256_raw_csv: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+      sha256_processed_parquet: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+      timezone: UTC
+      import_version: v2
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:47.474358+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_5M_V2:
+    dataset_id: DS_FOREX_GBPUSD_5M_V2
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v2
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_5M_GBPUSD_M5_202401020000_202603272255.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_5M_v2_b63f9f40.parquet
+    raw_sha256: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+    parquet_sha256: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:54.535215+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:55:00+00:00'
+      row_count: 166378
+      missing_candles_count: 1682
+      duplicate_candles_count: 0
+      sha256_raw_csv: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+      sha256_processed_parquet: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+      timezone: UTC
+      import_version: v2
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:54.624741+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1D_V2:
+    dataset_id: DS_FOREX_USDJPY_1D_V2
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1D
+    current_version: v2
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1D_USDJPY_Daily_202401020000_202605110000.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1D_v2_e9788973.parquet
+    raw_sha256: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+    parquet_sha256: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:54.936216+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 613
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+      sha256_processed_parquet: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+      timezone: UTC
+      import_version: v2
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:54.940507+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_4H_V2:
+    dataset_id: DS_FOREX_USDJPY_4H_V2
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 4H
+    current_version: v2
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_4H_USDJPY_H4_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_4H_v2_aa4fa288.parquet
+    raw_sha256: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+    parquet_sha256: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:55.389511+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 3661
+      missing_candles_count: 26
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+      sha256_processed_parquet: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+      timezone: UTC
+      import_version: v2
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:55.393889+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1H_V2:
+    dataset_id: DS_FOREX_USDJPY_1H_V2
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1H
+    current_version: v2
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1H_USDJPY_H1_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1H_v2_484aec74.parquet
+    raw_sha256: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+    parquet_sha256: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:52:56.321530+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 14608
+      missing_candles_count: 126
+      duplicate_candles_count: 0
+      sha256_raw_csv: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+      sha256_processed_parquet: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+      timezone: UTC
+      import_version: v2
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:52:56.335117+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_15M_V2:
+    dataset_id: DS_FOREX_USDJPY_15M_V2
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 15M
+    current_version: v2
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_15M_USDJPY_M15_202401020000_202605110845.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_15M_v2_fde825af.parquet
+    raw_sha256: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+    parquet_sha256: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:53:00.249608+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 58398
+      missing_candles_count: 538
+      duplicate_candles_count: 0
+      sha256_raw_csv: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+      sha256_processed_parquet: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+      timezone: UTC
+      import_version: v2
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:53:00.265195+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1D_V2:
+    dataset_id: DS_METALS_XAUUSD_1D_V2
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1D
+    current_version: v2
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_1D_XAUUSD_Daily_201608080000_202607150000.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1D_v2_fe89ea33.parquet
+    raw_sha256: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+    parquet_sha256: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:53:00.657073+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T00:00:00+00:00'
+      row_count: 2564
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+      sha256_processed_parquet: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+      timezone: UTC
+      import_version: v2
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:53:00.663123+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_4H_V2:
+    dataset_id: DS_METALS_XAUUSD_4H_V2
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 4H
+    current_version: v2
+    health_score: 94.6
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_4H_XAUUSD_H4_201608080000_202607151200.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_4H_v2_038f69a4.parquet
+    raw_sha256: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+    parquet_sha256: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:53:01.679575+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T12:00:00+00:00'
+      row_count: 15339
+      missing_candles_count: 85
+      duplicate_candles_count: 0
+      sha256_raw_csv: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+      sha256_processed_parquet: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+      timezone: UTC
+      import_version: v2
+      health_score: 94.6
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:53:01.685486+00:00'
+    tags:
+    - asset:metals
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1H_V2:
+    dataset_id: DS_METALS_XAUUSD_1H_V2
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1H
+    current_version: v2
+    health_score: 94.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_1H_XAUUSD_H1_201608080100_202607151400.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1H_v2_7d8b2c5b.parquet
+    raw_sha256: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+    parquet_sha256: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:53:04.089159+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:00:00+00:00'
+      row_count: 58508
+      missing_candles_count: 116
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+      sha256_processed_parquet: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+      timezone: UTC
+      import_version: v2
+      health_score: 94.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:53:04.102891+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_15M_V2:
+    dataset_id: DS_METALS_XAUUSD_15M_V2
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 15M
+    current_version: v2
+    health_score: 94.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_15M_XAUUSD_M15_201608080100_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_15M_v2_394319e7.parquet
+    raw_sha256: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+    parquet_sha256: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:53:16.032246+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 233875
+      missing_candles_count: 467
+      duplicate_candles_count: 0
+      sha256_raw_csv: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+      sha256_processed_parquet: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+      timezone: UTC
+      import_version: v2
+      health_score: 94.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:53:16.123019+00:00'
+    tags:
+    - asset:metals
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_5M_V2:
+    dataset_id: DS_METALS_XAUUSD_5M_V2
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 5M
+    current_version: v2
+    health_score: 94.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_5M_XAUUSD_M5_201608080105_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_5M_v2_c72d1a06.parquet
+    raw_sha256: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+    parquet_sha256: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:53:40.681851+00:00'
+      first_candle_utc: '2016-08-08T01:05:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 698442
+      missing_candles_count: 1599
+      duplicate_candles_count: 0
+      sha256_raw_csv: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+      sha256_processed_parquet: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+      timezone: UTC
+      import_version: v2
+      health_score: 94.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:53:40.771063+00:00'
+    tags:
+    - asset:metals
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_1D_V5:
+    dataset_id: DS_FOREX_EURUSD_1D_V5
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v5
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1D_v5_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:54:59.529458+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v5
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:54:59.536527+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_5M_V4:
+    dataset_id: DS_FOREX_EURUSD_5M_V4
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v4
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_5M_EURUSD_M5_202401020000_202605110845.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_5M_v4_f2e00279.parquet
+    raw_sha256: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+    parquet_sha256: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:03.977396+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 175111
+      missing_candles_count: 1694
+      duplicate_candles_count: 0
+      sha256_raw_csv: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+      sha256_processed_parquet: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+      timezone: UTC
+      import_version: v4
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:04.006431+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_1M_V3:
+    dataset_id: DS_FOREX_EURUSD_1M_V3
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1M
+    current_version: v3
+    health_score: 94.6
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1M_EURUSD_M1_202401020000_202605110847.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1M_v3_9f2c46f7.parquet
+    raw_sha256: cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f
+    parquet_sha256: 9f2c46f78499477cf5e37bb498917b4e197038cd8b2a0a05f50933c653137efc
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:28.328258+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:47:00+00:00'
+      row_count: 874893
+      missing_candles_count: 3988
+      duplicate_candles_count: 0
+      sha256_raw_csv: cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f
+      sha256_processed_parquet: 9f2c46f78499477cf5e37bb498917b4e197038cd8b2a0a05f50933c653137efc
+      timezone: UTC
+      import_version: v3
+      health_score: 94.6
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:28.497201+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1M
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_1D_V3:
+    dataset_id: DS_FOREX_GBPUSD_1D_V3
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v3
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1D_GBPUSD_Daily_202401020000_202603270000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1D_v3_21d6be64.parquet
+    raw_sha256: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+    parquet_sha256: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:28.896531+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T00:00:00+00:00'
+      row_count: 581
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+      sha256_processed_parquet: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+      timezone: UTC
+      import_version: v3
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:28.900585+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_4H_V3:
+    dataset_id: DS_FOREX_GBPUSD_4H_V3
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 4H
+    current_version: v3
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_4H_GBPUSD_H4_202401020000_202603272000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_4H_v3_4dfff57f.parquet
+    raw_sha256: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+    parquet_sha256: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:29.286978+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T20:00:00+00:00'
+      row_count: 3477
+      missing_candles_count: 27
+      duplicate_candles_count: 0
+      sha256_raw_csv: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+      sha256_processed_parquet: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+      timezone: UTC
+      import_version: v3
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:29.291707+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_1H_V3:
+    dataset_id: DS_FOREX_GBPUSD_1H_V3
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1H
+    current_version: v3
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1H_GBPUSD_H1_202401020000_202603272200.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1H_v3_69a30245.parquet
+    raw_sha256: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+    parquet_sha256: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:30.060188+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:00:00+00:00'
+      row_count: 13877
+      missing_candles_count: 128
+      duplicate_candles_count: 0
+      sha256_raw_csv: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+      sha256_processed_parquet: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+      timezone: UTC
+      import_version: v3
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:30.065485+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_15M_V3:
+    dataset_id: DS_FOREX_GBPUSD_15M_V3
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 15M
+    current_version: v3
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_15M_GBPUSD_M15_202401020000_202603272245.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_15M_v3_96824b9c.parquet
+    raw_sha256: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+    parquet_sha256: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:32.238459+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:45:00+00:00'
+      row_count: 55475
+      missing_candles_count: 545
+      duplicate_candles_count: 0
+      sha256_raw_csv: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+      sha256_processed_parquet: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+      timezone: UTC
+      import_version: v3
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:32.249739+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_5M_V3:
+    dataset_id: DS_FOREX_GBPUSD_5M_V3
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v3
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_5M_GBPUSD_M5_202401020000_202603272255.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_5M_v3_b63f9f40.parquet
+    raw_sha256: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+    parquet_sha256: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:37.680372+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:55:00+00:00'
+      row_count: 166378
+      missing_candles_count: 1682
+      duplicate_candles_count: 0
+      sha256_raw_csv: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+      sha256_processed_parquet: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+      timezone: UTC
+      import_version: v3
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:37.716734+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1D_V3:
+    dataset_id: DS_FOREX_USDJPY_1D_V3
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1D
+    current_version: v3
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1D_USDJPY_Daily_202401020000_202605110000.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1D_v3_e9788973.parquet
+    raw_sha256: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+    parquet_sha256: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:38.024252+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 613
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+      sha256_processed_parquet: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+      timezone: UTC
+      import_version: v3
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:38.028033+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_4H_V3:
+    dataset_id: DS_FOREX_USDJPY_4H_V3
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 4H
+    current_version: v3
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_4H_USDJPY_H4_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_4H_v3_aa4fa288.parquet
+    raw_sha256: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+    parquet_sha256: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:38.443948+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 3661
+      missing_candles_count: 26
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+      sha256_processed_parquet: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+      timezone: UTC
+      import_version: v3
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:38.451132+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1H_V3:
+    dataset_id: DS_FOREX_USDJPY_1H_V3
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1H
+    current_version: v3
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1H_USDJPY_H1_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1H_v3_484aec74.parquet
+    raw_sha256: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+    parquet_sha256: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:39.136009+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 14608
+      missing_candles_count: 126
+      duplicate_candles_count: 0
+      sha256_raw_csv: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+      sha256_processed_parquet: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+      timezone: UTC
+      import_version: v3
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:39.140913+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_15M_V3:
+    dataset_id: DS_FOREX_USDJPY_15M_V3
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 15M
+    current_version: v3
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_15M_USDJPY_M15_202401020000_202605110845.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_15M_v3_fde825af.parquet
+    raw_sha256: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+    parquet_sha256: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:41.041944+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 58398
+      missing_candles_count: 538
+      duplicate_candles_count: 0
+      sha256_raw_csv: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+      sha256_processed_parquet: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+      timezone: UTC
+      import_version: v3
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:41.053471+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1D_V3:
+    dataset_id: DS_METALS_XAUUSD_1D_V3
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1D
+    current_version: v3
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_1D_XAUUSD_Daily_201608080000_202607150000.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1D_v3_fe89ea33.parquet
+    raw_sha256: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+    parquet_sha256: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:41.424245+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T00:00:00+00:00'
+      row_count: 2564
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+      sha256_processed_parquet: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+      timezone: UTC
+      import_version: v3
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:41.427792+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_4H_V3:
+    dataset_id: DS_METALS_XAUUSD_4H_V3
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 4H
+    current_version: v3
+    health_score: 94.6
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_4H_XAUUSD_H4_201608080000_202607151200.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_4H_v3_038f69a4.parquet
+    raw_sha256: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+    parquet_sha256: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:42.288750+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T12:00:00+00:00'
+      row_count: 15339
+      missing_candles_count: 85
+      duplicate_candles_count: 0
+      sha256_raw_csv: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+      sha256_processed_parquet: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+      timezone: UTC
+      import_version: v3
+      health_score: 94.6
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:42.293834+00:00'
+    tags:
+    - asset:metals
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1H_V3:
+    dataset_id: DS_METALS_XAUUSD_1H_V3
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1H
+    current_version: v3
+    health_score: 94.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_1H_XAUUSD_H1_201608080100_202607151400.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1H_v3_7d8b2c5b.parquet
+    raw_sha256: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+    parquet_sha256: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:44.070382+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:00:00+00:00'
+      row_count: 58508
+      missing_candles_count: 116
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+      sha256_processed_parquet: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+      timezone: UTC
+      import_version: v3
+      health_score: 94.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:44.084575+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_15M_V3:
+    dataset_id: DS_METALS_XAUUSD_15M_V3
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 15M
+    current_version: v3
+    health_score: 94.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_15M_XAUUSD_M15_201608080100_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_15M_v3_394319e7.parquet
+    raw_sha256: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+    parquet_sha256: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:55:50.755811+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 233875
+      missing_candles_count: 467
+      duplicate_candles_count: 0
+      sha256_raw_csv: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+      sha256_processed_parquet: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+      timezone: UTC
+      import_version: v3
+      health_score: 94.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:55:50.794340+00:00'
+    tags:
+    - asset:metals
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_5M_V3:
+    dataset_id: DS_METALS_XAUUSD_5M_V3
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 5M
+    current_version: v3
+    health_score: 94.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_5M_XAUUSD_M5_201608080105_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_5M_v3_c72d1a06.parquet
+    raw_sha256: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+    parquet_sha256: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:56:11.739123+00:00'
+      first_candle_utc: '2016-08-08T01:05:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 698442
+      missing_candles_count: 1599
+      duplicate_candles_count: 0
+      sha256_raw_csv: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+      sha256_processed_parquet: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+      timezone: UTC
+      import_version: v3
+      health_score: 94.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:56:11.895516+00:00'
+    tags:
+    - asset:metals
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1M_V1:
+    dataset_id: DS_METALS_XAUUSD_1M_V1
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1M
+    current_version: v1
+    health_score: 94.9
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_1M_XAUUSD_M1_201608080105_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1M_v1_7eae14a3.parquet
+    raw_sha256: 3fa9462c55eae67b0559bde04fcd93cbcbd673e3b4db4204d0494156e89beb45
+    parquet_sha256: 7eae14a3fb81820bf70b211c813e47c98a9738d285d84beaa38ea350526e0ac4
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T10:57:18.419292+00:00'
+      first_candle_utc: '2016-08-08T01:05:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 3489299
+      missing_candles_count: 5667
+      duplicate_candles_count: 0
+      sha256_raw_csv: 3fa9462c55eae67b0559bde04fcd93cbcbd673e3b4db4204d0494156e89beb45
+      sha256_processed_parquet: 7eae14a3fb81820bf70b211c813e47c98a9738d285d84beaa38ea350526e0ac4
+      timezone: UTC
+      import_version: v1
+      health_score: 94.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T10:57:19.035903+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_5M_V4:
+    dataset_id: DS_METALS_XAUUSD_5M_V4
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 5M
+    current_version: v4
+    health_score: 93.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_5M_XAUUSD_M5_201608080105_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_5M_v4_787db796.parquet
+    raw_sha256: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+    parquet_sha256: 787db796da805303d39da2c0b6ee69b096bc17ba3d8e9a2c743ca7393a12ab75
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:10:53.478446+00:00'
+      first_candle_utc: '2016-08-08T01:05:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 698442
+      missing_candles_count: 34132
+      duplicate_candles_count: 0
+      sha256_raw_csv: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+      sha256_processed_parquet: 787db796da805303d39da2c0b6ee69b096bc17ba3d8e9a2c743ca7393a12ab75
+      timezone: UTC
+      import_version: v4
+      health_score: 93.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:10:53.591210+00:00'
+    tags:
+    - asset:metals
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_15M_V4:
+    dataset_id: DS_METALS_XAUUSD_15M_V4
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 15M
+    current_version: v4
+    health_score: 91.6
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_15M_XAUUSD_M15_201608080100_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_15M_v4_394319e7.parquet
+    raw_sha256: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+    parquet_sha256: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:11:12.316860+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 233875
+      missing_candles_count: 10523
+      duplicate_candles_count: 0
+      sha256_raw_csv: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+      sha256_processed_parquet: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+      timezone: UTC
+      import_version: v4
+      health_score: 91.6
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:11:12.426906+00:00'
+    tags:
+    - asset:metals
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1H_V4:
+    dataset_id: DS_METALS_XAUUSD_1H_V4
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1H
+    current_version: v4
+    health_score: 81.6
+    health_status: GOOD
+    raw_path: metals\XAUUSD\raw\XAUUSD_1H_XAUUSD_H1_201608080100_202607151400.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1H_v4_7d8b2c5b.parquet
+    raw_sha256: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+    parquet_sha256: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:11:18.640157+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:00:00+00:00'
+      row_count: 58508
+      missing_candles_count: 2597
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+      sha256_processed_parquet: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+      timezone: UTC
+      import_version: v4
+      health_score: 81.6
+      health_status: GOOD
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:11:18.654150+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1H
+    - status:GOOD
+  DS_METALS_XAUUSD_4H_V4:
+    dataset_id: DS_METALS_XAUUSD_4H_V4
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 4H
+    current_version: v4
+    health_score: 84.6
+    health_status: GOOD
+    raw_path: metals\XAUUSD\raw\XAUUSD_4H_XAUUSD_H4_201608080000_202607151200.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_4H_v4_038f69a4.parquet
+    raw_sha256: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+    parquet_sha256: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:11:20.566028+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T12:00:00+00:00'
+      row_count: 15339
+      missing_candles_count: 85
+      duplicate_candles_count: 0
+      sha256_raw_csv: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+      sha256_processed_parquet: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+      timezone: UTC
+      import_version: v4
+      health_score: 84.6
+      health_status: GOOD
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:11:20.575814+00:00'
+    tags:
+    - asset:metals
+    - timeframe:4H
+    - status:GOOD
+  DS_METALS_XAUUSD_5M_V5:
+    dataset_id: DS_METALS_XAUUSD_5M_V5
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 5M
+    current_version: v5
+    health_score: 93.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_5M_XAUUSD_M5_201608080105_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_5M_v5_c72d1a06.parquet
+    raw_sha256: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+    parquet_sha256: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:12:30.063413+00:00'
+      first_candle_utc: '2016-08-08T01:05:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 698442
+      missing_candles_count: 34132
+      duplicate_candles_count: 0
+      sha256_raw_csv: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+      sha256_processed_parquet: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+      timezone: UTC
+      import_version: v5
+      health_score: 93.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:12:30.191676+00:00'
+    tags:
+    - asset:metals
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_5M_V6:
+    dataset_id: DS_METALS_XAUUSD_5M_V6
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 5M
+    current_version: v6
+    health_score: 93.8
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_5M_XAUUSD_M5_201608080105_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_5M_v6_c72d1a06.parquet
+    raw_sha256: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+    parquet_sha256: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:13:50.525931+00:00'
+      first_candle_utc: '2016-08-08T01:05:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 698442
+      missing_candles_count: 34132
+      duplicate_candles_count: 0
+      sha256_raw_csv: 7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b
+      sha256_processed_parquet: c72d1a06dea00c100736ae8cd08711d515310c785eff623caca3cb4e04a96762
+      timezone: UTC
+      import_version: v6
+      health_score: 93.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:13:50.701655+00:00'
+    tags:
+    - asset:metals
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_15M_V5:
+    dataset_id: DS_METALS_XAUUSD_15M_V5
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 15M
+    current_version: v5
+    health_score: 91.6
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_15M_XAUUSD_M15_201608080100_202607151445.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_15M_v5_394319e7.parquet
+    raw_sha256: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+    parquet_sha256: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:12.912287+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:45:00+00:00'
+      row_count: 233875
+      missing_candles_count: 10523
+      duplicate_candles_count: 0
+      sha256_raw_csv: 34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd
+      sha256_processed_parquet: 394319e7c715dd3ba335124dee8dfa65d2c8e3110dfac11f8110457021c65051
+      timezone: UTC
+      import_version: v5
+      health_score: 91.6
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:12.961288+00:00'
+    tags:
+    - asset:metals
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_METALS_XAUUSD_1H_V5:
+    dataset_id: DS_METALS_XAUUSD_1H_V5
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1H
+    current_version: v5
+    health_score: 81.6
+    health_status: GOOD
+    raw_path: metals\XAUUSD\raw\XAUUSD_1H_XAUUSD_H1_201608080100_202607151400.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1H_v5_7d8b2c5b.parquet
+    raw_sha256: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+    parquet_sha256: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:18.155513+00:00'
+      first_candle_utc: '2016-08-08T01:00:00+00:00'
+      last_candle_utc: '2026-07-15T14:00:00+00:00'
+      row_count: 58508
+      missing_candles_count: 2597
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7
+      sha256_processed_parquet: 7d8b2c5b832a97f98c4c2053183e330b1b8f58ccf9a083d597032724a6393685
+      timezone: UTC
+      import_version: v5
+      health_score: 81.6
+      health_status: GOOD
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:18.170218+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1H
+    - status:GOOD
+  DS_METALS_XAUUSD_4H_V5:
+    dataset_id: DS_METALS_XAUUSD_4H_V5
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 4H
+    current_version: v5
+    health_score: 84.6
+    health_status: GOOD
+    raw_path: metals\XAUUSD\raw\XAUUSD_4H_XAUUSD_H4_201608080000_202607151200.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_4H_v5_038f69a4.parquet
+    raw_sha256: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+    parquet_sha256: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:19.758726+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T12:00:00+00:00'
+      row_count: 15339
+      missing_candles_count: 85
+      duplicate_candles_count: 0
+      sha256_raw_csv: ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9
+      sha256_processed_parquet: 038f69a48af1c556175d95ef60464c8b9cbdf16801e6c992538f42e35d44f41d
+      timezone: UTC
+      import_version: v5
+      health_score: 84.6
+      health_status: GOOD
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:19.767519+00:00'
+    tags:
+    - asset:metals
+    - timeframe:4H
+    - status:GOOD
+  DS_METALS_XAUUSD_1D_V4:
+    dataset_id: DS_METALS_XAUUSD_1D_V4
+    symbol: XAUUSD
+    asset_class: metals
+    timeframe: 1D
+    current_version: v4
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: metals\XAUUSD\raw\XAUUSD_1D_XAUUSD_Daily_201608080000_202607150000.csv
+    parquet_path: metals\XAUUSD\processed\XAUUSD_1D_v4_fe89ea33.parquet
+    raw_sha256: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+    parquet_sha256: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+    metadata:
+      symbol: XAUUSD
+      asset_class: metals
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:20.423179+00:00'
+      first_candle_utc: '2016-08-08T00:00:00+00:00'
+      last_candle_utc: '2026-07-15T00:00:00+00:00'
+      row_count: 2564
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1
+      sha256_processed_parquet: fe89ea33c436fb76224bbd2782a97c2b4bd0d6adb9ab15eb11f3d27f3831180c
+      timezone: UTC
+      import_version: v4
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:20.425703+00:00'
+    tags:
+    - asset:metals
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_5M_V5:
+    dataset_id: DS_FOREX_EURUSD_5M_V5
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v5
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_5M_EURUSD_M5_202401020000_202605110845.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_5M_v5_f2e00279.parquet
+    raw_sha256: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+    parquet_sha256: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:28.413198+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 175111
+      missing_candles_count: 1694
+      duplicate_candles_count: 0
+      sha256_raw_csv: d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229
+      sha256_processed_parquet: f2e0027976bead5f548f7f44eafe8f7f5370b6870395b8d2e50eeb9c3ca35be2
+      timezone: UTC
+      import_version: v5
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:28.431809+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_EURUSD_15M_V1:
+    dataset_id: DS_FOREX_EURUSD_15M_V1
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 15M
+    current_version: v1
+    health_score: 21.0
+    health_status: CRITICAL
+    raw_path: forex\EURUSD\raw\EURUSD_15M_EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_15M_v1_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:28.834042+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 46075
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v1
+      health_score: 21.0
+      health_status: CRITICAL
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:28.836963+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:CRITICAL
+  DS_FOREX_EURUSD_1H_V1:
+    dataset_id: DS_FOREX_EURUSD_1H_V1
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1H
+    current_version: v1
+    health_score: 24.2
+    health_status: CRITICAL
+    raw_path: forex\EURUSD\raw\EURUSD_1H_EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1H_v1_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:29.255185+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 11155
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v1
+      health_score: 24.2
+      health_status: CRITICAL
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:29.258997+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:CRITICAL
+  DS_FOREX_EURUSD_4H_V1:
+    dataset_id: DS_FOREX_EURUSD_4H_V1
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 4H
+    current_version: v1
+    health_score: 33.6
+    health_status: CRITICAL
+    raw_path: forex\EURUSD\raw\EURUSD_4H_EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_4H_v1_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:29.484924+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 2425
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v1
+      health_score: 33.6
+      health_status: CRITICAL
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:29.487160+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:CRITICAL
+  DS_FOREX_EURUSD_1D_V6:
+    dataset_id: DS_FOREX_EURUSD_1D_V6
+    symbol: EURUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v6
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\EURUSD\raw\EURUSD_1D_EURUSD_Daily_202401020000_202605110000.csv
+    parquet_path: forex\EURUSD\processed\EURUSD_1D_v6_a8deab5b.parquet
+    raw_sha256: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+    parquet_sha256: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+    metadata:
+      symbol: EURUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:29.676277+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 612
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f
+      sha256_processed_parquet: a8deab5bc825605f11b15db5e7b4cdac15bf6515bf0c9b9b24ccb3564a215d26
+      timezone: UTC
+      import_version: v6
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:29.679422+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_5M_V4:
+    dataset_id: DS_FOREX_GBPUSD_5M_V4
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 5M
+    current_version: v4
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_5M_GBPUSD_M5_202401020000_202603272255.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_5M_v4_b63f9f40.parquet
+    raw_sha256: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+    parquet_sha256: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:36.062603+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:55:00+00:00'
+      row_count: 166378
+      missing_candles_count: 1682
+      duplicate_candles_count: 0
+      sha256_raw_csv: 3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1
+      sha256_processed_parquet: b63f9f40969272ce998188b6d209f6b64dafbf7f017894843f8020c0a9af913e
+      timezone: UTC
+      import_version: v4
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:36.091612+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_15M_V4:
+    dataset_id: DS_FOREX_GBPUSD_15M_V4
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 15M
+    current_version: v4
+    health_score: 94.2
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_15M_GBPUSD_M15_202401020000_202603272245.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_15M_v4_96824b9c.parquet
+    raw_sha256: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+    parquet_sha256: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:38.479819+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:45:00+00:00'
+      row_count: 55475
+      missing_candles_count: 545
+      duplicate_candles_count: 0
+      sha256_raw_csv: f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185
+      sha256_processed_parquet: 96824b9c2c7818220430d848c3a6be4e759fcf62ba2054a0803e83eff141b658
+      timezone: UTC
+      import_version: v4
+      health_score: 94.2
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:38.489227+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_1H_V4:
+    dataset_id: DS_FOREX_GBPUSD_1H_V4
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1H
+    current_version: v4
+    health_score: 96.8
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1H_GBPUSD_H1_202401020000_202603272200.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1H_v4_69a30245.parquet
+    raw_sha256: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+    parquet_sha256: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:39.132548+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T22:00:00+00:00'
+      row_count: 13877
+      missing_candles_count: 128
+      duplicate_candles_count: 0
+      sha256_raw_csv: be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041
+      sha256_processed_parquet: 69a3024547bfe264c5bad970aa30e8b1eeb7f2dd07f4f2fe95953a67028b3c2c
+      timezone: UTC
+      import_version: v4
+      health_score: 96.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:39.137777+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_4H_V4:
+    dataset_id: DS_FOREX_GBPUSD_4H_V4
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 4H
+    current_version: v4
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_4H_GBPUSD_H4_202401020000_202603272000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_4H_v4_4dfff57f.parquet
+    raw_sha256: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+    parquet_sha256: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:39.445608+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T20:00:00+00:00'
+      row_count: 3477
+      missing_candles_count: 27
+      duplicate_candles_count: 0
+      sha256_raw_csv: 35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0
+      sha256_processed_parquet: 4dfff57fb2b01e217e1ee5c3509d362e59f6adc470bae069880c78ee6dbc3639
+      timezone: UTC
+      import_version: v4
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:39.448193+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_GBPUSD_1D_V4:
+    dataset_id: DS_FOREX_GBPUSD_1D_V4
+    symbol: GBPUSD
+    asset_class: forex
+    timeframe: 1D
+    current_version: v4
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\GBPUSD\raw\GBPUSD_1D_GBPUSD_Daily_202401020000_202603270000.csv
+    parquet_path: forex\GBPUSD\processed\GBPUSD_1D_v4_21d6be64.parquet
+    raw_sha256: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+    parquet_sha256: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+    metadata:
+      symbol: GBPUSD
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:39.731120+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-03-27T00:00:00+00:00'
+      row_count: 581
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1
+      sha256_processed_parquet: 21d6be64d589c27623120e4278b787e40a2717310a6f76f179a516ba03814d90
+      timezone: UTC
+      import_version: v4
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:39.733804+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_5M_V1:
+    dataset_id: DS_FOREX_USDJPY_5M_V1
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 5M
+    current_version: v1
+    health_score: 39.0
+    health_status: CRITICAL
+    raw_path: forex\USDJPY\raw\USDJPY_5M_USDJPY_15M_USDJPY_M15_202401020000_202605110845.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_5M_v1_fde825af.parquet
+    raw_sha256: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+    parquet_sha256: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 5m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:42.538376+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 58398
+      missing_candles_count: 118162
+      duplicate_candles_count: 0
+      sha256_raw_csv: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+      sha256_processed_parquet: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+      timezone: UTC
+      import_version: v1
+      health_score: 39.0
+      health_status: CRITICAL
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:42.546895+00:00'
+    tags:
+    - asset:forex
+    - timeframe:5M
+    - status:CRITICAL
+  DS_FOREX_USDJPY_15M_V4:
+    dataset_id: DS_FOREX_USDJPY_15M_V4
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 15M
+    current_version: v4
+    health_score: 94.3
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_15M_USDJPY_M15_202401020000_202605110845.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_15M_v4_fde825af.parquet
+    raw_sha256: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+    parquet_sha256: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 15m
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:47.612997+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:45:00+00:00'
+      row_count: 58398
+      missing_candles_count: 538
+      duplicate_candles_count: 0
+      sha256_raw_csv: a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0
+      sha256_processed_parquet: fde825af985d431f1787c1d6558c8ef6ecf0d0b483da11646b772b58d2ddf9f5
+      timezone: UTC
+      import_version: v4
+      health_score: 94.3
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:47.626284+00:00'
+    tags:
+    - asset:forex
+    - timeframe:15M
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1H_V4:
+    dataset_id: DS_FOREX_USDJPY_1H_V4
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1H
+    current_version: v4
+    health_score: 96.8
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1H_USDJPY_H1_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1H_v4_484aec74.parquet
+    raw_sha256: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+    parquet_sha256: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:49.442736+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 14608
+      missing_candles_count: 126
+      duplicate_candles_count: 0
+      sha256_raw_csv: bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546
+      sha256_processed_parquet: 484aec74a503ec5676ce0627813e067a3464daf06d98a675a9d4cf3267dde513
+      timezone: UTC
+      import_version: v4
+      health_score: 96.8
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:49.449979+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_4H_V4:
+    dataset_id: DS_FOREX_USDJPY_4H_V4
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 4H
+    current_version: v4
+    health_score: 96.9
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_4H_USDJPY_H4_202401020000_202605110800.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_4H_v4_aa4fa288.parquet
+    raw_sha256: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+    parquet_sha256: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 4h
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:50.073263+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T08:00:00+00:00'
+      row_count: 3661
+      missing_candles_count: 26
+      duplicate_candles_count: 0
+      sha256_raw_csv: 51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef
+      sha256_processed_parquet: aa4fa2883fa3832bc0c17a04d0a1267954db6f5f0587978d886808ce4612f9c8
+      timezone: UTC
+      import_version: v4
+      health_score: 96.9
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:50.078790+00:00'
+    tags:
+    - asset:forex
+    - timeframe:4H
+    - status:EXCELLENT
+  DS_FOREX_USDJPY_1D_V4:
+    dataset_id: DS_FOREX_USDJPY_1D_V4
+    symbol: USDJPY
+    asset_class: forex
+    timeframe: 1D
+    current_version: v4
+    health_score: 100.0
+    health_status: EXCELLENT
+    raw_path: forex\USDJPY\raw\USDJPY_1D_USDJPY_Daily_202401020000_202605110000.csv
+    parquet_path: forex\USDJPY\processed\USDJPY_1D_v4_e9788973.parquet
+    raw_sha256: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+    parquet_sha256: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+    metadata:
+      symbol: USDJPY
+      asset_class: forex
+      timeframe: 1d
+      broker: MetaTrader 5
+      export_date_utc: '2026-08-06T16:14:50.606260+00:00'
+      first_candle_utc: '2024-01-02T00:00:00+00:00'
+      last_candle_utc: '2026-05-11T00:00:00+00:00'
+      row_count: 613
+      missing_candles_count: 0
+      duplicate_candles_count: 0
+      sha256_raw_csv: 6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6
+      sha256_processed_parquet: e978897301f1d697c99babb8da02d2c6c8852ceb82bedd91be1f7e89f65512ab
+      timezone: UTC
+      import_version: v4
+      health_score: 100.0
+      health_status: EXCELLENT
+      custom_attributes: {}
+    created_at_utc: '2026-08-06T16:14:50.610476+00:00'
+    tags:
+    - asset:forex
+    - timeframe:1D
+    - status:EXCELLENT
