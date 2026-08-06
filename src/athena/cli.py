@@ -213,6 +213,102 @@ def director(
         raise typer.Exit(code=1)
 
 
+@app.command()
+def dataset(
+    action: str = typer.Argument("list", help="Dataset action: 'import', 'validate', 'verify', 'convert', 'list', 'info', or 'health'."),
+    path: Path = typer.Option(Path(""), "--path", "-p", help="Path to source file for import/validate/convert."),
+    symbol: str = typer.Option("EURUSD", "--symbol", "-s", help="Asset ticker symbol."),
+    timeframe: str = typer.Option("5m", "--timeframe", "-tf", help="Dataset granularity timeframe."),
+    asset: str = typer.Option("forex", "--asset", "-a", help="Asset class (forex, metals, indices, crypto)."),
+    source: str = typer.Option("mt5", "--source", "-src", help="Source adapter type (mt5, tradingview, binance)."),
+    dataset_id: str = typer.Option("", "--id", help="Target dataset ID for info/verify/health."),
+    out: Path = typer.Option(Path(""), "--out", "-o", help="Output path for convert."),
+) -> None:
+    """Production Data Management Layer CLI commands (ENG-22)."""
+    from athena.data.service import DataManagementService
+
+    service = DataManagementService()
+
+    if action == "import":
+        if not path or not path.is_file():
+            typer.secho("Error: --path to valid file is required for dataset import.", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1)
+        typer.secho(f"Importing raw dataset from '{path}' into ATHENA Data Layer...", fg=typer.colors.CYAN, bold=True)
+        try:
+            record = service.import_dataset(
+                source_path=path,
+                symbol=symbol,
+                timeframe=timeframe,
+                asset_class=asset,
+                source_type=source,
+            )
+            typer.secho(f"Dataset successfully registered: ID='{record.dataset_id}'", fg=typer.colors.GREEN, bold=True)
+            typer.echo(f"  Health Score: {record.health_score} ({record.health_status})")
+            typer.echo(f"  Raw SHA-256: {record.raw_sha256[:16]}...")
+            typer.echo(f"  Parquet Path: {record.parquet_path}")
+        except Exception as err:
+            typer.secho(f"Dataset import failed: {err}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1) from err
+
+    elif action == "validate":
+        if not path or not path.is_file():
+            typer.secho("Error: --path to valid file is required for validation.", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1)
+        typer.secho(f"Validating raw dataset '{path}'...", fg=typer.colors.CYAN, bold=True)
+        try:
+            report = service.validate_dataset(source_path=path, symbol=symbol, timeframe=timeframe, source_type=source)
+            color = typer.colors.GREEN if report.is_valid else typer.colors.RED
+            typer.secho(f"Validation Result: Valid={report.is_valid}", fg=color, bold=True)
+            typer.echo(f"  Total Rows: {report.total_rows}")
+            typer.echo(f"  Critical Violations: {report.critical_violations_count}")
+            typer.echo(f"  Warning Violations: {report.warning_violations_count}")
+            typer.echo(f"  Missing Candles: {report.missing_candles_count}")
+            typer.echo(f"  Duplicate Candles: {report.duplicate_candles_count}")
+        except Exception as err:
+            typer.secho(f"Validation failed: {err}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1) from err
+
+    elif action == "list":
+        records = service.list_datasets(symbol=symbol if symbol != "EURUSD" else None, asset_class=asset if asset != "forex" else None)
+        typer.secho(f"\n--- ATHENA Dataset Registry Catalog ({len(records)} datasets) ---", fg=typer.colors.GREEN, bold=True)
+        for r in records:
+            typer.echo(f"[{r.dataset_id}] {r.symbol} {r.timeframe} ({r.asset_class}) — Health: {r.health_score} [{r.health_status}] — SHA256: {r.parquet_sha256[:8]}")
+
+    elif action == "info":
+        if not dataset_id:
+            typer.secho("Error: --id is required for dataset info.", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1)
+        rec = service.get_dataset(dataset_id)
+        typer.secho(f"\n--- Dataset Info: {rec.dataset_id} ---", fg=typer.colors.GREEN, bold=True)
+        typer.echo(f"Symbol: {rec.symbol} | Asset Class: {rec.asset_class} | Timeframe: {rec.timeframe}")
+        typer.echo(f"Version: {rec.current_version} | Health Score: {rec.health_score} ({rec.health_status})")
+        typer.echo(f"Raw CSV SHA256: {rec.raw_sha256}")
+        typer.echo(f"Parquet SHA256: {rec.parquet_sha256}")
+        typer.echo(f"Parquet Path: {rec.parquet_path}")
+
+    elif action == "verify":
+        if not dataset_id:
+            typer.secho("Error: --id is required for verification.", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1)
+        valid = service.verify_dataset_integrity(dataset_id)
+        if valid:
+            typer.secho(f"Integrity verified for dataset '{dataset_id}': Checksums match!", fg=typer.colors.GREEN, bold=True)
+        else:
+            typer.secho(f"Integrity check FAILED for dataset '{dataset_id}'!", fg=typer.colors.RED, bold=True)
+            raise typer.Exit(code=1)
+
+    elif action == "health":
+        if not dataset_id:
+            typer.secho("Error: --id is required for dataset health.", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1)
+        rec = service.get_dataset(dataset_id)
+        typer.secho(f"Dataset '{dataset_id}' Health Score: {rec.health_score} [{rec.health_status}]", fg=typer.colors.CYAN, bold=True)
+
+    else:
+        typer.secho(f"Unknown dataset action: '{action}'. Use import, validate, verify, convert, list, info, health.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+
+
 def main() -> None:
     app()
 

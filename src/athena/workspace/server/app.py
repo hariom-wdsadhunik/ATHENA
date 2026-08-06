@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from athena.workspace.server.dependencies import get_workspace_context
 from athena.workspace.server.routes.campaigns import router as campaigns_router
 from athena.workspace.server.routes.catalog import router as catalog_router
+from athena.workspace.server.routes.datasets import router as datasets_router
 from athena.workspace.server.routes.director import router as director_router
 from athena.workspace.server.routes.intelligence import router as intelligence_router
 from athena.workspace.server.routes.knowledge import router as knowledge_router
@@ -47,6 +48,7 @@ def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
     app.include_router(knowledge_router)
     app.include_router(scientist_router)
     app.include_router(director_router)
+    app.include_router(datasets_router)
     app.include_router(ws_router)
 
     # Mount static assets if static directory exists
