@@ -1,9 +1,10 @@
 /**
- * Research Workspace Component for ATHENA v3 Sprint 2 Part 1.
- * Provides a complete visual interface for designing, validating, saving, and starting quantitative research experiments.
+ * Research Workspace Component for ATHENA v3 Sprint 2 Part 2.
+ * Connected directly to ATHENA's real production execution engine.
  */
 
 import { api } from '../api_client.js';
+import { wsClient } from '../ws.js';
 
 export async function renderResearchView(container, store) {
   container.innerHTML = `
@@ -12,12 +13,62 @@ export async function renderResearchView(container, store) {
       <div class="flex items-center justify-between border-b border-athena-700 pb-4">
         <div>
           <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent flex items-center space-x-2">
-            <span>🧪</span> <span>Research Workspace</span>
+            <span>🧪</span> <span>Research Execution Workspace</span>
           </h1>
-          <p class="text-sm text-gray-400 mt-1">Design, validate, and execute quantitative research experiments visually without writing YAML.</p>
+          <p class="text-sm text-gray-400 mt-1">Visually configure and execute real quantitative research campaigns with live engine telemetry.</p>
         </div>
         <div class="flex items-center space-x-2 text-xs font-mono text-gray-400">
-          <span class="px-2.5 py-1 rounded bg-blue-900/40 text-blue-300 border border-blue-700/50">Sprint 2 Part 1</span>
+          <span class="px-2.5 py-1 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-700/50">Sprint 2 Part 2 (Real Engine)</span>
+        </div>
+      </div>
+
+      <!-- Live Execution Progress Panel (Hidden until job starts) -->
+      <div id="res-execution-panel" class="hidden bg-athena-800 border border-blue-500/50 rounded-xl p-5 shadow-2xl backdrop-blur space-y-4">
+        <div class="flex items-center justify-between border-b border-athena-700 pb-3">
+          <div class="flex items-center space-x-3">
+            <span class="w-3 h-3 rounded-full bg-blue-500 animate-ping"></span>
+            <span class="text-sm font-bold text-gray-100 font-mono" id="exec-job-id">JOB_0000</span>
+            <span class="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-blue-900/60 text-blue-300 border border-blue-700/60" id="exec-status-badge font-mono">QUEUED</span>
+          </div>
+          <button id="btn-cancel-job" class="px-3 py-1.5 bg-red-600/30 hover:bg-red-600/50 text-red-300 border border-red-500/50 rounded-lg text-xs font-semibold transition">
+            ✕ Cancel Job
+          </button>
+        </div>
+
+        <!-- Progress Bar & Stage Lifecycle -->
+        <div class="space-y-2">
+          <div class="flex justify-between text-xs text-gray-300 font-mono">
+            <span>Stage: <strong id="exec-stage-name" class="text-blue-400">VALIDATING</strong></span>
+            <span>Progress: <strong id="exec-completed-count" class="text-emerald-400">0</strong> / <span id="exec-total-count">100</span> Experiments</span>
+          </div>
+          <div class="w-full bg-athena-900 h-2.5 rounded-full overflow-hidden border border-athena-700">
+            <div id="exec-progress-bar" class="bg-gradient-to-r from-blue-500 to-indigo-500 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Real-Time Metrics & Telemetry Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+          <div class="p-2.5 bg-athena-900/80 border border-athena-700/60 rounded-lg">
+            <span class="text-gray-400 block text-[10px]">Elapsed Time</span>
+            <span id="exec-elapsed-time" class="text-gray-100 font-bold">0.0s</span>
+          </div>
+          <div class="p-2.5 bg-athena-900/80 border border-athena-700/60 rounded-lg">
+            <span class="text-gray-400 block text-[10px]">Est. Remaining</span>
+            <span id="exec-remaining-time" class="text-gray-100 font-bold">0.0s</span>
+          </div>
+          <div class="p-2.5 bg-athena-900/80 border border-athena-700/60 rounded-lg">
+            <span class="text-gray-400 block text-[10px]">Latest Sharpe</span>
+            <span id="exec-latest-sharpe" class="text-emerald-400 font-bold">0.00</span>
+          </div>
+          <div class="p-2.5 bg-athena-900/80 border border-athena-700/60 rounded-lg">
+            <span class="text-gray-400 block text-[10px]">Latest Drawdown</span>
+            <span id="exec-latest-dd" class="text-red-400 font-bold">0.0%</span>
+          </div>
+        </div>
+
+        <!-- Real-Time Execution Log Box -->
+        <div class="p-3 bg-athena-900 border border-athena-700 rounded-lg space-y-1 font-mono text-[11px] text-gray-300 max-h-28 overflow-y-auto" id="exec-log-box">
+          <div class="text-blue-400">[SYSTEM] Submitting job configuration to production ATHENA engines...</div>
         </div>
       </div>
 
@@ -43,7 +94,7 @@ export async function renderResearchView(container, store) {
               </label>
               <span id="res-dataset-status" class="text-xs font-mono text-gray-400">Loading datasets...</span>
             </div>
-            <select id="res-dataset-select" class="w-full bg-athena-900 border border-athena-700 rounded-lg p-3 text-sm text-gray-100 focus:border-blue-500 transition">
+            <select id="res-dataset-select" class="w-full bg-athena-900 border border-athena-700 rounded-lg p-3 text-sm text-gray-100 focus:border-blue-500 transition font-mono">
               <option value="">Select a dataset...</option>
             </select>
           </div>
@@ -56,7 +107,7 @@ export async function renderResearchView(container, store) {
               </label>
               <span id="res-strategy-status" class="text-xs font-mono text-gray-400">Loading strategies...</span>
             </div>
-            <select id="res-strategy-select" class="w-full bg-athena-900 border border-athena-700 rounded-lg p-3 text-sm text-gray-100 focus:border-blue-500 transition">
+            <select id="res-strategy-select" class="w-full bg-athena-900 border border-athena-700 rounded-lg p-3 text-sm text-gray-100 focus:border-blue-500 transition font-mono">
               <option value="">Select a strategy...</option>
             </select>
             <div id="res-strategy-info" class="p-3 bg-athena-900/60 border border-athena-700/50 rounded-lg text-xs text-gray-300 space-y-1">
@@ -93,7 +144,7 @@ export async function renderResearchView(container, store) {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div>
                 <label class="block text-[11px] font-mono text-gray-400 mb-1">Max Experiments</label>
-                <input type="number" id="budget-max-exp" value="100" min="1" max="10000" class="w-full bg-athena-900 border border-athena-700 rounded-lg p-2.5 text-xs text-gray-100">
+                <input type="number" id="budget-max-exp" value="10" min="1" max="10000" class="w-full bg-athena-900 border border-athena-700 rounded-lg p-2.5 text-xs text-gray-100">
               </div>
               <div>
                 <label class="block text-[11px] font-mono text-gray-400 mb-1">Max Runtime (s)</label>
@@ -162,7 +213,7 @@ export async function renderResearchView(container, store) {
                 </div>
                 <div class="flex justify-between">
                   <span class="text-gray-400">Budget:</span>
-                  <span id="sum-budget" class="font-mono text-amber-400 font-semibold">100 Experiments</span>
+                  <span id="sum-budget" class="font-mono text-amber-400 font-semibold">10 Experiments</span>
                 </div>
               </div>
 
@@ -200,16 +251,16 @@ export async function renderResearchView(container, store) {
     </div>
   `;
 
-  // State arrays for dynamic parameter rows
+  let currentJobId = null;
   let parameters = [
-    { name: "zscore_threshold", type: "float", min_val: 1.5, max_val: 3.0, step: 0.25, default: 2.0 },
-    { name: "lookback_window", type: "integer", min_val: 10, max_val: 50, step: 5, default: 20 }
+    { name: "entry_threshold", type: "float", min_val: 1.5, max_val: 2.5, step: 0.5, default: 2.0 },
+    { name: "zscore_window", type: "integer", min_val: 10, max_val: 30, step: 10, default: 20 }
   ];
 
   let datasets = [];
   let strategies = [];
 
-  // Load Datasets from REST API
+  // Load Datasets
   try {
     const dsRes = await api.get('/api/v1/datasets');
     datasets = Array.isArray(dsRes) ? dsRes : (dsRes.items || []);
@@ -219,11 +270,7 @@ export async function renderResearchView(container, store) {
     if (dsSelect && datasets.length > 0) {
       dsSelect.innerHTML = datasets.map(d => `<option value="${d.dataset_id}">${d.dataset_id} — ${d.symbol} (${d.timeframe})</option>`).join('');
       if (dsStatus) dsStatus.textContent = `${datasets.length} datasets ready`;
-      
-      // Sync active dataset if available
-      if (store.activeDatasetId) {
-        dsSelect.value = store.activeDatasetId;
-      }
+      if (store.activeDatasetId) dsSelect.value = store.activeDatasetId;
     } else if (dsStatus) {
       dsStatus.textContent = '0 datasets found';
     }
@@ -232,7 +279,7 @@ export async function renderResearchView(container, store) {
     if (dsStatus) dsStatus.textContent = 'Failed to load datasets';
   }
 
-  // Load Strategies from REST API
+  // Load Strategies
   try {
     const stratRes = await api.get('/api/v1/research/strategies');
     strategies = Array.isArray(stratRes) ? stratRes : [];
@@ -248,7 +295,7 @@ export async function renderResearchView(container, store) {
     if (stratStatus) stratStatus.textContent = 'Failed to load strategies';
   }
 
-  // Render Parameter Builder rows
+  // Parameter Builder Rows
   const renderParamRows = () => {
     const listEl = container.querySelector('#param-builder-list');
     if (!listEl) return;
@@ -277,7 +324,6 @@ export async function renderResearchView(container, store) {
       </div>
     `).join('');
 
-    // Attach row input change listeners
     listEl.querySelectorAll('.param-input').forEach(input => {
       input.addEventListener('change', (e) => {
         const idx = parseInt(e.target.getAttribute('data-idx'));
@@ -289,7 +335,6 @@ export async function renderResearchView(container, store) {
       });
     });
 
-    // Attach row delete listeners
     listEl.querySelectorAll('.btn-del-param').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const idx = parseInt(e.target.getAttribute('data-idx'));
@@ -300,17 +345,12 @@ export async function renderResearchView(container, store) {
     });
   };
 
-  // Add Parameter button listener
-  const btnAddParam = container.querySelector('#btn-add-param');
-  if (btnAddParam) {
-    btnAddParam.addEventListener('click', () => {
-      parameters.push({ name: `param_${parameters.length + 1}`, type: "float", min_val: 1.0, max_val: 10.0, step: 1.0, default: 5.0 });
-      renderParamRows();
-      updateSummary();
-    });
-  }
+  container.querySelector('#btn-add-param')?.addEventListener('click', () => {
+    parameters.push({ name: `param_${parameters.length + 1}`, type: "float", min_val: 1.0, max_val: 10.0, step: 1.0, default: 5.0 });
+    renderParamRows();
+    updateSummary();
+  });
 
-  // Live Summary updater function
   const updateSummary = () => {
     const qEl = container.querySelector('#res-question');
     const dsEl = container.querySelector('#res-dataset-select');
@@ -337,7 +377,7 @@ export async function renderResearchView(container, store) {
     if (mcEl?.checked) vals.push('MC');
     if (sumVal) sumVal.textContent = vals.length > 0 ? vals.join(' + ') : 'None';
 
-    if (sumBudg) sumBudg.textContent = `${maxExpEl?.value || 100} Experiments`;
+    if (sumBudg) sumBudg.textContent = `${maxExpEl?.value || 10} Experiments`;
 
     if (sumParams) {
       if (parameters.length === 0) {
@@ -353,7 +393,6 @@ export async function renderResearchView(container, store) {
     }
   };
 
-  // Attach input event listeners for live summary updates
   ['res-question', 'res-dataset-select', 'res-strategy-select', 'val-wf', 'val-cpcv', 'val-mc', 'budget-max-exp'].forEach(id => {
     const el = container.querySelector(`#${id}`);
     if (el) {
@@ -362,102 +401,125 @@ export async function renderResearchView(container, store) {
     }
   });
 
-  // Active dataset listener
-  const dsSelect = container.querySelector('#res-dataset-select');
-  if (dsSelect) {
-    dsSelect.addEventListener('change', (e) => {
-      if (e.target.value) store.setActiveDataset(e.target.value);
-    });
-  }
-
-  // Strategy Info Display
-  const stratSelect = container.querySelector('#res-strategy-select');
-  if (stratSelect) {
-    stratSelect.addEventListener('change', (e) => {
-      const selectedName = e.target.value;
-      const stratObj = strategies.find(s => s.name === selectedName);
-      const infoBox = container.querySelector('#res-strategy-info');
-      if (infoBox && stratObj) {
-        infoBox.innerHTML = `
-          <div class="font-semibold text-blue-300 font-mono">${stratObj.name}</div>
-          <div class="text-gray-300">${stratObj.description}</div>
-        `;
-      }
-    });
-  }
-
-  // Validate Config Action
-  const btnValidate = container.querySelector('#btn-validate-config');
-  if (btnValidate) {
-    btnValidate.addEventListener('click', async () => {
-      const payload = getPayload(container, parameters);
-      const banner = container.querySelector('#res-alert-banner');
-      try {
-        const res = await api.post('/api/v1/research/validate', payload);
-        if (banner) {
-          banner.classList.remove('hidden', 'bg-red-900/50', 'border-red-700', 'text-red-300', 'bg-emerald-900/50', 'border-emerald-700', 'text-emerald-300');
-          if (res.valid) {
-            banner.classList.add('bg-emerald-900/50', 'border', 'border-emerald-700', 'text-emerald-300');
-            banner.innerHTML = `✓ Configuration Valid! ${res.summary}`;
-          } else {
-            banner.classList.add('bg-red-900/50', 'border', 'border-red-700', 'text-red-300');
-            banner.innerHTML = `⚠ Validation Errors: ${res.errors.join(' | ')}`;
-          }
-        }
-      } catch (err) {
-        if (banner) {
-          banner.classList.remove('hidden');
-          banner.classList.add('bg-red-900/50', 'border', 'border-red-700', 'text-red-300');
-          banner.textContent = `Validation Error: ${err.message}`;
-        }
-      }
-    });
-  }
-
-  // Save Draft Action
-  const btnSave = container.querySelector('#btn-save-draft');
-  if (btnSave) {
-    btnSave.addEventListener('click', () => {
-      const payload = getPayload(container, parameters);
-      localStorage.setItem('athena_research_draft', JSON.stringify(payload));
-      const banner = container.querySelector('#res-alert-banner');
+  // Action: Validate Configuration
+  container.querySelector('#btn-validate-config')?.addEventListener('click', async () => {
+    const payload = getPayload(container, parameters);
+    const banner = container.querySelector('#res-alert-banner');
+    try {
+      const res = await api.post('/api/v1/research/validate', payload);
       if (banner) {
-        banner.classList.remove('hidden', 'bg-red-900/50', 'border-red-700', 'text-red-300');
-        banner.classList.add('bg-blue-900/50', 'border', 'border-blue-700', 'text-blue-300');
-        banner.textContent = '✓ Research draft saved locally.';
-      }
-    });
-  }
-
-  // Start Research Action
-  const btnStart = container.querySelector('#btn-start-research');
-  if (btnStart) {
-    btnStart.addEventListener('click', async () => {
-      const payload = getPayload(container, parameters);
-      const banner = container.querySelector('#res-alert-banner');
-      try {
-        const res = await api.post('/api/v1/research/submit', payload);
-        if (banner) {
-          banner.classList.remove('hidden', 'bg-red-900/50', 'border-red-700', 'text-red-300');
+        banner.classList.remove('hidden', 'bg-red-900/50', 'border-red-700', 'text-red-300', 'bg-emerald-900/50', 'border-emerald-700', 'text-emerald-300');
+        if (res.valid) {
           banner.classList.add('bg-emerald-900/50', 'border', 'border-emerald-700', 'text-emerald-300');
-          banner.textContent = `🚀 Job ${res.job_id} Started! ${res.message}`;
-        }
-      } catch (err) {
-        if (banner) {
-          banner.classList.remove('hidden');
+          banner.innerHTML = `✓ Config Validated! ${res.summary}`;
+        } else {
           banner.classList.add('bg-red-900/50', 'border', 'border-red-700', 'text-red-300');
-          banner.textContent = `Error Starting Job: ${err.message}`;
+          banner.innerHTML = `⚠ Validation Errors: ${res.errors.join(' | ')}`;
         }
       }
-    });
-  }
+    } catch (err) {
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.classList.add('bg-red-900/50', 'border', 'border-red-700', 'text-red-300');
+        banner.textContent = `Validation Error: ${err.message}`;
+      }
+    }
+  });
 
-  // Initial render of parameter rows & summary
+  // Action: Start Research (Launches REAL Execution Engine Job)
+  container.querySelector('#btn-start-research')?.addEventListener('click', async () => {
+    const payload = getPayload(container, parameters);
+    const execPanel = container.querySelector('#res-execution-panel');
+    const logBox = container.querySelector('#exec-log-box');
+    const banner = container.querySelector('#res-alert-banner');
+
+    try {
+      const res = await api.post('/api/v1/research/submit', payload);
+      currentJobId = res.job_id;
+
+      if (execPanel) execPanel.classList.remove('hidden');
+      const jobIdEl = container.querySelector('#exec-job-id');
+      const statusBadge = container.querySelector('#exec-status-badge');
+      if (jobIdEl) jobIdEl.textContent = res.job_id;
+      if (statusBadge) statusBadge.textContent = res.status;
+
+      if (logBox) {
+        logBox.innerHTML += `<div class="text-emerald-400">[SUBMIT] Job ${res.job_id} queued! ${res.message}</div>`;
+      }
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.classList.add('bg-emerald-900/50', 'border', 'border-emerald-700', 'text-emerald-300');
+        banner.textContent = `🚀 Job ${res.job_id} active. Streaming live progress...`;
+      }
+    } catch (err) {
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.classList.add('bg-red-900/50', 'border', 'border-red-700', 'text-red-300');
+        banner.textContent = `Error Launching Job: ${err.message}`;
+      }
+    }
+  });
+
+  // Action: Cancel Job
+  container.querySelector('#btn-cancel-job')?.addEventListener('click', async () => {
+    if (!currentJobId) return;
+    try {
+      await api.post(`/api/v1/research/jobs/${currentJobId}/cancel`);
+      const logBox = container.querySelector('#exec-log-box');
+      if (logBox) logBox.innerHTML += `<div class="text-red-400">[CANCEL] Cancellation requested for ${currentJobId}</div>`;
+    } catch (err) {
+      console.error(err);
+    }
+  });
+
+  // WebSocket Live Event Listener
+  const wsUnsub = wsClient.subscribe((event, data) => {
+    if (event === 'research_progress' && data.job_id === currentJobId) {
+      const stageEl = container.querySelector('#exec-stage-name');
+      const statusBadge = container.querySelector('#exec-status-badge');
+      const completedEl = container.querySelector('#exec-completed-count');
+      const totalEl = container.querySelector('#exec-total-count');
+      const barEl = container.querySelector('#exec-progress-bar');
+      const elapsedEl = container.querySelector('#exec-elapsed-time');
+      const remainingEl = container.querySelector('#exec-remaining-time');
+      const sharpeEl = container.querySelector('#exec-latest-sharpe');
+      const ddEl = container.querySelector('#exec-latest-dd');
+      const logBox = container.querySelector('#exec-log-box');
+
+      if (stageEl) stageEl.textContent = data.stage;
+      if (statusBadge) statusBadge.textContent = data.status;
+      if (completedEl) completedEl.textContent = data.completed;
+      if (totalEl) totalEl.textContent = data.total;
+
+      const pct = data.total > 0 ? Math.min(100, Math.round((data.completed / data.total) * 100)) : 0;
+      if (barEl) barEl.style.width = `${pct}%`;
+
+      if (elapsedEl) elapsedEl.textContent = `${data.elapsed}s`;
+      if (remainingEl) remainingEl.textContent = `${data.remaining}s`;
+
+      if (data.latest_result) {
+        if (sharpeEl) sharpeEl.textContent = data.latest_result.sharpe_ratio;
+        if (ddEl) ddEl.textContent = `${data.latest_result.max_drawdown}%`;
+        if (logBox) {
+          logBox.innerHTML += `<div>[${data.stage}] Exp ${data.completed}/${data.total}: Sharpe ${data.latest_result.sharpe_ratio}, DD ${data.latest_result.max_drawdown}%</div>`;
+          logBox.scrollTop = logBox.scrollHeight;
+        }
+      }
+
+      if (data.stage === 'COMPLETE') {
+        if (statusBadge) {
+          statusBadge.textContent = 'COMPLETE';
+          statusBadge.className = 'px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-emerald-900/60 text-emerald-300 border border-emerald-700/60';
+        }
+        if (logBox) logBox.innerHTML += `<div class="text-emerald-400 font-bold">[COMPLETE] Job finished cleanly! Finding: ${data.latest_discovery || 'Done.'}</div>`;
+      }
+    }
+  });
+
   renderParamRows();
   updateSummary();
 }
 
-// Helper payload constructor
 function getPayload(container, parameters) {
   const q = container.querySelector('#res-question')?.value || 'Default Research Question';
   const ds = container.querySelector('#res-dataset-select')?.value || 'DS_000001';
@@ -465,7 +527,7 @@ function getPayload(container, parameters) {
   const wf = container.querySelector('#val-wf')?.checked;
   const cpcv = container.querySelector('#val-cpcv')?.checked;
   const mc = container.querySelector('#val-mc')?.checked;
-  const maxExp = parseInt(container.querySelector('#budget-max-exp')?.value || '100');
+  const maxExp = parseInt(container.querySelector('#budget-max-exp')?.value || '10');
   const runtime = parseInt(container.querySelector('#budget-runtime')?.value || '3600');
   const seed = parseInt(container.querySelector('#budget-seed')?.value || '42');
   const priority = container.querySelector('#budget-priority')?.value || 'NORMAL';

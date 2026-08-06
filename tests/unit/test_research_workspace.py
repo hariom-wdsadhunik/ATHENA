@@ -108,9 +108,9 @@ def test_submit_research_job_endpoint(client: TestClient) -> None:
     response = client.post("/api/v1/research/submit", json=payload)
     assert response.status_code == 200
     res = response.json()
-    assert res["status"] == "submitted"
+    assert res["status"] in ("QUEUED", "VALIDATING", "GENERATING", "RUNNING", "COMPLETE", "submitted")
     assert "job_id" in res
-    assert "JOB_1001" in res["job_id"]
+    assert "JOB_" in res["job_id"]
 
 
 def test_research_component_static_asset_served(client: TestClient) -> None:

@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from athena.datasets.service import DatasetService
+from athena.research.execution import research_execution_engine
 from athena.strategy.signals import STRATEGY_REGISTRY
 
 router = APIRouter(prefix="/api/v1/research", tags=["research"])
@@ -160,18 +161,43 @@ def validate_research_configuration(req: ResearchValidationRequest) -> ResearchV
         summary=summary,
     )
 
-
 @router.post("/submit", response_model=dict[str, Any])
 def submit_research_job(req: ResearchValidationRequest) -> dict[str, Any]:
-    """Submit a research workspace job or save as draft."""
+    """Submit a research workspace job for real execution."""
     val_res = validate_research_configuration(req)
     if not val_res.valid:
         raise HTTPException(status_code=400, detail=" | ".join(val_res.errors))
 
+    job = research_execution_engine.submit_job(req.model_dump())
     return {
-        "status": "submitted",
-        "job_id": f"JOB_{req.random_seed:04d}",
+        "status": job.status.value,
+        "job_id": job.job_id,
         "summary": val_res.summary,
         "estimated_combinations": val_res.estimated_combinations,
-        "message": f"Research experiment '{req.question[:30]}...' successfully queued.",
+        "message": f"Research job '{job.job_id}' successfully queued for execution.",
     }
+
+
+@router.get("/jobs", response_model=list[dict[str, Any]])
+def list_research_jobs() -> list[dict[str, Any]]:
+    """List all research jobs."""
+    jobs = research_execution_engine.list_jobs()
+    return [j.to_dict() for j in jobs]
+
+
+@router.get("/jobs/{job_id}", response_model=dict[str, Any])
+def get_research_job_detail(job_id: str) -> dict[str, Any]:
+    """Get detailed state and progress of a research job."""
+    job = research_execution_engine.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Research job '{job_id}' not found.")
+    return job.to_dict()
+
+
+@router.post("/jobs/{job_id}/cancel", response_model=dict[str, Any])
+def cancel_research_job(job_id: str) -> dict[str, Any]:
+    """Cancel an active research job."""
+    success = research_execution_engine.cancel_job(job_id)
+    if not success:
+        raise HTTPException(status_code=400, detail=f"Job '{job_id}' cannot be cancelled or was not found.")
+    return {"status": "cancelled", "job_id": job_id, "message": f"Research job '{job_id}' cancelled."}
