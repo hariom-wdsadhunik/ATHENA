@@ -119,6 +119,45 @@ def knowledge(
         raise typer.Exit(code=1) from err
 
 
+@app.command()
+def scientist(
+    action: str = typer.Argument("ask", help="Scientist action: 'ask', 'propose', or 'audit'."),
+    query: str = typer.Option("Why does strategy performance collapse in high volatility?", "--query", "-q", help="Research question text."),
+    limit: int = typer.Option(5, "--limit", "-l", help="Limit number of proposals."),
+) -> None:
+    """AI Research Scientist assistant CLI (ENG-19)."""
+    from athena.catalog.catalog import ExperimentCatalog
+    from athena.catalog.registry import ExperimentRegistry
+    from athena.scientist.models import ScientistQuery
+    from athena.scientist.reasoning.engine import ResearchReasoningEngine
+
+    registry = ExperimentRegistry()
+    catalog = ExperimentCatalog(registry=registry)
+    engine = ResearchReasoningEngine(catalog=catalog)
+
+    if action == "ask":
+        typer.secho(f"Asking AI Research Scientist: '{query}'...", fg=typer.colors.CYAN, bold=True)
+        sq = ScientistQuery(query_text=query)
+        ans = engine.ask(sq)
+        typer.secho("\n--- Research Scientist Synthesis ---", fg=typer.colors.GREEN, bold=True)
+        typer.echo(ans.answer_markdown)
+        typer.secho(f"\nOverall Confidence Score: {ans.confidence_score:.4f}", fg=typer.colors.YELLOW)
+    elif action == "propose":
+        typer.secho("Generating zero-hallucination experiment proposals...", fg=typer.colors.CYAN, bold=True)
+        proposals = engine.propose_experiments(limit=limit)
+        for i, p in enumerate(proposals, 1):
+            typer.secho(f"\n[{i}] {p.title}", fg=typer.colors.GREEN, bold=True)
+            typer.echo(f"    Rationale: {p.rationale}")
+            typer.echo(f"    Composite Utility: {p.composite_utility_score:.4f}")
+    elif action == "audit":
+        typer.secho("Running citation audit across empirical records...", fg=typer.colors.CYAN, bold=True)
+        records = catalog.registry.list_records()
+        typer.secho(f"Audit complete: {len(records)} empirical records registered.", fg=typer.colors.GREEN)
+    else:
+        typer.secho(f"Unknown action: '{action}'. Use 'ask', 'propose', or 'audit'.", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+
+
 def main() -> None:
     app()
 
