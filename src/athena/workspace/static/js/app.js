@@ -47,6 +47,9 @@ class WorkspaceApp {
       case 'research':
         renderResearchView(container, store);
         break;
+      case 'experiments':
+        renderExperimentsView(container, store);
+        break;
       case 'datasets':
         renderDatasetsView(container, store);
         break;

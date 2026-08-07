@@ -76,7 +76,7 @@ export class ShortcutManager {
       router.navigate('datasets');
       this.keyBuffer = '';
     } else if (this.keyBuffer === 'ge') {
-      router.navigate('timeline');
+      router.navigate('experiments');
       this.keyBuffer = '';
     } else if (this.keyBuffer === 'gk') {
       router.navigate('graph');
