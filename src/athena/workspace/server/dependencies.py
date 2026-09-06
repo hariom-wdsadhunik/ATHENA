@@ -25,6 +25,10 @@ class WorkspaceContext:
         self.registry_file = self.root_dir / "artifacts" / "catalog" / "registry.json"
         self.registry = ExperimentRegistry(registry_file=self.registry_file)
         self.catalog = ExperimentCatalog(registry=self.registry)
+
+        from athena.research.execution import ResearchExecutionEngine
+
+        self.research_engine = ResearchExecutionEngine(root_dir=self.root_dir)
         self.storage = StorageRepository()
         self.reporter = ResearchReportEngine()
         self.ranking_engine = ExperimentRankingEngine()

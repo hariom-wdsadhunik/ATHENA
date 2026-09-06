@@ -22,6 +22,7 @@ This registry tracks all technical debt, architectural deviations, code quality 
 | **ENG-11** | **Experiment Orchestrator**<br>Implement multi-experiment grid/random hyperparameter search orchestrator with DSR multiple testing correction. | Research Engine | High | **HIGH** | 5 hours | Open |
 | **ENG-12** | **Research Report Enhancements**<br>Enrich Markdown and HTML research tearsheets with Walk Forward, CPCV, and Monte Carlo diagnostic charts. | Reporting | Medium | **MEDIUM** | 3 hours | Open |
 | **ENG-13** | **Documentation Synchronization**<br>Synchronize public API references and technical documentation with completed research engine implementations. | Documentation | Low | **LOW** | 1 hour | Open |
+| **ENG-14** | **Campaign Manager Control Center (v3 Sprint 2 Part 5)**<br>Implement Campaign models, execution engine lifecycle, FastAPI workspace REST endpoints, dashboard metrics, and test isolation. | Research Workspace | High | **CRITICAL** | 6 hours | **Completed** |
 
 ---
 

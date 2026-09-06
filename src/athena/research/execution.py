@@ -24,12 +24,12 @@ from athena.director.fsm import DirectorState, DirectorStateMachine
 from athena.features.base import AbstractFeatureTransformer
 from athena.features.pipeline import FeaturePipeline
 from athena.knowledge.engine import KnowledgeEngine
+from athena.models.campaign import Campaign, CampaignStatus, CampaignSummary
 from athena.models.research_job import ResearchJob, ResearchJobProgress, ResearchJobStatus
 from athena.simulation.drag import LinearSlippageModel
 from athena.simulation.engine import Simulator
 from athena.strategy.base import AbstractStrategy
 from athena.strategy.signals import STRATEGY_REGISTRY
-from athena.workspace.server.events import get_ws_manager
 
 
 class ResearchExecutionEngine:
@@ -44,8 +44,148 @@ class ResearchExecutionEngine:
         self.director_fsm = DirectorStateMachine()
 
         self._jobs: dict[str, ResearchJob] = {}
+        self._campaigns: dict[str, Campaign] = {}
         self._cancellation_flags: set[str] = set()
         self._lock = threading.Lock()
+
+    def list_campaigns(self) -> list[Campaign]:
+        """List all research campaigns."""
+        with self._lock:
+            return list(self._campaigns.values())
+
+    def get_campaign(self, campaign_id: str) -> Campaign | None:
+        """Get campaign by ID."""
+        with self._lock:
+            return self._campaigns.get(campaign_id)
+
+    def create_campaign(self, data: dict[str, Any]) -> Campaign:
+        """Create and register a new research campaign."""
+        now_str = datetime.now(UTC).isoformat()
+        cid = str(data.get("campaign_id") or f"CMP_{len(self._campaigns) + 1:04d}")
+        camp = Campaign(
+            campaign_id=cid,
+            name=data.get("name", f"Research Mission {cid}"),
+            description=data.get("description", "Quantitative strategy research campaign"),
+            dataset_id=data.get("dataset_id", "DS_000001"),
+            research_question=data.get("research_question", "Evaluate strategy performance under market stress"),
+            strategy_name=data.get("strategy_name", "MeanReversionStrategy"),
+            status=CampaignStatus.QUEUED,
+            created_at=now_str,
+            started_at=None,
+            finished_at=None,
+            total_experiments=int(data.get("total_experiments", 10)),
+            completed_experiments=0,
+            running_experiments=0,
+            failed_experiments=0,
+            best_experiment_id=None,
+            best_sharpe=0.0,
+            average_dsr=0.0,
+            average_sharpe=0.0,
+            notes=data.get("notes", ""),
+            tags=data.get("tags", ["alpha", "quantitative"]),
+        )
+        with self._lock:
+            self._campaigns[cid] = camp
+
+        self._broadcast_event("campaign_created", camp.to_dict())
+        return camp
+
+    def start_campaign(self, campaign_id: str, submit_jobs: bool = True) -> bool:
+        """Start execution of a queued campaign."""
+        now_str = datetime.now(UTC).isoformat()
+        with self._lock:
+            if campaign_id in self._campaigns:
+                c = self._campaigns[campaign_id]
+                if c.status in (CampaignStatus.QUEUED, CampaignStatus.PAUSED):
+                    updated = c.model_copy(update={"status": CampaignStatus.RUNNING, "started_at": c.started_at or now_str})
+                    self._campaigns[campaign_id] = updated
+                    self._broadcast_event("campaign_started", updated.to_dict())
+
+                    if submit_jobs:
+                        # Submit execution job for campaign
+                        self.submit_job({
+                            "question": c.research_question,
+                            "dataset_id": c.dataset_id,
+                            "strategy_name": c.strategy_name,
+                            "max_experiments": c.total_experiments,
+                        })
+                    return True
+        return False
+
+    def pause_campaign(self, campaign_id: str) -> bool:
+        """Pause execution of a running campaign."""
+        with self._lock:
+            if campaign_id in self._campaigns:
+                c = self._campaigns[campaign_id]
+                if c.status == CampaignStatus.RUNNING:
+                    updated = c.model_copy(update={"status": CampaignStatus.PAUSED})
+                    self._campaigns[campaign_id] = updated
+                    self._broadcast_event("campaign_updated", updated.to_dict())
+                    return True
+        return False
+
+    def resume_campaign(self, campaign_id: str, submit_jobs: bool = True) -> bool:
+        """Resume execution of a paused campaign."""
+        return self.start_campaign(campaign_id, submit_jobs=submit_jobs)
+
+    def cancel_campaign(self, campaign_id: str) -> bool:
+        """Cancel execution of an active campaign."""
+        now_str = datetime.now(UTC).isoformat()
+        with self._lock:
+            if campaign_id in self._campaigns:
+                c = self._campaigns[campaign_id]
+                if c.status in (CampaignStatus.QUEUED, CampaignStatus.RUNNING, CampaignStatus.PAUSED):
+                    updated = c.model_copy(update={"status": CampaignStatus.CANCELLED, "finished_at": now_str})
+                    self._campaigns[campaign_id] = updated
+                    self._broadcast_event("campaign_updated", updated.to_dict())
+                    return True
+        return False
+
+    def archive_campaign(self, campaign_id: str) -> bool:
+        """Archive/delete a campaign."""
+        with self._lock:
+            if campaign_id in self._campaigns:
+                del self._campaigns[campaign_id]
+                return True
+        return False
+
+    def get_campaign_summary(self, campaign_id: str) -> CampaignSummary | None:
+        """Compute statistical summary for a campaign."""
+        camp = self.get_campaign(campaign_id)
+        if not camp:
+            return None
+
+        total = max(1, camp.total_experiments)
+        completed = camp.completed_experiments
+        return CampaignSummary(
+            campaign_id=campaign_id,
+            total_experiments=camp.total_experiments,
+            completed_experiments=completed,
+            throughput_per_minute=round((completed / max(1.0, 60.0)) * 60.0, 2),
+            estimated_completion_seconds=round(max(0.0, (total - completed) * 2.0), 2),
+            average_sharpe=camp.average_sharpe,
+            average_dsr=camp.average_dsr,
+            best_sharpe=camp.best_sharpe,
+            success_rate=round(100.0 * (completed / total), 1),
+        )
+
+    def _broadcast_event(self, event_type: str, payload: dict[str, Any]) -> None:
+        """Safely broadcast WebSocket event without blocking or creating orphan loops."""
+        try:
+            from athena.workspace.server.events import get_ws_manager
+            ws_manager = get_ws_manager()
+            if not ws_manager.active_connections:
+                return
+
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(ws_manager.broadcast_event(event_type, payload))
+            except RuntimeError:
+                loop = asyncio.new_event_loop()
+                loop.run_until_complete(ws_manager.broadcast_event(event_type, payload))
+                loop.close()
+        except Exception:
+            pass
 
     def list_jobs(self) -> list[ResearchJob]:
         """List all registered research jobs."""
@@ -159,28 +299,20 @@ class ResearchExecutionEngine:
                 )
 
             # Broadcast WebSocket progress update safely
-            try:
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-                loop.run_until_complete(
-                    get_ws_manager().broadcast_event(
-                        "research_progress",
-                        {
-                            "job_id": job_id,
-                            "status": status.value,
-                            "stage": stage,
-                            "completed": completed,
-                            "total": total,
-                            "elapsed": elapsed,
-                            "remaining": remaining,
-                            "latest_result": latest_res,
-                            "latest_discovery": discovery,
-                        },
-                    )
-                )
-                loop.close()
-            except Exception:
-                pass
+            self._broadcast_event(
+                "research_progress",
+                {
+                    "job_id": job_id,
+                    "status": status.value,
+                    "stage": stage,
+                    "completed": completed,
+                    "total": total,
+                    "elapsed": elapsed,
+                    "remaining": remaining,
+                    "latest_result": latest_res,
+                    "latest_discovery": discovery,
+                },
+            )
 
         try:
             # Stage 1: VALIDATING

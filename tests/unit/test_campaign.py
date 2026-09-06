@@ -210,8 +210,9 @@ class TestCampaignWorkspaceEndpoints:
         res = client.get("/api/v1/campaigns")
         assert res.status_code == 200
         data = res.json()
-        assert len(data) >= 1
-        assert data[0]["campaign_id"] == "CMP_REST_01"
+        items = data["items"] if isinstance(data, dict) and "items" in data else data
+        assert len(items) >= 1
+        assert any(c["campaign_id"] == "CMP_REST_01" for c in items)
 
         # GET /api/v1/campaigns/CMP_REST_01
         res_detail = client.get("/api/v1/campaigns/CMP_REST_01")

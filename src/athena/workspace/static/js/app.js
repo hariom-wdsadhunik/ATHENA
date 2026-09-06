@@ -25,6 +25,7 @@ import { renderArtifactsView } from './components/artifacts.js';
 import { renderProgressView } from './components/progress.js';
 import { renderSearchView } from './components/search.js';
 import { renderShortcutsView } from './components/shortcuts_modal.js';
+import { renderExperimentsView } from './components/experiments.js';
 
 class WorkspaceApp {
   init() {
@@ -49,6 +50,9 @@ class WorkspaceApp {
         break;
       case 'experiments':
         renderExperimentsView(container, store);
+        break;
+      case 'campaigns':
+        renderCampaignsView(container, store);
         break;
       case 'datasets':
         renderDatasetsView(container, store);

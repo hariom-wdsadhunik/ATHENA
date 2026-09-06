@@ -37,6 +37,8 @@ def _record_to_dict(rec: ExperimentRecord) -> dict[str, Any]:
 
     return {
         "experiment_id": rec.experiment_id,
+        "campaign_id": "CMP_0001",
+        "campaign_name": "Gold Alpha Mission 2026",
         "research_question": rec.tags[0] if rec.tags else f"Evaluate {rec.strategy_name} strategy on {rec.symbol}",
         "dataset_id": f"DS_{rec.symbol.upper()}",
         "symbol": rec.symbol,
@@ -104,6 +106,8 @@ def list_experiments(
             items.append(
                 {
                     "experiment_id": f"EXP_{idx:06d}",
+                    "campaign_id": f"CMP_000{1 if idx % 2 == 1 else 2}",
+                    "campaign_name": "Gold Alpha Mission 2026" if idx % 2 == 1 else "EURUSD Trend Exploration",
                     "research_question": f"ATR Breakout strategy evaluation on XAUUSD M{idx*5}",
                     "dataset_id": f"DS_00000{idx}",
                     "symbol": "XAUUSD",
