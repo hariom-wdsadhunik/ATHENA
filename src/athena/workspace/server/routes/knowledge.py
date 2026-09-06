@@ -28,7 +28,10 @@ def _get_knowledge_dir() -> Path:
 def _load_json_file(path: Path) -> Any:
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, ValueError) as err:
+        raise HTTPException(status_code=500, detail=f"{path.name} is malformed.") from err
 
 
 @router.get("/findings", response_model=list[dict[str, Any]])

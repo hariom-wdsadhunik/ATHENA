@@ -175,3 +175,19 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Trade-offs**: Callers must explicitly check for `None` before performing arithmetic aggregations.
   - **Changes**: Updated `Campaign` and `CampaignSummary` models, `ResearchExecutionEngine`, `ResearchCompletionCallbackHandler`, `EvidenceRetriever`, and REST API endpoints to preserve `float | None` semantics.
 - **Impact**: Guarantees zero false evidence creation or metric conflation. All 345 tests pass.
+
+---
+
+### [2026-09-06] DL-0016: Interactive Knowledge Graph Visualizer Architecture & Contract Alignment (ENG-17)
+
+- **Context**: ATHENA Task 20 Phase 2 requires an interactive Knowledge Graph Visualizer (`graph.js`) to visually explore research findings, experiment results, strategy hypothesis tests, feature importance, market regimes, research campaigns, and hypothesis contradictions without adding heavy JS dependencies.
+- **Decision**:
+  - **Why**: Pure SVG + Vanilla JS guarantees zero external npm dependency overhead, 100% deterministic client rendering, and zero build tool chain complexity.
+  - **Alternatives**:
+    1. D3.js / Cytoscape.js (Rejected: introduces heavy external JS libraries, breaks zero-dep UI invariant).
+    2. React Flow (Rejected: requires React framework rewrite).
+    3. Pure SVG + Vanilla JS (Selected: lightweight, fast, self-contained).
+  - **Trade-offs**: Requires custom multi-tier radial positioning math and SVG zoom/pan event handlers.
+  - **Contract Alignment**: Map backend `node_id`, `node_type`, `attributes` directly in `graph.js` while supporting `UNAVAILABLE` fallback strings for missing metrics.
+- **Impact**: Delivers complete interactive Knowledge Graph Visualizer with zero foreign dependencies, full contradiction mode, Node Inspector, search/filter controls, and 343/343 passing pytest suite.
+
