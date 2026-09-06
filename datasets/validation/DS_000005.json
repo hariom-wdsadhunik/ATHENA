@@ -1,0 +1,12 @@
+{
+  "duplicate_rows": 0,
+  "missing_rows": 85,
+  "invalid_ohlc": 0,
+  "unordered_rows": 0,
+  "missing_values": 0,
+  "warnings": [
+    "Detected approximately 85 missing timestamp candle gaps."
+  ],
+  "errors": [],
+  "health_score": 99.83
+}

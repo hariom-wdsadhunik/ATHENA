@@ -9,15 +9,13 @@ from athena.models.campaign import CampaignStatus
 from athena.workspace.server.dependencies import get_workspace_context
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["dashboard"])
-dataset_service = DatasetService()
-
-
 @router.get("/stats", response_model=dict[str, Any])
 def get_dashboard_stats() -> dict[str, Any]:
     """Retrieve aggregated real metrics across ATHENA for Dashboard Home UI."""
     ctx = get_workspace_context()
 
     # 1. Dataset stats
+    dataset_service = DatasetService(base_dir=ctx.root_dir / "datasets")
     datasets = dataset_service.list_datasets()
     datasets_count = len(datasets)
     latest_dataset: dict[str, Any] | None = None

@@ -1,0 +1,32 @@
+{
+  "dataset_id": "DS_000005",
+  "dataset_name": "XAUUSD_4H_DS_000005",
+  "asset_class": "metals",
+  "symbol": "XAUUSD",
+  "timeframe": "4h",
+  "broker": "MetaTrader 5",
+  "timezone": "UTC",
+  "source_file": "raw\\DS_000005.csv",
+  "parquet_file": "parquet\\DS_000005.parquet",
+  "sha256": "ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9",
+  "rows": 15339,
+  "columns": [
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "start_timestamp": "2016-08-08 00:00:00+00:00",
+  "end_timestamp": "2026-07-15 12:00:00+00:00",
+  "imported_at": "2026-09-06T10:01:02.548055+00:00",
+  "validation_score": 99.83,
+  "tags": [
+    "metals",
+    "XAUUSD",
+    "4h"
+  ],
+  "notes": "MT5 Historical Corpus Export (XAUUSD 4H)"
+}

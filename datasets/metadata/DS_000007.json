@@ -1,0 +1,32 @@
+{
+  "dataset_id": "DS_000007",
+  "dataset_name": "EURUSD_1M_DS_000007",
+  "asset_class": "forex",
+  "symbol": "EURUSD",
+  "timeframe": "1m",
+  "broker": "MetaTrader 5",
+  "timezone": "UTC",
+  "source_file": "raw\\DS_000007.csv",
+  "parquet_file": "parquet\\DS_000007.parquet",
+  "sha256": "cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f",
+  "rows": 874893,
+  "columns": [
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "start_timestamp": "2024-01-02 00:00:00+00:00",
+  "end_timestamp": "2026-05-11 08:47:00+00:00",
+  "imported_at": "2026-09-06T10:01:17.226206+00:00",
+  "validation_score": 99.69,
+  "tags": [
+    "forex",
+    "EURUSD",
+    "1m"
+  ],
+  "notes": "MT5 Historical Corpus Export (EURUSD 1M)"
+}

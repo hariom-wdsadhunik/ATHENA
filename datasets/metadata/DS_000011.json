@@ -1,0 +1,32 @@
+{
+  "dataset_id": "DS_000011",
+  "dataset_name": "GBPUSD_15M_DS_000011",
+  "asset_class": "forex",
+  "symbol": "GBPUSD",
+  "timeframe": "15m",
+  "broker": "MetaTrader 5",
+  "timezone": "UTC",
+  "source_file": "raw\\DS_000011.csv",
+  "parquet_file": "parquet\\DS_000011.parquet",
+  "sha256": "f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185",
+  "rows": 55475,
+  "columns": [
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "start_timestamp": "2024-01-02 00:00:00+00:00",
+  "end_timestamp": "2026-03-27 22:45:00+00:00",
+  "imported_at": "2026-09-06T10:01:23.806179+00:00",
+  "validation_score": 99.71,
+  "tags": [
+    "forex",
+    "GBPUSD",
+    "15m"
+  ],
+  "notes": "MT5 Historical Corpus Export (GBPUSD 15M)"
+}

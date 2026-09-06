@@ -1,0 +1,10 @@
+{
+  "duplicate_rows": 0,
+  "missing_rows": 0,
+  "invalid_ohlc": 0,
+  "unordered_rows": 0,
+  "missing_values": 0,
+  "warnings": [],
+  "errors": [],
+  "health_score": 100.0
+}

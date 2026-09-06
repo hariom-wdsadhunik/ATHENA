@@ -1,0 +1,32 @@
+{
+  "dataset_id": "DS_000013",
+  "dataset_name": "GBPUSD_4H_DS_000013",
+  "asset_class": "forex",
+  "symbol": "GBPUSD",
+  "timeframe": "4h",
+  "broker": "MetaTrader 5",
+  "timezone": "UTC",
+  "source_file": "raw\\DS_000013.csv",
+  "parquet_file": "parquet\\DS_000013.parquet",
+  "sha256": "35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0",
+  "rows": 3477,
+  "columns": [
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "start_timestamp": "2024-01-02 00:00:00+00:00",
+  "end_timestamp": "2026-03-27 20:00:00+00:00",
+  "imported_at": "2026-09-06T10:01:24.100784+00:00",
+  "validation_score": 99.77,
+  "tags": [
+    "forex",
+    "GBPUSD",
+    "4h"
+  ],
+  "notes": "MT5 Historical Corpus Export (GBPUSD 4H)"
+}

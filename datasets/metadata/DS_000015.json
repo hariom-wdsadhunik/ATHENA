@@ -1,0 +1,32 @@
+{
+  "dataset_id": "DS_000015",
+  "dataset_name": "USDJPY_15M_DS_000015",
+  "asset_class": "forex",
+  "symbol": "USDJPY",
+  "timeframe": "15m",
+  "broker": "MetaTrader 5",
+  "timezone": "UTC",
+  "source_file": "raw\\DS_000015.csv",
+  "parquet_file": "parquet\\DS_000015.parquet",
+  "sha256": "a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0",
+  "rows": 58398,
+  "columns": [
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "start_timestamp": "2024-01-02 00:00:00+00:00",
+  "end_timestamp": "2026-05-11 08:45:00+00:00",
+  "imported_at": "2026-09-06T10:01:25.070691+00:00",
+  "validation_score": 99.72,
+  "tags": [
+    "forex",
+    "USDJPY",
+    "15m"
+  ],
+  "notes": "MT5 Historical Corpus Export (USDJPY 15M)"
+}

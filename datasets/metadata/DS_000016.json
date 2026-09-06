@@ -1,0 +1,32 @@
+{
+  "dataset_id": "DS_000016",
+  "dataset_name": "USDJPY_1H_DS_000016",
+  "asset_class": "forex",
+  "symbol": "USDJPY",
+  "timeframe": "1h",
+  "broker": "MetaTrader 5",
+  "timezone": "UTC",
+  "source_file": "raw\\DS_000016.csv",
+  "parquet_file": "parquet\\DS_000016.parquet",
+  "sha256": "bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546",
+  "rows": 14608,
+  "columns": [
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "start_timestamp": "2024-01-02 00:00:00+00:00",
+  "end_timestamp": "2026-05-11 08:00:00+00:00",
+  "imported_at": "2026-09-06T10:01:25.372273+00:00",
+  "validation_score": 99.74,
+  "tags": [
+    "forex",
+    "USDJPY",
+    "1h"
+  ],
+  "notes": "MT5 Historical Corpus Export (USDJPY 1H)"
+}
