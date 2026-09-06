@@ -37,13 +37,18 @@ class HumanApprovalGate:
         }
         return token
 
+    def get_request(self, token: str) -> dict[str, Any] | None:
+        """Retrieve approval request payload by token."""
+        return self._pending_approvals.get(token)
+
     def approve(self, token: str) -> bool:
-        """Approve a pending request with human sign-off."""
+        """Approve a pending request with human sign-off (single-use enforcement)."""
         if token in self._pending_approvals:
             req = self._pending_approvals[token]
-            req["status"] = "APPROVED"
-            self._approved_tokens.add(token)
-            return True
+            if req["status"] == "PENDING":
+                req["status"] = "APPROVED"
+                self._approved_tokens.add(token)
+                return True
         return False
 
     def reject(self, token: str) -> bool:

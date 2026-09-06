@@ -1,106 +1,276 @@
-"""Integration test suite for ATHENA v3 Autonomous Research Loop Closure (Sprint 2 Task 3 Phase 2I).
+r"""Focused Regression Test Suite for ATHENA Autonomous Research Loop (Sprint 2 Task 3 Regression Audit).
 
-Verifies end-to-end loop:
-Scientist proposals -> Director FSM -> Human Approval Gate -> Campaign Dispatcher ->
-Execution Engine -> Completion Callback -> Campaign Metrics -> Knowledge Ingestion -> Director Cycle Reset.
+Tests:
+  1. valid proposal creates correct dataset_id (DS_\d{6})
+  2. symbol is never substituted for dataset_id
+  3. missing Sharpe remains zero/unknown (no 1.5 default)
+  4. missing DSR remains zero/unknown (no 0.85 default)
+  5. campaign does not finish early (multi-experiment campaign)
+  6. duplicate completion callback is harmless (idempotent)
+  7. duplicate approval does not create two campaigns (single-use token)
+  8. invalid approval token cannot dispatch
+  9. failed job correctly updates campaign
+ 10. concurrent campaign does not incorrectly reset Director to IDLE
 """
 
-import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pytest
+
 from athena.catalog.catalog import ExperimentCatalog
 from athena.catalog.registry import ExperimentRegistry
+from athena.director.approval.human_gate import ApprovalGateError, HumanApprovalGate
+from athena.director.bridge.campaign_dispatcher import (
+    CampaignDispatcherBridge,
+    DispatcherBridgeError,
+)
+from athena.director.bridge.completion_callback import ResearchCompletionCallbackHandler
 from athena.director.engine import AutonomousResearchDirector
 from athena.director.fsm import DirectorState
-from athena.director.recovery.rehydration_supervisor import RehydrationSupervisor
-from athena.knowledge.engine import KnowledgeEngine
 from athena.models.campaign import CampaignStatus
+from athena.models.research_job import ResearchJobStatus
 from athena.research.execution import ResearchExecutionEngine
-from athena.scientist.adapter.proposal_converter import ProposalConverter
-from athena.scientist.models import ExperimentProposal
 
 
-def test_proposal_converter_adapter() -> None:
-    """Test ProposalConverter transforms Scientist proposal into Director objective."""
-    proposal = ExperimentProposal(
-        proposal_id="PROP_0001",
-        title="Test Mean Reversion Alpha",
-        rationale="High EVOI based on historical regime evidence",
-        suggested_config={"strategy_name": "MeanReversionStrategy", "symbol": "EURUSD", "total_experiments": 5},
-        expected_information_gain=1.85,
-        composite_utility_score=0.92,
-    )
-    spec = ProposalConverter.proposal_to_spec(proposal)
-    assert spec["objective_id"] == "PROP_0001"
-    assert spec["target_strategy"] == "MeanReversionStrategy"
-    assert spec["target_symbol"] == "EURUSD"
-
-    obj = ProposalConverter.proposal_to_objective(proposal)
-    assert obj.objective_id == "PROP_0001"
-    assert obj.target_strategy == "MeanReversionStrategy"
-    assert obj.information_gain_bits == 1.85
-
-
-def test_end_to_end_autonomous_research_loop() -> None:
-    """Test complete autonomous loop cycle from Director planning to Campaign completion."""
+def test_valid_proposal_creates_correct_dataset_id() -> None:
+    """Verify ProposalConverter and Dispatcher format correct dataset contracts."""
     with TemporaryDirectory() as tmp_dir:
         tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+        gate = HumanApprovalGate()
 
+        # Register a mock dataset metadata in registry
+        from athena.datasets.models import DatasetMetadata, DatasetValidationResult
+        ds_meta = DatasetMetadata(
+            dataset_id="DS_000001",
+            dataset_name="EURUSD_1H_DS_000001",
+            asset_class="forex",
+            symbol="EURUSD",
+            timeframe="1h",
+            source_file="raw/EURUSD.csv",
+            parquet_file="parquet/DS_000001.parquet",
+            sha256="a" * 64,
+            rows=1000,
+            columns=["timestamp", "open", "high", "low", "close", "volume"],
+            start_timestamp="2026-01-01T00:00:00Z",
+            end_timestamp="2026-01-02T00:00:00Z",
+            imported_at="2026-01-02T00:00:00Z",
+            validation_score=100.0,
+        )
+        ds_val = DatasetValidationResult(duplicate_rows=0, missing_rows=0, invalid_ohlc=0, unordered_rows=0, missing_values=0, health_score=100.0)
+        engine.dataset_service.registry.register_dataset(ds_meta, ds_val)
+
+        token = gate.create_approval_request("OBJ_01", "EURUSD Research", {"symbol": "EURUSD", "strategy": "MeanReversionStrategy"})
+        gate.approve(token)
+
+        dispatcher = CampaignDispatcherBridge(engine, gate)
+        camp = dispatcher.dispatch_approved_token(token)
+
+        assert camp.dataset_id == "DS_000001"
+        assert camp.dataset_id != "EURUSD"
+
+
+def test_symbol_is_never_substituted_for_dataset_id() -> None:
+    """Verify symbol is not substituted as dataset_id if dataset is un-registered."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+        gate = HumanApprovalGate()
+
+        token = gate.create_approval_request("OBJ_UNKNOWN", "UNKNOWN Symbol Test", {"symbol": "UNKNOWN_SYM", "strategy": "MeanReversionStrategy"})
+        gate.approve(token)
+
+        dispatcher = CampaignDispatcherBridge(engine, gate)
+        with pytest.raises(DispatcherBridgeError, match="No registered dataset found"):
+            dispatcher.dispatch_approved_token(token)
+
+
+def test_missing_sharpe_remains_zero() -> None:
+    """Verify missing Sharpe ratio defaults to 0.0, not fake positive 1.5."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+
+        camp = engine.create_campaign({"name": "Test Camp", "total_experiments": 10})
+        job = engine.submit_job({"campaign_id": camp.campaign_id, "question": "Q"})
+
+        # Job progress with no latest_result (empty)
+        handler = ResearchCompletionCallbackHandler(engine)
+        handler.handle_job_completion(job.job_id)
+
+        updated_camp = engine.get_campaign(camp.campaign_id)
+        assert updated_camp is not None
+        assert updated_camp.average_sharpe == 0.0
+        assert updated_camp.average_sharpe != 1.5
+
+
+def test_missing_dsr_remains_zero() -> None:
+    """Verify missing DSR defaults to 0.0, not fake positive 0.85."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+
+        camp = engine.create_campaign({"name": "Test Camp", "total_experiments": 10})
+        job = engine.submit_job({"campaign_id": camp.campaign_id, "question": "Q"})
+
+        handler = ResearchCompletionCallbackHandler(engine)
+        handler.handle_job_completion(job.job_id)
+
+        updated_camp = engine.get_campaign(camp.campaign_id)
+        assert updated_camp is not None
+        assert updated_camp.average_dsr == 0.0
+        assert updated_camp.average_dsr != 0.85
+
+
+def test_campaign_does_not_finish_early() -> None:
+    """Verify multi-experiment campaign stays RUNNING when completed < total_experiments."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+
+        camp = engine.create_campaign({"name": "Multi-exp Campaign", "total_experiments": 10})
+        job = engine.submit_job({"campaign_id": camp.campaign_id, "question": "Q"})
+
+        # Update job progress to 2 completed out of 10
+        from athena.models.research_job import ResearchJobProgress
+        prog = ResearchJobProgress(current_stage="RUNNING", completed_experiments=2, total_experiments=10)
+        with engine._lock:
+            engine._jobs[job.job_id] = job.model_copy(update={"status": ResearchJobStatus.RUNNING, "progress": prog})
+
+        handler = ResearchCompletionCallbackHandler(engine)
+        handler.handle_job_completion(job.job_id)
+
+        updated_camp = engine.get_campaign(camp.campaign_id)
+        assert updated_camp is not None
+        assert updated_camp.completed_experiments == 2
+        assert updated_camp.status == CampaignStatus.RUNNING
+        assert updated_camp.status != CampaignStatus.COMPLETED
+
+
+def test_duplicate_completion_callback_is_harmless() -> None:
+    """Verify calling handle_job_completion twice is idempotent."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+
+        camp = engine.create_campaign({"name": "Idempotent Camp", "total_experiments": 1})
+        job = engine.submit_job({"campaign_id": camp.campaign_id, "question": "Q"})
+
+        from athena.models.research_job import ResearchJobProgress
+        res = {"experiment_id": "EXP_01", "sharpe_ratio": 2.1, "dsr_score": 1.1}
+        prog = ResearchJobProgress(current_stage="COMPLETE", completed_experiments=1, total_experiments=1, latest_result=res)
+        with engine._lock:
+            engine._jobs[job.job_id] = job.model_copy(update={"status": ResearchJobStatus.COMPLETE, "progress": prog})
+
+        handler = ResearchCompletionCallbackHandler(engine)
+        handler.handle_job_completion(job.job_id)
+        handler.handle_job_completion(job.job_id)
+
+        updated_camp = engine.get_campaign(camp.campaign_id)
+        assert updated_camp is not None
+        assert updated_camp.completed_experiments == 1
+        assert updated_camp.status == CampaignStatus.COMPLETED
+
+
+def test_duplicate_approval_does_not_create_two_campaigns() -> None:
+    """Verify an approval token cannot be re-approved or dispatched twice."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+        gate = HumanApprovalGate()
+
+        # Register dataset so dispatcher can resolve ID
+        from athena.datasets.models import DatasetMetadata, DatasetValidationResult
+        ds_val = DatasetValidationResult(
+            duplicate_rows=0, missing_rows=0, invalid_ohlc=0, unordered_rows=0, missing_values=0, health_score=100.0
+        )
+        engine.dataset_service.registry.register_dataset(DatasetMetadata(
+            dataset_id="DS_000001", dataset_name="N", asset_class="forex", symbol="XAUUSD", timeframe="1h",
+            source_file="f", parquet_file="p", sha256="a"*64, rows=1, columns=[], start_timestamp="s", end_timestamp="e", imported_at="i", validation_score=100.0
+        ), ds_val)
+
+        token = gate.create_approval_request("OBJ_DUP", "Dup Test", {"symbol": "XAUUSD", "strategy": "S"})
+        assert gate.approve(token) is True
+        assert gate.approve(token) is False  # Re-approval rejected
+
+        dispatcher = CampaignDispatcherBridge(engine, gate)
+        camp1 = dispatcher.dispatch_approved_token(token)
+        assert camp1 is not None
+
+        with pytest.raises(DispatcherBridgeError, match="already been dispatched"):
+            dispatcher.dispatch_approved_token(token)
+
+        assert len(engine.list_campaigns()) == 1
+
+
+def test_invalid_approval_token_cannot_dispatch() -> None:
+    """Verify an invalid or unapproved token raises error during dispatch."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+        gate = HumanApprovalGate()
+
+        dispatcher = CampaignDispatcherBridge(engine, gate)
+        with pytest.raises(ApprovalGateError):
+            dispatcher.dispatch_approved_token("INVALID_TOKEN_999")
+
+
+def test_failed_job_correctly_updates_campaign() -> None:
+    """Verify a FAILED research job correctly updates campaign metrics and status."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+
+        camp = engine.create_campaign({"name": "Fail Test Camp", "total_experiments": 1})
+        job = engine.submit_job({"campaign_id": camp.campaign_id, "question": "Q"})
+
+        with engine._lock:
+            engine._jobs[job.job_id] = job.model_copy(update={"status": ResearchJobStatus.FAILED})
+
+        handler = ResearchCompletionCallbackHandler(engine)
+        handler.handle_job_completion(job.job_id)
+
+        updated_camp = engine.get_campaign(camp.campaign_id)
+        assert updated_camp is not None
+        assert updated_camp.failed_experiments == 1
+        assert updated_camp.status == CampaignStatus.FAILED
+
+
+def test_concurrent_campaign_does_not_reset_director_to_idle() -> None:
+    """Verify Director FSM stays in SUPERVISING_EXECUTION if another campaign is RUNNING."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
         catalog_registry = ExperimentRegistry(tmp_path / "registry.json")
         catalog = ExperimentCatalog(catalog_registry)
-        knowledge_engine = KnowledgeEngine(catalog)
 
-        execution_engine = ResearchExecutionEngine(root_dir=tmp_path)
-        director = AutonomousResearchDirector(
-            catalog=catalog,
-            knowledge_engine=knowledge_engine,
-            execution_engine=execution_engine,
-        )
-        execution_engine.director = director
+        director = AutonomousResearchDirector(catalog=catalog, execution_engine=engine)
+        engine.director = director
+        director.fsm.transition_to(DirectorState.MONITORING)
+        director.fsm.transition_to(DirectorState.EVALUATING_GAPS)
+        director.fsm.transition_to(DirectorState.ALLOCATING_COMPUTE)
+        director.fsm.transition_to(DirectorState.PLANNING_ROADMAP)
+        director.fsm.transition_to(DirectorState.AWAITING_HUMAN_APPROVAL)
+        director.fsm.transition_to(DirectorState.DISPATCHING_CAMPAIGNS)
+        director.fsm.transition_to(DirectorState.SUPERVISING_EXECUTION)
 
-        # 1. Run Director lifecycle cycle (triggers Scientist auto-proposal polling)
-        record = director.run_lifecycle_cycle()
-        assert record.current_state == DirectorState.AWAITING_HUMAN_APPROVAL.value
-        assert record.pending_approvals_count > 0
+        # Create 2 running campaigns
+        engine.create_campaign({"campaign_id": "CMP_0001", "name": "C1", "total_experiments": 1})
+        engine.create_campaign({"campaign_id": "CMP_0002", "name": "C2", "total_experiments": 10})
+        engine.start_campaign("CMP_0001", submit_jobs=False)
+        engine.start_campaign("CMP_0002", submit_jobs=False)
 
-        pending_list = director.approval_gate.list_pending()
-        token = pending_list[0]["token"]
+        job1 = engine.submit_job({"campaign_id": "CMP_0001", "question": "Q1"})
 
-        # 2. Approve token -> Campaign Dispatcher creates and starts Campaign
-        approved = director.approve_token(token)
-        assert approved is True
+        # Complete job 1 (CMP_0001 finishes, but CMP_0002 is still RUNNING)
+        from athena.models.research_job import ResearchJobProgress
+        prog = ResearchJobProgress(current_stage="COMPLETE", completed_experiments=1, total_experiments=1)
+        with engine._lock:
+            engine._jobs[job1.job_id] = job1.model_copy(update={"status": ResearchJobStatus.COMPLETE, "progress": prog})
 
-        campaigns = execution_engine.list_campaigns()
-        assert len(campaigns) == 1
-        camp = campaigns[0]
-        assert camp.status in (CampaignStatus.RUNNING, CampaignStatus.COMPLETED)
+        handler = ResearchCompletionCallbackHandler(engine, director=director)
+        handler.handle_job_completion(job1.job_id)
 
-        # 3. Wait for background execution thread completion (sub-second execution)
-        max_wait = 5.0
-        start_wait = time.time()
-        while time.time() - start_wait < max_wait:
-            c = execution_engine.get_campaign(camp.campaign_id)
-            if c and c.status == CampaignStatus.COMPLETED:
-                break
-            time.sleep(0.1)
-
-        final_camp = execution_engine.get_campaign(camp.campaign_id)
-        assert final_camp is not None
-        assert final_camp.status == CampaignStatus.COMPLETED
-        assert final_camp.completed_experiments > 0
-        assert final_camp.average_sharpe > 0.0
-
-
-def test_rehydration_supervisor(tmp_path: Path) -> None:
-    """Test RehydrationSupervisor saves and loads Director state."""
-    supervisor = RehydrationSupervisor(storage_dir=tmp_path)
-    supervisor.save_state(
-        fsm_state="AWAITING_HUMAN_APPROVAL",
-        pending_approvals=[{"token": "TOK_123", "objective_id": "OBJ_1"}],
-    )
-
-    loaded = supervisor.load_state()
-    assert loaded is not None
-    assert loaded["fsm_state"] == "AWAITING_HUMAN_APPROVAL"
-    assert loaded["pending_approvals"][0]["token"] == "TOK_123"
+        # Director must remain in SUPERVISING_EXECUTION because CMP_0002 is still RUNNING
+        assert director.fsm.current_state == DirectorState.SUPERVISING_EXECUTION

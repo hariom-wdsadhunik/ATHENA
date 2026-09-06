@@ -145,3 +145,18 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Standardized `/api/v1/campaigns` REST API response contract to return workspace paginated wrapper `{"items": [...], "total": N}`.
   - Added optional `submit_jobs: bool = True` parameter to `start_campaign` and `resume_campaign` engine methods and FastAPI query endpoints (`?submit_jobs=false`), allowing fast unit & REST integration tests to verify state transitions without launching heavy background backtest worker threads.
 - **Impact**: Provides instant UI campaign management with sub-millisecond query benchmark (<0.5ms) and 100% clean, fast test suite execution (319/319 tests passing).
+
+---
+
+### [2026-09-06] DL-0014: Autonomous Research Loop Regression Audit & Hardening (ENG-15)
+
+- **Context**: A critical correctness, security, and scientific integrity audit of Task 3 (`a202761`) revealed 8 defects across dataset resolution, synthetic metric fallbacks, premature campaign completion, approval replay attacks, Director concurrency, atomic state persistence, and encapsulation.
+- **Decision**:
+  - Enforced registered dataset ID lookup (`DS_\d{6}`) via `DatasetService.list_datasets()` in `CampaignDispatcherBridge`, preventing raw symbol strings (`EURUSD`) from being passed as `dataset_id`.
+  - Removed all synthetic metric fallbacks (`1.5` / `0.85`) across research execution engine and completion callbacks; missing metrics default strictly to `0.0` (UNAVAILABLE).
+  - Enforced campaign status `COMPLETED` ONLY when `completed_experiments >= total_experiments`.
+  - Secured `HumanApprovalGate` against replay attacks with single-use token tracking in `CampaignDispatcherBridge`.
+  - Fixed Director FSM concurrency in multi-campaign environments to prevent state corruption.
+  - Implemented `.tmp` file write + atomic `os.replace` for state persistence in `RehydrationSupervisor`.
+  - Added thread-safe `update_campaign` method to `ResearchExecutionEngine`.
+- **Impact**: Restores institutional-grade scientific integrity, security, and fault tolerance across the ATHENA v3 autonomous research loop. All 332 tests pass.

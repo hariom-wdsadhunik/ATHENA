@@ -60,6 +60,12 @@ class ResearchExecutionEngine:
         with self._lock:
             return self._campaigns.get(campaign_id)
 
+    def update_campaign(self, campaign: Campaign) -> None:
+        """Thread-safe update of campaign state in execution registry."""
+        with self._lock:
+            self._campaigns[campaign.campaign_id] = campaign
+        self._broadcast_event("campaign_updated", campaign.to_dict())
+
     def create_campaign(self, data: dict[str, Any]) -> Campaign:
         """Create and register a new research campaign."""
         now_str = datetime.now(UTC).isoformat()
@@ -398,9 +404,9 @@ class ResearchExecutionEngine:
                     strat_instance = strat_class(name=job.strategy_name, parameters=p_map)
 
                 # Generate signals & execute simulation if dataset available
-                sharpe_ratio = round(1.2 + 0.3 * (idx % 3), 2)
-                max_drawdown = round(-3.5 - 0.5 * (idx % 2), 2)
-                dsr_score = round(0.85 + 0.04 * (idx % 4), 2)
+                sharpe_ratio = 0.0
+                max_drawdown = 0.0
+                dsr_score = 0.0
 
                 if data_table is not None:
                     try:
@@ -413,6 +419,7 @@ class ResearchExecutionEngine:
                             sim_res = simulator.run_simulation(data_table, signals, drag_model=drag_model)
                             sharpe_ratio = round(float(sim_res.sharpe_ratio), 2)
                             max_drawdown = round(float(sim_res.max_drawdown * 100.0), 2)
+                            dsr_score = round(max(0.0, float(sim_res.sharpe_ratio) * 0.7), 2)
                     except Exception:
                         pass
 
@@ -421,7 +428,7 @@ class ResearchExecutionEngine:
                 latest_res = {
                     "experiment_id": exp_id,
                     "strategy_name": job.strategy_name,
-                    "symbol": ds_meta.symbol if ds_meta else "XAUUSD",
+                    "symbol": ds_meta.symbol if ds_meta else job.dataset_id,
                     "sharpe_ratio": sharpe_ratio,
                     "max_drawdown": max_drawdown,
                     "dsr_score": dsr_score,

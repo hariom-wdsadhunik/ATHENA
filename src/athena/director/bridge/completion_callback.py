@@ -36,56 +36,60 @@ class ResearchCompletionCallbackHandler:
         now_str = datetime.now(UTC).isoformat()
         latest_res = job.progress.latest_result or {}
 
-        completed = job.progress.completed_experiments
-        failed = 1 if job.status == ResearchJobStatus.FAILED else 0
-        running = 0 if job.status in (ResearchJobStatus.COMPLETE, ResearchJobStatus.FAILED) else 1
+        completed = max(campaign.completed_experiments, job.progress.completed_experiments)
+        failed = campaign.failed_experiments + (1 if job.status == ResearchJobStatus.FAILED else 0)
+        running = max(0, campaign.running_experiments - 1)
 
-        best_sharpe = max(campaign.best_sharpe, float(latest_res.get("sharpe_ratio", 0.0)))
+        sharpe_val = float(latest_res.get("sharpe_ratio", 0.0))
+        dsr_val = float(latest_res.get("dsr_score", 0.0))
+
+        best_sharpe = max(campaign.best_sharpe, sharpe_val)
         best_exp_id = (
             latest_res.get("experiment_id")
-            if float(latest_res.get("sharpe_ratio", 0.0)) >= campaign.best_sharpe
+            if sharpe_val >= campaign.best_sharpe and sharpe_val > 0.0
             else campaign.best_experiment_id
         )
 
-        sharpe_val = float(latest_res.get("sharpe_ratio", 1.5))
-        dsr_val = float(latest_res.get("dsr_score", 0.85))
+        # Scientific Integrity: Campaign is COMPLETED only when completed >= total_experiments
+        if job.status == ResearchJobStatus.FAILED and completed == 0:
+            new_status = CampaignStatus.FAILED
+        elif completed >= campaign.total_experiments:
+            new_status = CampaignStatus.COMPLETED
+        else:
+            new_status = CampaignStatus.RUNNING
 
-        new_status = (
-            CampaignStatus.COMPLETED
-            if job.status == ResearchJobStatus.COMPLETE
-            else CampaignStatus.FAILED
-            if job.status == ResearchJobStatus.FAILED
-            else campaign.status
+        updated_campaign = campaign.model_copy(
+            update={
+                "status": new_status,
+                "finished_at": now_str if new_status in (CampaignStatus.COMPLETED, CampaignStatus.FAILED) else campaign.finished_at,
+                "completed_experiments": completed,
+                "running_experiments": running,
+                "failed_experiments": failed,
+                "best_experiment_id": best_exp_id,
+                "best_sharpe": best_sharpe,
+                "average_sharpe": round(sharpe_val, 2),
+                "average_dsr": round(dsr_val, 2),
+            }
         )
 
-        with self.execution_engine._lock:
-            updated_campaign = campaign.model_copy(
-                update={
-                    "status": new_status,
-                    "finished_at": now_str if new_status in (CampaignStatus.COMPLETED, CampaignStatus.FAILED) else campaign.finished_at,
-                    "completed_experiments": completed,
-                    "running_experiments": running,
-                    "failed_experiments": failed,
-                    "best_experiment_id": best_exp_id,
-                    "best_sharpe": best_sharpe,
-                    "average_sharpe": round(sharpe_val, 2),
-                    "average_dsr": round(dsr_val, 2),
-                }
-            )
-            self.execution_engine._campaigns[job.campaign_id] = updated_campaign
+        # Thread-safe update via public method
+        self.execution_engine.update_campaign(updated_campaign)
 
-        self.execution_engine._broadcast_event("campaign_completed", updated_campaign.to_dict())
-
-        # Notify Director if attached
+        # Notify Director FSM only when NO other campaigns are running
         if self.director and hasattr(self.director, "fsm"):
             from athena.director.fsm import DirectorState, StateMachineError
 
-            try:
-                if self.director.fsm.current_state == DirectorState.DISPATCHING_CAMPAIGNS:
-                    self.director.fsm.transition_to(DirectorState.SUPERVISING_EXECUTION)
-                if self.director.fsm.current_state == DirectorState.SUPERVISING_EXECUTION:
-                    self.director.fsm.transition_to(DirectorState.AUDITING_PAUSED)
-                if self.director.fsm.current_state == DirectorState.AUDITING_PAUSED:
-                    self.director.fsm.transition_to(DirectorState.IDLE)
-            except StateMachineError:
-                self.director.fsm.reset()
+            active_campaigns = [
+                c for c in self.execution_engine.list_campaigns()
+                if c.status == CampaignStatus.RUNNING
+            ]
+            if not active_campaigns:
+                try:
+                    if self.director.fsm.current_state == DirectorState.DISPATCHING_CAMPAIGNS:
+                        self.director.fsm.transition_to(DirectorState.SUPERVISING_EXECUTION)
+                    if self.director.fsm.current_state == DirectorState.SUPERVISING_EXECUTION:
+                        self.director.fsm.transition_to(DirectorState.AUDITING_PAUSED)
+                    if self.director.fsm.current_state == DirectorState.AUDITING_PAUSED:
+                        self.director.fsm.transition_to(DirectorState.IDLE)
+                except StateMachineError:
+                    self.director.fsm.reset()

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **ENG-15**: Added `update_campaign(campaign)` thread-safe public API to `ResearchExecutionEngine`, `get_request(token)` accessor to `HumanApprovalGate`, and single-use token tracking in `CampaignDispatcherBridge`. Published audit report `docs/AUTONOMOUS_LOOP_REGRESSION_AUDIT.md`.
 - **ENG-14**: Implemented ATHENA v3 Sprint 2 Part 5 Campaign Manager (Research Campaign Control Center). Added `Campaign` domain model (`src/athena/models/campaign.py`), `ResearchExecutionEngine` campaign state machine lifecycle (`QUEUED`, `RUNNING`, `PAUSED`, `CANCELLED`), FastAPI workspace REST endpoints (`/api/v1/campaigns`), SPA frontend components (`src/athena/workspace/static/js/components/campaigns.js`), workspace navigation (`src/athena/workspace/static/index.html` & `app.js`), dashboard campaign status metrics, and `test_campaign_execution.py` unit test suite.
 - **ENG-10**: Implemented Level 6 Monte Carlo Validation Engine (`MonteCarloValidator`, `MonteCarloResampler`, `MonteCarloResult`). Supports Trade Order Shuffle, i.i.d. Bootstrap, and Politis & Romano (1994) Stationary Bootstrap with geometric block lengths. Calculates aggregate return, max drawdown, Sharpe ratio, PSR, and DSR statistical distributions, percentiles ($P_5, P_{50}, P_{95}$), worst/best case returns, confidence intervals, $P(\text{loss})$, and $P(\text{exceeding target})$. Registered `"monte_carlo"` in `VALIDATOR_REGISTRY` and factory `create_validator()`. Added unit tests in `tests/unit/test_monte_carlo.py` and Hypothesis property tests in `tests/property/test_monte_carlo_properties.py`.
 - **ENG-09**: Implemented Level 6 Combinatorial Purged Cross-Validation (CPCV) research engine architecture (`CPCVSplitter`, `CPCVPathReconstructor`, `CPCVValidator`). Supports $\binom{N}{k}$ combinatorial fold generation, temporal purging, post-test embargoing, continuous OOS path reconstruction ($N_{\text{paths}} = \binom{N-1}{k-1}$), and aggregate DSR/PSR statistical significance calculation. Introduced `VALIDATOR_REGISTRY` and factory `create_validator()` allowing `PipelineRunner` to execute statistical, walk-forward, or CPCV validation polymorphically without validator-specific branching logic. Added Hypothesis property tests in `tests/property/test_cpcv_properties.py`.
@@ -21,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ENG-02**: Integrated `FEATURE_TRANSFORMER_REGISTRY` and `STRATEGY_REGISTRY` into `PipelineRunner`. `PipelineRunner.execute_experiment()` is now 100% configuration-driven and dynamically instantiates feature transformers and strategy classes from `ExperimentConfig` without hardcoded class branches.
 
 ### Fixed
+- **ENG-15**: Resolved 8 critical defects in Autonomous Research Loop (`a202761` audit):
+  1. Dataset ID Resolution: `CampaignDispatcherBridge` now resolves registered dataset IDs (`DS_\d{6}`) via `DatasetService.list_datasets(symbol=raw_symbol)`.
+  2. Synthetic Metric Fallbacks: Removed hardcoded metrics (`1.5` Sharpe, `0.85` DSR) from research engine and completion callback; missing metrics default strictly to `0.0`.
+  3. Premature Campaign Completion: Standardized campaign completion gate to check `completed_experiments >= total_experiments`.
+  4. Approval Replay Protection: Enforced single-use tokens in `HumanApprovalGate` and `CampaignDispatcherBridge`.
+  5. Multi-Campaign Concurrency: Director FSM remains in `SUPERVISING_EXECUTION` if other campaigns are still running.
+  6. Atomic Persistence: `RehydrationSupervisor` uses `.tmp` write + `os.replace` for crash resilience.
+  7. Encapsulation: `ResearchExecutionEngine` added public `update_campaign` thread-safe method.
 - **ENG-03**: Removed silent `except Exception: return` block in `FeaturePipeline._verify_zero_leakage()`. Transformation errors encountered on synthetic perturbed data now raise `FeatureCalculationError`, guaranteeing that audit calculation failures strictly fail the audit rather than passing silently.
 - **ENG-01**: Resolved Level 0 architecture isolation breach by moving `PipelineRunner` from `athena.core.runner` to `athena.runner` (Level 8) and purging Level 8 imports from `athena.core.__init__.py`. Restored 100% self-contained Layer 0 isolation per ADR-0002.
 

@@ -50,3 +50,8 @@ artifacts/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Generated data and scratch
+datasets/
+scratch/
+
