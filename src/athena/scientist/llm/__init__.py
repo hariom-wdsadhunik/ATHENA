@@ -7,11 +7,29 @@ from athena.scientist.llm.models import (
     LLMProviderResponse,
 )
 from athena.scientist.llm.provider import AbstractLLMProvider
+from athena.scientist.llm.response import (
+    ClaimType,
+    MetricClaim,
+    ModelUncertainty,
+    ProposedLLMExperiment,
+    ScientistClaim,
+    ScientistLLMResponse,
+    ScientistResponseStatus,
+    UncertaintyLevel,
+)
 
 __all__ = [
     "AbstractLLMProvider",
+    "ClaimType",
     "LLMErrorCategory",
     "LLMOperationalMetadata",
     "LLMProviderRequest",
     "LLMProviderResponse",
+    "MetricClaim",
+    "ModelUncertainty",
+    "ProposedLLMExperiment",
+    "ScientistClaim",
+    "ScientistLLMResponse",
+    "ScientistResponseStatus",
+    "UncertaintyLevel",
 ]

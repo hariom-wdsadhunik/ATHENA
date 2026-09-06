@@ -14,6 +14,16 @@ from athena.scientist.evidence import (
 )
 from athena.scientist.integration.campaign_adapter import CampaignScientistAdapter
 from athena.scientist.integration.workspace_adapter import WorkspaceScientistAdapter
+from athena.scientist.llm.response import (
+    ClaimType,
+    MetricClaim,
+    ModelUncertainty,
+    ProposedLLMExperiment,
+    ScientistClaim,
+    ScientistLLMResponse,
+    ScientistResponseStatus,
+    UncertaintyLevel,
+)
 from athena.scientist.models import (
     Citation,
     ContradictionAnalysis,
@@ -38,6 +48,7 @@ __all__ = [
     "CampaignScientistAdapter",
     "Citation",
     "CitationEngine",
+    "ClaimType",
     "ConfidenceExplainer",
     "ContradictionAnalysis",
     "ContradictionAnalyzer",
@@ -49,12 +60,19 @@ __all__ = [
     "InformationGainEstimate",
     "InformationGainEstimator",
     "KnowledgeGraphQuerier",
+    "MetricClaim",
+    "ModelUncertainty",
+    "ProposedLLMExperiment",
     "ResearchPlan",
     "ResearchQA",
     "ResearchReasoningEngine",
     "ScientistAnswer",
+    "ScientistClaim",
+    "ScientistLLMResponse",
     "ScientistQuery",
     "ScientistRecommender",
+    "ScientistResponseStatus",
     "UncitedEvidenceError",
+    "UncertaintyLevel",
     "WorkspaceScientistAdapter",
 ]

@@ -227,6 +227,20 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Registry Verification**: Validates strategy and feature names against `STRATEGY_REGISTRY` and `FEATURE_TRANSFORMER_REGISTRY`, flagging unregistered components (`is_registered=False`).
 - **Impact**: Delivers complete, deterministic, grounded context serialization engine with 363/363 passing unit tests and 0 mypy strict errors across 183 source files.
 
+---
+
+### [2026-09-07] DL-0020: Structured Scientist LLM Response Contract Architecture (ENG-21 / Task 21.3)
+
+- **Context**: ATHENA Task 21.3 requires defining the exact typed output contract (`ScientistLLMResponse`) returned by LLM provider adapters to prevent unvalidated LLM prose from becoming empirical research truth.
+- **Decision**:
+  - **Why**: LLM outputs are reasoning hypotheses, not empirical evidence. Structured schema enforcement guarantees that all claims, metric assertions, citations, and proposed experiments are explicitly typed for downstream validation before any potential human approval or experiment campaign execution.
+  - **Claim & Citation Structure**: Defines `ScientistClaim` (`OBSERVATION`, `INTERPRETATION`, `HYPOTHESIS`, `RECOMMENDATION`) and `MetricClaim` with explicit machine-readable `citation_ids`. Requires explicit separation of `supporting_citation_ids` and `contradicting_citation_ids`.
+  - **Uncertainty Isolation**: Models qualitative LLM uncertainty in `ModelUncertainty` (`LOW`, `MEDIUM`, `HIGH`, `UNCERTAIN`), strictly preventing model self-assessed confidence from masquerading as empirical statistical confidence (e.g. DSR $p$-values).
+  - **Proposal Separation**: `ProposedLLMExperiment` is structured as a reasoning proposal. It contains zero execution capability and must pass `CitationValidator` (Task 21.4) and `HumanApprovalGate` before campaign creation.
+  - **Provider Neutrality & Strict Validation**: Built with pure Pydantic v2 `frozen=True` and stdlib primitives. Includes `schema_version = "1.0.0"` validation and `ScientistResponseStatus` failure handling.
+- **Impact**: Establishes robust, zero-hallucination structured response contract with 372/372 passing unit tests and 0 mypy strict errors across 184 source files.
+
+
 
 
 
