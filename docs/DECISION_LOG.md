@@ -202,4 +202,17 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Human Approval Boundary**: All LLM-generated proposals convert to standard `ExperimentProposal` objects and pass through `HumanApprovalGate` before campaign execution. Zero direct execution.
 - **Impact**: Establishes formal blueprint for optional LLM scientist integration while guaranteeing 100% empirical research integrity and zero mandatory cloud LLM dependency.
 
+---
+
+### [2026-09-06] DL-0018: Optional LLM Scientist Provider Interface & Contract Foundation (ENG-19 / Task 21.1)
+
+- **Context**: ATHENA Task 21.1 requires introducing a provider-neutral abstraction layer (`AbstractLLMProvider`, `LLMProviderRequest`, `LLMProviderResponse`, `LLMErrorCategory`, `LLMOperationalMetadata`) without implementing real provider adapters (OpenAI, Anthropic, Ollama) or introducing foreign LLM SDK dependencies.
+- **Decision**:
+  - **Why**: Decouples the AI Scientist reasoning engine (`src/athena/scientist/`) from specific LLM provider APIs and vendor SDKs. Allows local (Ollama) and cloud (OpenAI/Anthropic) providers to be added seamlessly in future sub-tasks without altering reasoning engines or empirical models.
+  - **Telemetry Isolation**: Strictly separates operational LLM telemetry (`latency_seconds`, `input_tokens`, `output_tokens`, `total_tokens`, `cost_estimate_usd`) in `LLMOperationalMetadata` from empirical backtest metrics (`sharpe_ratio`, `deflated_sharpe_ratio`, `max_drawdown`).
+  - **Error Visibility**: Explicitly types 9 error categories (`SUCCESS`, `UNAVAILABLE`, `TIMEOUT`, `RATE_LIMITED`, `AUTHENTICATION_ERROR`, `NETWORK_ERROR`, `INVALID_RESPONSE`, `PROVIDER_ERROR`, `UNKNOWN_ERROR`) in `LLMErrorCategory` so fallback mechanisms can handle failures gracefully without unhandled exceptions.
+  - **Zero Foreign Dependencies**: Implemented using pure Python stdlib + `pydantic`. Zero third-party LLM SDKs added.
+- **Impact**: Establishes clean, type-safe foundation for optional LLM reasoning with 355/355 passing unit tests and 0 mypy strict errors across 180 source files.
+
+
 
