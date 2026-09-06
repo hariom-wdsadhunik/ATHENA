@@ -214,5 +214,19 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Zero Foreign Dependencies**: Implemented using pure Python stdlib + `pydantic`. Zero third-party LLM SDKs added.
 - **Impact**: Establishes clean, type-safe foundation for optional LLM reasoning with 355/355 passing unit tests and 0 mypy strict errors across 180 source files.
 
+---
+
+### [2026-09-07] DL-0019: Evidence Grounding & EvidenceBundle Serialization Engine (ENG-20 / Task 21.2)
+
+- **Context**: ATHENA Task 21.2 requires establishing a strict grounding boundary between ATHENA's authoritative research data and future LLM providers via a bounded, immutable `EvidenceBundle` and deterministic `EvidenceBundleBuilder`.
+- **Decision**:
+  - **Why**: Protects system safety and scientific integrity by denying LLMs arbitrary database, filesystem, or repository access. The LLM receives exclusively an explicitly constructed, bounded `EvidenceBundle` payload.
+  - **Metric Integrity**: Strict `float | None` metric preservation. Calculated `0.0` remains `0.0`, while missing or unavailable metrics remain `None` (`null` in JSON). Missing metrics are never converted or interpolated into fake zeros.
+  - **Bounding & Truncation**: Enforces configurable limits on findings, experiments, contradictions, strategies, features, and max serialized JSON byte size (`max_serialized_bytes`). Truncation is explicitly reported in `BundleBoundsMetadata` with exact omitted counts and reasons.
+  - **Citation IDs & Provenance**: Assigns bundle-local citation IDs (`CIT-FND-...`, `CIT-EXP-...`, `CIT-CTR-...`, `CIT-DS-...`, `CIT-STRAT-...`, `CIT-FEAT-...`) and records dataset SHA-256 fingerprints, experiment config hashes, and repository git commit hash.
+  - **Registry Verification**: Validates strategy and feature names against `STRATEGY_REGISTRY` and `FEATURE_TRANSFORMER_REGISTRY`, flagging unregistered components (`is_registered=False`).
+- **Impact**: Delivers complete, deterministic, grounded context serialization engine with 363/363 passing unit tests and 0 mypy strict errors across 183 source files.
+
+
 
 

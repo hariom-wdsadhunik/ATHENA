@@ -5,7 +5,13 @@ contradiction analysis, information gain calculation, and experiment recommendat
 """
 
 from athena.scientist.citation.engine import CitationEngine, UncitedEvidenceError
-from athena.scientist.evidence.retriever import EvidenceRetriever
+from athena.scientist.evidence import (
+    BundleBoundsMetadata,
+    EvidenceBundle,
+    EvidenceBundleBounds,
+    EvidenceBundleBuilder,
+    EvidenceRetriever,
+)
 from athena.scientist.integration.campaign_adapter import CampaignScientistAdapter
 from athena.scientist.integration.workspace_adapter import WorkspaceScientistAdapter
 from athena.scientist.models import (
@@ -28,12 +34,16 @@ from athena.scientist.rendering.qa import ResearchQA
 
 __all__ = [
     "BayesianResearchPlanner",
+    "BundleBoundsMetadata",
     "CampaignScientistAdapter",
     "Citation",
     "CitationEngine",
     "ConfidenceExplainer",
     "ContradictionAnalysis",
     "ContradictionAnalyzer",
+    "EvidenceBundle",
+    "EvidenceBundleBounds",
+    "EvidenceBundleBuilder",
     "EvidenceRetriever",
     "ExperimentProposal",
     "InformationGainEstimate",
