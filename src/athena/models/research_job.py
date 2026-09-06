@@ -41,6 +41,7 @@ class ResearchJob(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     job_id: str = Field(..., description="Unique job identifier (e.g. JOB_0042)")
+    campaign_id: str | None = Field(default=None, description="Optional parent campaign ID")
     question: str = Field(..., description="Research question or hypothesis text")
     dataset_id: str = Field(..., description="Target dataset ID")
     strategy_name: str = Field(..., description="Target strategy name")

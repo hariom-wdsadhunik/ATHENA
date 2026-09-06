@@ -42,11 +42,13 @@ class ResearchExecutionEngine:
         self.catalog = ExperimentCatalog(self.catalog_registry)
         self.knowledge_engine = KnowledgeEngine(self.catalog)
         self.director_fsm = DirectorStateMachine()
+        self.director: Any | None = None
 
         self._jobs: dict[str, ResearchJob] = {}
         self._campaigns: dict[str, Campaign] = {}
         self._cancellation_flags: set[str] = set()
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+
 
     def list_campaigns(self) -> list[Campaign]:
         """List all research campaigns."""
@@ -62,6 +64,7 @@ class ResearchExecutionEngine:
         """Create and register a new research campaign."""
         now_str = datetime.now(UTC).isoformat()
         cid = str(data.get("campaign_id") or f"CMP_{len(self._campaigns) + 1:04d}")
+
         camp = Campaign(
             campaign_id=cid,
             name=data.get("name", f"Research Mission {cid}"),
@@ -104,6 +107,7 @@ class ResearchExecutionEngine:
                     if submit_jobs:
                         # Submit execution job for campaign
                         self.submit_job({
+                            "campaign_id": campaign_id,
                             "question": c.research_question,
                             "dataset_id": c.dataset_id,
                             "strategy_name": c.strategy_name,
@@ -231,6 +235,7 @@ class ResearchExecutionEngine:
 
         job = ResearchJob(
             job_id=job_id,
+            campaign_id=req_data.get("campaign_id"),
             question=req_data.get("question", "Research Hypothesis"),
             dataset_id=req_data.get("dataset_id", "DS_000001"),
             strategy_name=req_data.get("strategy_name", "MeanReversionStrategy"),
@@ -455,9 +460,22 @@ class ResearchExecutionEngine:
             )
             self.director_fsm.reset()
 
+            from athena.director.bridge.completion_callback import ResearchCompletionCallbackHandler
+
+            cb_handler = ResearchCompletionCallbackHandler(self, getattr(self, "director", None))
+            cb_handler.handle_job_completion(job_id)
+
         except Exception as e:
+            import traceback
+
+            traceback.print_exc()
             update_job_state(ResearchJobStatus.FAILED, "FAILED", 0, 1, err=str(e))
             self.director_fsm.reset()
+
+            from athena.director.bridge.completion_callback import ResearchCompletionCallbackHandler
+
+            cb_handler = ResearchCompletionCallbackHandler(self, getattr(self, "director", None))
+            cb_handler.handle_job_completion(job_id)
 
 
 research_execution_engine = ResearchExecutionEngine()

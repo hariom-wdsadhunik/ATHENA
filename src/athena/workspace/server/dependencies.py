@@ -48,6 +48,8 @@ class WorkspaceContext:
 
             adapter = WorkspaceDirectorAdapter(root_dir=self.root_dir)
             self._director = adapter.get_director()
+            self._director.execution_engine = self.research_engine
+            self.research_engine.director = self._director
         return self._director
 
     def reload(self) -> None:

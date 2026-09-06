@@ -34,11 +34,13 @@ class AutonomousResearchDirector:
         knowledge_engine: KnowledgeEngine | None = None,
         scientist_engine: ResearchReasoningEngine | None = None,
         budget: ComputeBudget | None = None,
+        execution_engine: Any | None = None,
     ) -> None:
         self.catalog = catalog
         self.knowledge_engine = knowledge_engine
         self.scientist_engine = scientist_engine
         self.budget = budget or ComputeBudget()
+        self.execution_engine = execution_engine
 
         self.fsm = DirectorStateMachine()
         self.monitor = SystemMonitorEngine(
@@ -69,6 +71,16 @@ class AutonomousResearchDirector:
         # 2. MONITORING -> EVALUATING_GAPS
         self.fsm.transition_to(DirectorState.EVALUATING_GAPS)
         candidates: list[ResearchObjective] = []
+
+        if not candidate_objective_specs:
+            from athena.scientist.adapter.proposal_converter import ProposalConverter
+            from athena.scientist.reasoning.recommender import ScientistRecommender
+
+            recommender = ScientistRecommender(
+                catalog=self.catalog, knowledge_engine=self.knowledge_engine
+            )
+            proposals = recommender.recommend_proposals(limit=3)
+            candidate_objective_specs = ProposalConverter.proposals_to_specs(proposals)
 
         if candidate_objective_specs:
             for spec in candidate_objective_specs:
@@ -139,15 +151,26 @@ class AutonomousResearchDirector:
         return self._last_roadmap
 
     def approve_token(self, token: str) -> bool:
-        """Approve a pending human sign-off request."""
+        """Approve a pending human sign-off request and dispatch campaign if engine available."""
         success = self.approval_gate.approve(token)
-        if (
-            success
-            and self.fsm.current_state == DirectorState.AWAITING_HUMAN_APPROVAL
-            and not self.approval_gate.list_pending()
-        ):
-            self.fsm.transition_to(DirectorState.DISPATCHING_CAMPAIGNS)
-            self.fsm.transition_to(DirectorState.SUPERVISING_EXECUTION)
-            self.fsm.transition_to(DirectorState.AUDITING_PAUSED)
-            self.fsm.transition_to(DirectorState.IDLE)
+        if success:
+            if self.execution_engine is not None:
+                from athena.director.bridge.campaign_dispatcher import CampaignDispatcherBridge
+
+                dispatcher = CampaignDispatcherBridge(
+                    execution_engine=self.execution_engine,
+                    approval_gate=self.approval_gate,
+                )
+                dispatcher.dispatch_approved_token(token)
+
+            if (
+                self.fsm.current_state == DirectorState.AWAITING_HUMAN_APPROVAL
+                and not self.approval_gate.list_pending()
+            ):
+                self.fsm.transition_to(DirectorState.DISPATCHING_CAMPAIGNS)
+                self.fsm.transition_to(DirectorState.SUPERVISING_EXECUTION)
+                if self.execution_engine is None:
+                    self.fsm.transition_to(DirectorState.AUDITING_PAUSED)
+                    self.fsm.transition_to(DirectorState.IDLE)
         return success
+
