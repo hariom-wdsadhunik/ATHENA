@@ -191,3 +191,15 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Contract Alignment**: Map backend `node_id`, `node_type`, `attributes` directly in `graph.js` while supporting `UNAVAILABLE` fallback strings for missing metrics.
 - **Impact**: Delivers complete interactive Knowledge Graph Visualizer with zero foreign dependencies, full contradiction mode, Node Inspector, search/filter controls, and 343/343 passing pytest suite.
 
+---
+
+### [2026-09-06] DL-0017: Optional LLM Scientist Provider Abstraction & Grounding Architecture (ENG-18)
+
+- **Context**: ATHENA Task 21 Phase 1 requires an architecture audit to determine how an optional Large Language Model (LLM) reasoning layer can be integrated into the AI Scientist subsystem (`src/athena/scientist/`) without compromising ATHENA's empirical research integrity, reproducibility, or human approval controls.
+- **Decision**:
+  - **Why**: Empirical data, backtest metrics (Sharpe, DSR, PSR, Drawdown), and dataset SHA-256 hashes must remain the absolute source of truth. LLM outputs are an optional reasoning layer and must never become empirical evidence.
+  - **Architecture**: Defined `AbstractLLMProvider` interface, bounded `EvidenceBundle` prompt context, `CitationValidator` post-LLM verification gate, and `DeterministicFallbackProvider` to guarantee 100% system availability when LLMs are offline or unconfigured.
+  - **Human Approval Boundary**: All LLM-generated proposals convert to standard `ExperimentProposal` objects and pass through `HumanApprovalGate` before campaign execution. Zero direct execution.
+- **Impact**: Establishes formal blueprint for optional LLM scientist integration while guaranteeing 100% empirical research integrity and zero mandatory cloud LLM dependency.
+
+

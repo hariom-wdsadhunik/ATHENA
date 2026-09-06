@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **ENG-18**: Completed ATHENA v3 Task 21 Phase 1 Optional LLM Scientist Architecture Audit (`docs/LLM_SCIENTIST_ARCHITECTURE_AUDIT.md`). Audited AI Scientist subsystem, defined `AbstractLLMProvider` interface, `EvidenceBundle` grounding contract, `CitationValidator` post-LLM validation gate, deterministic fallback mechanism, 12 scientific integrity invariants, and 10-phase implementation roadmap.
 - **ENG-17**: Implemented ATHENA v3 Task 20 Phase 2 Interactive Knowledge Graph Visualizer (`src/athena/workspace/static/js/components/graph.js`). Supports backend Pydantic contract normalization (`node_id`, `node_type`, `attributes`), SVG concentric radial layout, node type filters, edge type filters, search, zoom/pan controls, dedicated Contradiction Focus Mode, and Node Inspector with lineage provenance tracing. Added unit & REST integration test suite (`tests/unit/test_knowledge_graph_visualizer.py`).
 - **ENG-16**: Enforced `float | None` metric availability semantics across `Campaign` and `CampaignSummary` models, `ResearchExecutionEngine`, `ResearchCompletionCallbackHandler`, and REST workspace endpoints. Published audit report `docs/METRIC_INTEGRITY_AUDIT.md`.
 - **ENG-15**: Added `update_campaign(campaign)` thread-safe public API to `ResearchExecutionEngine`, `get_request(token)` accessor to `HumanApprovalGate`, and single-use token tracking in `CampaignDispatcherBridge`. Published audit report `docs/AUTONOMOUS_LOOP_REGRESSION_AUDIT.md`.
