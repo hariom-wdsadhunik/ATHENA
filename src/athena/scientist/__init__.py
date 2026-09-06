@@ -4,7 +4,15 @@ Provides evidence-grounded quantitative research assistance, zero-hallucination 
 contradiction analysis, information gain calculation, and experiment recommendations.
 """
 
-from athena.scientist.citation.engine import CitationEngine, UncitedEvidenceError
+from athena.scientist.citation import (
+    CitationEngine,
+    CitationValidationResult,
+    CitationValidationStatus,
+    CitationValidator,
+    ClaimValidationDetail,
+    MetricClaimValidationDetail,
+    UncitedEvidenceError,
+)
 from athena.scientist.evidence import (
     BundleBoundsMetadata,
     EvidenceBundle,
@@ -48,7 +56,11 @@ __all__ = [
     "CampaignScientistAdapter",
     "Citation",
     "CitationEngine",
+    "CitationValidationResult",
+    "CitationValidationStatus",
+    "CitationValidator",
     "ClaimType",
+    "ClaimValidationDetail",
     "ConfidenceExplainer",
     "ContradictionAnalysis",
     "ContradictionAnalyzer",
@@ -61,6 +73,7 @@ __all__ = [
     "InformationGainEstimator",
     "KnowledgeGraphQuerier",
     "MetricClaim",
+    "MetricClaimValidationDetail",
     "ModelUncertainty",
     "ProposedLLMExperiment",
     "ResearchPlan",
