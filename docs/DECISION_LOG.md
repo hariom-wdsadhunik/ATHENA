@@ -160,3 +160,18 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Implemented `.tmp` file write + atomic `os.replace` for state persistence in `RehydrationSupervisor`.
   - Added thread-safe `update_campaign` method to `ResearchExecutionEngine`.
 - **Impact**: Restores institutional-grade scientific integrity, security, and fault tolerance across the ATHENA v3 autonomous research loop. All 332 tests pass.
+
+---
+
+### [2026-09-06] DL-0015: Metric Integrity & Availability Semantics (ENG-16)
+
+- **Context**: A post-hardening audit of metric semantics revealed that initializing uncalculated/failed metrics to `0.0` conflated genuinely calculated zero metrics (`Sharpe = 0.0`) with unavailable/uncalculated metrics (`Sharpe = None`).
+- **Decision**:
+  - **Why**: Scientific integrity requires that unavailable/uncalculated metrics are never confused with calculated zero performance.
+  - **Alternatives**:
+    1. Special sentinel float values like `-999.0` (Rejected: error-prone, pollutes calculations).
+    2. String representation `"UNAVAILABLE"` in domain models (Rejected: breaks numeric typing).
+    3. `float | None` semantics (Selected: standard Python/Pydantic optional typing).
+  - **Trade-offs**: Callers must explicitly check for `None` before performing arithmetic aggregations.
+  - **Changes**: Updated `Campaign` and `CampaignSummary` models, `ResearchExecutionEngine`, `ResearchCompletionCallbackHandler`, `EvidenceRetriever`, and REST API endpoints to preserve `float | None` semantics.
+- **Impact**: Guarantees zero false evidence creation or metric conflation. All 345 tests pass.

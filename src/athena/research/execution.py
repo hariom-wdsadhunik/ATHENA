@@ -87,9 +87,9 @@ class ResearchExecutionEngine:
             running_experiments=0,
             failed_experiments=0,
             best_experiment_id=None,
-            best_sharpe=0.0,
-            average_dsr=0.0,
-            average_sharpe=0.0,
+            best_sharpe=None,
+            average_dsr=None,
+            average_sharpe=None,
             notes=data.get("notes", ""),
             tags=data.get("tags", ["alpha", "quantitative"]),
         )
@@ -404,9 +404,9 @@ class ResearchExecutionEngine:
                     strat_instance = strat_class(name=job.strategy_name, parameters=p_map)
 
                 # Generate signals & execute simulation if dataset available
-                sharpe_ratio = 0.0
-                max_drawdown = 0.0
-                dsr_score = 0.0
+                sharpe_ratio: float | None = None
+                max_drawdown: float | None = None
+                dsr_score: float | None = None
 
                 if data_table is not None:
                     try:

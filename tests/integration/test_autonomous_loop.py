@@ -87,7 +87,7 @@ def test_symbol_is_never_substituted_for_dataset_id() -> None:
 
 
 def test_missing_sharpe_remains_zero() -> None:
-    """Verify missing Sharpe ratio defaults to 0.0, not fake positive 1.5."""
+    """Verify missing Sharpe ratio remains None (Unavailable), not fake positive 1.5."""
     with TemporaryDirectory() as tmp_dir:
         tmp_path = Path(tmp_dir)
         engine = ResearchExecutionEngine(root_dir=tmp_path)
@@ -101,12 +101,12 @@ def test_missing_sharpe_remains_zero() -> None:
 
         updated_camp = engine.get_campaign(camp.campaign_id)
         assert updated_camp is not None
-        assert updated_camp.average_sharpe == 0.0
+        assert updated_camp.average_sharpe is None
         assert updated_camp.average_sharpe != 1.5
 
 
 def test_missing_dsr_remains_zero() -> None:
-    """Verify missing DSR defaults to 0.0, not fake positive 0.85."""
+    """Verify missing DSR remains None (Unavailable), not fake positive 0.85."""
     with TemporaryDirectory() as tmp_dir:
         tmp_path = Path(tmp_dir)
         engine = ResearchExecutionEngine(root_dir=tmp_path)
@@ -119,7 +119,7 @@ def test_missing_dsr_remains_zero() -> None:
 
         updated_camp = engine.get_campaign(camp.campaign_id)
         assert updated_camp is not None
-        assert updated_camp.average_dsr == 0.0
+        assert updated_camp.average_dsr is None
         assert updated_camp.average_dsr != 0.85
 
 
@@ -274,3 +274,136 @@ def test_concurrent_campaign_does_not_reset_director_to_idle() -> None:
 
         # Director must remain in SUPERVISING_EXECUTION because CMP_0002 is still RUNNING
         assert director.fsm.current_state == DirectorState.SUPERVISING_EXECUTION
+
+
+def test_calculated_zero_vs_missing_sharpe_and_dsr_semantics() -> None:
+    """Verify calculated 0.0 metrics are preserved as floats while missing metrics remain None."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+
+        # TEST 1 & 3: Calculated Sharpe = 0.0 and DSR = 0.0 remain float 0.0
+        engine.create_campaign({"campaign_id": "CMP_ZERO", "name": "Zero Test", "total_experiments": 1})
+        engine.start_campaign("CMP_ZERO", submit_jobs=False)
+        job1 = engine.submit_job({"campaign_id": "CMP_ZERO", "question": "Q Zero"})
+
+        from athena.models.research_job import ResearchJobProgress, ResearchJobStatus
+        prog1 = ResearchJobProgress(
+            current_stage="COMPLETE",
+            completed_experiments=1,
+            total_experiments=1,
+            latest_result={"experiment_id": "EXP_ZERO", "sharpe_ratio": 0.0, "dsr_score": 0.0},
+        )
+        with engine._lock:
+            engine._jobs[job1.job_id] = job1.model_copy(update={"status": ResearchJobStatus.COMPLETE, "progress": prog1})
+
+        handler = ResearchCompletionCallbackHandler(engine)
+        handler.handle_job_completion(job1.job_id)
+
+        c1 = engine.get_campaign("CMP_ZERO")
+        assert c1 is not None
+        assert c1.average_sharpe == 0.0
+        assert c1.average_dsr == 0.0
+        assert c1.best_sharpe == 0.0
+        assert c1.best_experiment_id == "EXP_ZERO"
+
+        # TEST 2 & 4 & 6: Missing Sharpe & DSR remain None (Unavailable) and do not manufacture 0.0
+        engine.create_campaign({"campaign_id": "CMP_NONE", "name": "None Test", "total_experiments": 1})
+        engine.start_campaign("CMP_NONE", submit_jobs=False)
+        job2 = engine.submit_job({"campaign_id": "CMP_NONE", "question": "Q None"})
+
+        prog2 = ResearchJobProgress(
+            current_stage="COMPLETE",
+            completed_experiments=1,
+            total_experiments=1,
+            latest_result={"experiment_id": "EXP_NONE", "sharpe_ratio": None, "dsr_score": None},
+        )
+        with engine._lock:
+            engine._jobs[job2.job_id] = job2.model_copy(update={"status": ResearchJobStatus.COMPLETE, "progress": prog2})
+
+        handler.handle_job_completion(job2.job_id)
+
+        c2 = engine.get_campaign("CMP_NONE")
+        assert c2 is not None
+        assert c2.average_sharpe is None
+        assert c2.average_dsr is None
+        assert c2.best_sharpe is None
+
+
+def test_campaign_aggregation_ignores_unavailable_metrics() -> None:
+    """TEST 5: Verify campaign aggregation ignores unavailable metrics when valid calculated metrics exist."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine = ResearchExecutionEngine(root_dir=tmp_path)
+
+        engine.create_campaign({"campaign_id": "CMP_MIXED", "name": "Mixed Test", "total_experiments": 2})
+        engine.start_campaign("CMP_MIXED", submit_jobs=False)
+        job1 = engine.submit_job({"campaign_id": "CMP_MIXED", "question": "Q1"})
+        job2 = engine.submit_job({"campaign_id": "CMP_MIXED", "question": "Q2"})
+
+        from athena.models.research_job import ResearchJobProgress, ResearchJobStatus
+        # Job 1 has valid calculated Sharpe = 1.5, DSR = 0.90
+        prog1 = ResearchJobProgress(
+            current_stage="COMPLETE",
+            completed_experiments=1,
+            total_experiments=2,
+            latest_result={"experiment_id": "EXP_01", "sharpe_ratio": 1.5, "dsr_score": 0.90},
+        )
+        with engine._lock:
+            engine._jobs[job1.job_id] = job1.model_copy(update={"status": ResearchJobStatus.COMPLETE, "progress": prog1})
+
+        handler = ResearchCompletionCallbackHandler(engine)
+        handler.handle_job_completion(job1.job_id)
+
+        # Job 2 failed / has unavailable metric (None)
+        prog2 = ResearchJobProgress(
+            current_stage="COMPLETE",
+            completed_experiments=2,
+            total_experiments=2,
+            latest_result={"experiment_id": "EXP_02", "sharpe_ratio": None, "dsr_score": None},
+        )
+        with engine._lock:
+            engine._jobs[job2.job_id] = job2.model_copy(update={"status": ResearchJobStatus.COMPLETE, "progress": prog2})
+
+        handler.handle_job_completion(job2.job_id)
+
+        c = engine.get_campaign("CMP_MIXED")
+        assert c is not None
+        assert c.average_sharpe == 1.5
+        assert c.best_sharpe == 1.5
+        assert c.best_experiment_id == "EXP_01"
+
+
+def test_scientist_and_knowledge_do_not_treat_unavailable_metrics_as_evidence() -> None:
+    """TEST 7: Verify Scientist and Knowledge layers handle records with missing metrics."""
+    from athena.catalog.catalog import ExperimentCatalog
+    from athena.catalog.models import ExperimentRecord
+    from athena.catalog.registry import ExperimentRegistry
+    from athena.scientist.evidence.retriever import EvidenceRetriever
+
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        registry = ExperimentRegistry(tmp_path / "registry.json")
+        catalog = ExperimentCatalog(registry)
+
+        rec = ExperimentRecord(
+            experiment_id="EXP_UNAVAIL",
+            timestamp_utc="2026-01-01T00:00:00Z",
+            symbol="EURUSD",
+            timeframe="1h",
+            strategy_name="TestStrat",
+            validation_method="Walk Forward",
+            execution_time_seconds=1.0,
+            git_commit_hash="abc",
+            dataset_sha256="def",
+            config_sha256="ghi",
+            metrics={},  # No metrics calculated
+        )
+        registry.register(rec)
+
+        retriever = EvidenceRetriever(catalog)
+        citation = retriever.get_citation_for_experiment("EXP_UNAVAIL")
+        assert citation.metrics_snapshot == {}
+        assert "Sharpe=UNAVAILABLE" in citation.description
+        assert "EXP_UNAVAIL" in citation.description
+

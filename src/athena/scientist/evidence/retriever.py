@@ -58,11 +58,19 @@ class EvidenceRetriever:
         return [self._record_to_citation(r) for r in filtered[:limit]]
 
     def _record_to_citation(self, record: ExperimentRecord) -> Citation:
+        sharpe_val = record.metrics.get("sharpe_ratio")
+        dsr_val = record.metrics.get("deflated_sharpe_ratio", record.metrics.get("dsr_score"))
+        p_val = record.metrics.get("p_value")
+
+        sharpe_str = f"{sharpe_val:.2f}" if sharpe_val is not None else "UNAVAILABLE"
+        dsr_str = f"{dsr_val:.2f}" if dsr_val is not None else "UNAVAILABLE"
+        p_str = f"{p_val:.4f}" if p_val is not None else "UNAVAILABLE"
+
         desc = (
             f"Experiment {record.experiment_id} ({record.strategy_name} on "
-            f"{record.symbol}/{record.timeframe}): Sharpe={record.metrics.get('sharpe_ratio', 0.0):.2f}, "
-            f"DSR={record.metrics.get('deflated_sharpe_ratio', 0.0):.2f}, "
-            f"p={record.metrics.get('p_value', 1.0):.4f}"
+            f"{record.symbol}/{record.timeframe}): Sharpe={sharpe_str}, "
+            f"DSR={dsr_str}, "
+            f"p={p_str}"
         )
         return Citation(
             citation_id=record.experiment_id,

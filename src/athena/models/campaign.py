@@ -37,9 +37,9 @@ class Campaign(BaseModel):
     running_experiments: int = Field(0, description="Count of currently active experiments")
     failed_experiments: int = Field(0, description="Count of failed experiments")
     best_experiment_id: str | None = Field(None, description="Experiment ID with highest Sharpe ratio")
-    best_sharpe: float = Field(0.0, description="Highest Sharpe ratio achieved in campaign")
-    average_dsr: float = Field(0.0, description="Average Deflated Sharpe Ratio across experiments")
-    average_sharpe: float = Field(0.0, description="Average Sharpe Ratio across experiments")
+    best_sharpe: float | None = Field(None, description="Highest Sharpe ratio achieved in campaign")
+    average_dsr: float | None = Field(None, description="Average Deflated Sharpe Ratio across experiments")
+    average_sharpe: float | None = Field(None, description="Average Sharpe Ratio across experiments")
     notes: str = Field("", description="Researcher notes and annotations")
     tags: list[str] = Field(default_factory=list, description="Categorical tags")
 
@@ -58,9 +58,9 @@ class CampaignSummary(BaseModel):
     completed_experiments: int = Field(..., description="Completed experiments")
     throughput_per_minute: float = Field(0.0, description="Execution throughput in experiments per minute")
     estimated_completion_seconds: float = Field(0.0, description="Estimated time remaining in seconds")
-    average_sharpe: float = Field(0.0, description="Average Sharpe ratio")
-    average_dsr: float = Field(0.0, description="Average DSR score")
-    best_sharpe: float = Field(0.0, description="Best Sharpe ratio")
+    average_sharpe: float | None = Field(None, description="Average Sharpe ratio")
+    average_dsr: float | None = Field(None, description="Average DSR score")
+    best_sharpe: float | None = Field(None, description="Best Sharpe ratio")
     success_rate: float = Field(100.0, description="Percentage of non-failed experiments")
 
     def to_dict(self) -> dict[str, Any]:

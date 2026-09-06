@@ -238,9 +238,9 @@ def get_campaign_summary(campaign_id: str) -> dict[str, Any]:
             "completed_experiments": completed,
             "throughput_per_minute": 12.5,
             "estimated_completion_seconds": max(0.0, (total - completed) * 2.0),
-            "average_sharpe": camp.get("average_sharpe", 1.85),
-            "average_dsr": camp.get("average_dsr", 0.88),
-            "best_sharpe": camp.get("best_sharpe", 2.45),
+            "average_sharpe": camp.get("average_sharpe"),
+            "average_dsr": camp.get("average_dsr"),
+            "best_sharpe": camp.get("best_sharpe"),
             "success_rate": 100.0 if total == 0 else round(100.0 * (completed / total), 1),
         }
     res_sum: dict[str, Any] = summary.to_dict()

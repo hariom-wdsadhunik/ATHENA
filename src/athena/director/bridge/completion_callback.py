@@ -40,15 +40,21 @@ class ResearchCompletionCallbackHandler:
         failed = campaign.failed_experiments + (1 if job.status == ResearchJobStatus.FAILED else 0)
         running = max(0, campaign.running_experiments - 1)
 
-        sharpe_val = float(latest_res.get("sharpe_ratio", 0.0))
-        dsr_val = float(latest_res.get("dsr_score", 0.0))
+        sharpe_raw = latest_res.get("sharpe_ratio")
+        dsr_raw = latest_res.get("dsr_score")
 
-        best_sharpe = max(campaign.best_sharpe, sharpe_val)
-        best_exp_id = (
-            latest_res.get("experiment_id")
-            if sharpe_val >= campaign.best_sharpe and sharpe_val > 0.0
-            else campaign.best_experiment_id
-        )
+        sharpe_val: float | None = float(sharpe_raw) if sharpe_raw is not None else None
+        dsr_val: float | None = float(dsr_raw) if dsr_raw is not None else None
+
+        best_sharpe = campaign.best_sharpe
+        best_exp_id = campaign.best_experiment_id
+
+        if sharpe_val is not None and (best_sharpe is None or sharpe_val >= best_sharpe):
+            best_sharpe = round(sharpe_val, 2)
+            best_exp_id = latest_res.get("experiment_id", campaign.best_experiment_id)
+
+        avg_sharpe = round(sharpe_val, 2) if sharpe_val is not None else campaign.average_sharpe
+        avg_dsr = round(dsr_val, 2) if dsr_val is not None else campaign.average_dsr
 
         # Scientific Integrity: Campaign is COMPLETED only when completed >= total_experiments
         if job.status == ResearchJobStatus.FAILED and completed == 0:
@@ -67,8 +73,8 @@ class ResearchCompletionCallbackHandler:
                 "failed_experiments": failed,
                 "best_experiment_id": best_exp_id,
                 "best_sharpe": best_sharpe,
-                "average_sharpe": round(sharpe_val, 2),
-                "average_dsr": round(dsr_val, 2),
+                "average_sharpe": avg_sharpe,
+                "average_dsr": avg_dsr,
             }
         )
 

@@ -24,6 +24,7 @@ This registry tracks all technical debt, architectural deviations, code quality 
 | **ENG-13** | **Documentation Synchronization**<br>Synchronize public API references and technical documentation with completed research engine implementations. | Documentation | Low | **LOW** | 1 hour | Open |
 | **ENG-14** | **Campaign Manager Control Center (v3 Sprint 2 Part 5)**<br>Implement Campaign models, execution engine lifecycle, FastAPI workspace REST endpoints, dashboard metrics, and test isolation. | Research Workspace | High | **CRITICAL** | 6 hours | **Completed** |
 | **ENG-15** | **Autonomous Research Loop Regression Audit & Hardening (v3 Task 3)**<br>Fixed dataset ID resolution, eliminated synthetic metric fallbacks, enforced campaign completion rules, fixed approval replay protection, handled Director concurrency, enforced atomic persistence, added thread-safe engine API. | Research Engine / Autonomous Loop | High | **CRITICAL** | 4 hours | **Completed** |
+| **ENG-16** | **Post-Hardening Metric Integrity & Availability Semantics (v3 Task 3 Post-Hardening)**<br>Eliminated semantic ambiguity between calculated 0.0 metrics and unavailable/uncalculated metrics. Updated Campaign models, research execution engine, completion callback, and workspace REST endpoints to preserve float \| None semantics. | Research Engine / Scientific Integrity | High | **CRITICAL** | 2 hours | **Completed** |
 
 ---
 

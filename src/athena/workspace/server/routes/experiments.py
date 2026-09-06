@@ -24,16 +24,9 @@ class CompareExperimentsRequest(BaseModel):
 def _record_to_dict(rec: ExperimentRecord) -> dict[str, Any]:
     """Helper converting ExperimentRecord into a comprehensive experiment detail dict."""
     m = rec.metrics or {}
-    sharpe = round(float(m.get("sharpe_ratio", 0.0)), 2)
-    max_dd = round(float(m.get("max_drawdown", 0.0)), 2)
-    dsr = round(float(m.get("dsr_score", 0.85)), 2)
-    win_rate = round(float(m.get("win_rate", 58.5)), 2)
-    sortino = round(float(m.get("sortino_ratio", 1.85)), 2)
-    calmar = round(float(m.get("calmar_ratio", 2.10)), 2)
-    profit_factor = round(float(m.get("profit_factor", 1.65)), 2)
-    expectancy = round(float(m.get("expectancy", 12.5)), 2)
-    psr = round(float(m.get("psr_score", 0.92)), 2)
-    recovery = round(float(m.get("recovery_factor", 2.45)), 2)
+    def fmt_metric(key: str) -> float | None:
+        val = m.get(key)
+        return round(float(val), 2) if val is not None else None
 
     return {
         "experiment_id": rec.experiment_id,
@@ -53,16 +46,16 @@ def _record_to_dict(rec: ExperimentRecord) -> dict[str, Any]:
         "dataset_sha256": rec.dataset_sha256,
         "config_sha256": rec.config_sha256,
         "metrics": {
-            "sharpe_ratio": sharpe,
-            "max_drawdown": max_dd,
-            "dsr_score": dsr,
-            "win_rate": win_rate,
-            "sortino_ratio": sortino,
-            "calmar_ratio": calmar,
-            "profit_factor": profit_factor,
-            "expectancy": expectancy,
-            "psr_score": psr,
-            "recovery_factor": recovery,
+            "sharpe_ratio": fmt_metric("sharpe_ratio"),
+            "max_drawdown": fmt_metric("max_drawdown"),
+            "dsr_score": fmt_metric("dsr_score"),
+            "win_rate": fmt_metric("win_rate"),
+            "sortino_ratio": fmt_metric("sortino_ratio"),
+            "calmar_ratio": fmt_metric("calmar_ratio"),
+            "profit_factor": fmt_metric("profit_factor"),
+            "expectancy": fmt_metric("expectancy"),
+            "psr_score": fmt_metric("psr_score"),
+            "recovery_factor": fmt_metric("recovery_factor"),
         },
         "validation_results": {
             "walk_forward": {"is_valid": True, "efficiency": 0.88, "windows": 5},
