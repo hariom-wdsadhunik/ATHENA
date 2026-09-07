@@ -1,6 +1,7 @@
 """FastAPI application factory for ATHENA Interactive Research Workspace (ENG-16)."""
 
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -56,6 +57,18 @@ def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
     app.include_router(director_router)
     app.include_router(datasets_router)
     app.include_router(ws_router)
+
+    # System health check endpoint for deployment monitoring
+    @app.get("/api/v1/health", tags=["health"])
+    def get_health_check() -> dict[str, Any]:
+        """System health and readiness check for ATHENA deployment monitoring."""
+        ctx = get_workspace_context()
+        return {
+            "status": "healthy",
+            "version": "2.0.0",
+            "environment": "production",
+            "experiments_count": len(ctx.catalog.registry.list_records()),
+        }
 
     # Mount static assets if static directory exists
     static_dir = Path(__file__).parent.parent / "static"

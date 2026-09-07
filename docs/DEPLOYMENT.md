@@ -1,0 +1,162 @@
+# ATHENA v2 Private Host Deployment Guide
+
+This guide details the steps required to deploy the **ATHENA Quantitative Research Platform** on a private compute host (Linux/Windows Server) backed by **FastAPI**, **Uvicorn**, **PyArrow**, and **Cloudflare Tunnel (`cloudflared`)** for secure access control with Cloudflare Access SSO.
+
+---
+
+## Architectural Invariants
+
+1. **No Cloudflare Worker Compilation**: ATHENA runs natively in Python on private host hardware; Cloudflare provides encrypted ingress and SSO authentication only.
+2. **Persistent Storage**: All `datasets/` (Parquet files) and `artifacts/` (JSON registries and campaign outputs) must be mapped to persistent NVMe disk storage.
+3. **Secret Safety**: `NVIDIA_API_KEY` resides strictly in server process environment variables; it is never exposed in client assets or build outputs.
+4. **Historical Backtesting Isolation**: ATHENA executes 100% offline historical research and simulation; zero live trading channels exist.
+
+---
+
+## 1. Environment Preparation
+
+### System Requirements
+- **OS**: Ubuntu Server 22.04 / 24.04 LTS or Windows Server 2022 / Windows 11 Pro
+- **CPU**: 4 vCPU minimum (8+ vCPU recommended for fast CPCV split processing)
+- **RAM**: 8 GB minimum (16 GB recommended)
+- **Disk**: 20 GB NVMe minimum (50–100 GB NVMe recommended)
+- **Python**: Python 3.11 or 3.12
+
+### Setup Environment
+```bash
+git clone https://github.com/hariom-wdsadhunik/ATHENA.git
+cd ATHENA
+
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install --upgrade pip
+pip install -e .
+```
+
+### Environment File
+Copy `.env.example` to `.env` and set your API keys:
+```bash
+cp .env.example .env
+```
+Edit `.env`:
+```env
+NVIDIA_API_KEY=nvapi-your-real-nvidia-key
+ATHENA_HOST=127.0.0.1
+ATHENA_PORT=8000
+```
+
+---
+
+## 2. Server Execution
+
+### Direct Uvicorn Startup
+```bash
+python -m uvicorn athena.workspace.server.app:create_workspace_app --factory --host 127.0.0.1 --port 8000
+```
+
+### ATHENA CLI Startup
+```bash
+athena workspace --host 127.0.0.1 --port 8000
+```
+
+---
+
+## 3. Linux Daemon Setup (`systemd`)
+
+Create `/etc/systemd/system/athena.service`:
+```ini
+[Unit]
+Description=ATHENA Quantitative Research Workspace Server
+After=network.target
+
+[Service]
+Type=simple
+User=athena
+WorkingDirectory=/opt/athena/ATHENA
+EnvironmentFile=/opt/athena/ATHENA/.env
+ExecStart=/opt/athena/ATHENA/.venv/bin/python -m uvicorn athena.workspace.server.app:create_workspace_app --factory --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start:
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable athena
+sudo systemctl start athena
+sudo systemctl status athena
+```
+
+---
+
+## 4. Cloudflare Ingress Setup (`cloudflared`)
+
+### Quick Tunnel (Ad-Hoc Testing & Development)
+For immediate, temporary testing without a saved configuration:
+```bash
+cloudflared tunnel --url http://127.0.0.1:8000
+```
+
+---
+
+### Production Setup: Named Tunnel (`cloudflared tunnel run <TUNNEL_NAME>`)
+
+#### Step 1: Install Cloudflare Tunnel Daemon
+```bash
+# On Ubuntu:
+curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared.deb
+```
+
+#### Step 2: Authenticate & Create Named Tunnel
+```bash
+cloudflared tunnel login
+cloudflared tunnel create <TUNNEL_NAME>
+```
+
+#### Step 3: Configure Ingress (`~/.cloudflared/config.yml`)
+```yaml
+tunnel: <TUNNEL_ID>
+credentials-file: /root/.cloudflared/<TUNNEL_ID>.json
+
+ingress:
+  - hostname: athena.yourdomain.com
+    service: http://127.0.0.1:8000
+  - service: http_status:404
+```
+
+#### Step 4: Run Named Tunnel as Service
+```bash
+cloudflared tunnel route dns <TUNNEL_NAME> athena.yourdomain.com
+cloudflared tunnel run <TUNNEL_NAME>
+# Or install as system daemon:
+cloudflared service install
+sudo systemctl start cloudflared
+```
+
+#### Step 5: Configure Cloudflare Access SSO
+In Cloudflare Zero Trust Dashboard:
+1. Navigate to **Access** -> **Applications**.
+2. Add a Self-Hosted Application: Domain `athena.yourdomain.com`.
+3. Add Identity Provider policy (Google Workspace, GitHub, or One-Time PIN).
+4. Users visiting `https://athena.yourdomain.com` will be authenticated via Cloudflare Access before reaching your private Uvicorn server.
+
+---
+
+## 5. Verification
+
+Check top-level health check:
+```bash
+curl http://127.0.0.1:8000/api/v1/health
+```
+Expected output:
+```json
+{
+  "status": "healthy",
+  "version": "2.0.0",
+  "environment": "production"
+}
+```

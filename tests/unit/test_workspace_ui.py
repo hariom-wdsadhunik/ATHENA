@@ -28,6 +28,14 @@ def client(tmp_path: Path) -> TestClient:
 
 
 class TestStaticAssets:
+    def test_health_check_endpoint(self, client: TestClient) -> None:
+        response = client.get("/api/v1/health")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "healthy"
+        assert data["version"] == "2.0.0"
+        assert "experiments_count" in data
+
     def test_index_html_endpoint(self, client: TestClient) -> None:
         response = client.get("/")
         assert response.status_code == 200

@@ -1,0 +1,24 @@
+version: "3.8"
+
+services:
+  athena-workspace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: athena_workspace
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      - ATHENA_HOST=0.0.0.0
+      - ATHENA_PORT=8000
+      - ATHENA_ROOT_DIR=/app
+    volumes:
+      - ./datasets:/app/datasets
+      - ./artifacts:/app/artifacts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

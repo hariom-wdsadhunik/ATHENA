@@ -59,6 +59,7 @@ testing-by-me/
 # Environment files
 .env
 .env.*
+!.env.example
 *.env
 
 
