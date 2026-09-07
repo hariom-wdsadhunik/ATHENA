@@ -275,6 +275,27 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Zero Provider Dependencies**: Built with pure stdlib + Pydantic v2. Zero network calls, zero LLM SDKs, zero vendor coupling.
 - **Impact**: Delivers complete, provider-independent research reasoning fallback engine with 403/403 passing unit tests and 0 mypy strict errors across 188 source files.
 
+---
+
+### [2026-09-07] DL-0023: NVIDIA LLM Provider Integration Architecture (ENG-24 / Task 21.6)
+
+- **Context**: ATHENA Task 21.6 requires implementing `NVIDIAProvider` in `src/athena/scientist/llm/nvidia.py` extending `AbstractLLMProvider` to connect ATHENA's vendor-neutral LLM provider contract to NVIDIA's hosted NIM chat completions API (`https://integrate.api.nvidia.com/v1/chat/completions`).
+- **Decision**:
+  - **Why**: Connects ATHENA to high-performance hosted NIM endpoints (default model `"meta/llama-3.3-70b-instruct"`) using vendor-neutral abstractions without leaking provider-specific implementation details into `ScientistReasoningEngine` or introducing third-party SDK dependencies.
+  - **Zero Foreign Vendor SDKs**: Implemented strictly with standard Python HTTP primitives (`urllib.request`, `json`, `time`). Zero third-party SDKs (`openai`, `anthropic`, `nvidia`) introduced into project dependencies.
+  - **Process-Local Secret Safety**: Reads `NVIDIA_API_KEY` strictly from environment variables. Authorization headers (`Bearer ...`) are strictly isolated and NEVER logged, printed, output in exception tracebacks, or included in `LLMOperationalMetadata`. Missing API key gracefully returns `LLMErrorCategory.AUTHENTICATION_ERROR` without throwing exceptions or crashing.
+  - **9 HTTP Status Code Mappings**: Maps standard HTTP status codes and socket exceptions to `LLMErrorCategory`:
+    - `401`, `403` -> `AUTHENTICATION_ERROR`
+    - `429` -> `RATE_LIMITED`
+    - `TimeoutError` / socket timeout -> `TIMEOUT`
+    - `URLError` / socket connection error -> `NETWORK_ERROR`
+    - `500`, `502`, `503` -> `PROVIDER_ERROR`
+    - Bad JSON or missing fields -> `INVALID_RESPONSE`
+  - **Operational Telemetry Isolation**: Measures wall-clock execution latency (`latency_seconds`), captures usage tokens (`input_tokens`, `output_tokens`, `total_tokens`), and extracts `raw_response_id`. Leaves `cost_estimate_usd = None` (preventing fabricated cost figures).
+  - **Response Cleaning & Fence Handling**: Strips outer markdown code fences (```json ... ``` or ```markdown ... ```) prior to JSON parsing to handle raw LLM formatting variants cleanly.
+  - **Offline-Default Testing**: The standard `pytest` suite runs 100% offline using `urllib.request.urlopen` monkeypatch mocks (`tests/unit/test_nvidia_provider.py`). Opt-in live testing (`tests/integration/test_nvidia_live.py`) is decorated with `@pytest.mark.live_nvidia` and guarded by `NVIDIA_API_KEY` environment presence.
+- **Impact**: Establishes robust NVIDIA NIM LLM provider integration with 414/414 passing unit tests, 1 skipped (live test), and 0 mypy strict errors across 189 source files.
+
 
 
 

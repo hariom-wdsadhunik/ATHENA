@@ -6,6 +6,7 @@ from athena.scientist.llm.models import (
     LLMProviderRequest,
     LLMProviderResponse,
 )
+from athena.scientist.llm.nvidia import NVIDIAProvider
 from athena.scientist.llm.provider import AbstractLLMProvider
 from athena.scientist.llm.response import (
     ClaimType,
@@ -27,6 +28,7 @@ __all__ = [
     "LLMProviderResponse",
     "MetricClaim",
     "ModelUncertainty",
+    "NVIDIAProvider",
     "ProposedLLMExperiment",
     "ScientistClaim",
     "ScientistLLMResponse",

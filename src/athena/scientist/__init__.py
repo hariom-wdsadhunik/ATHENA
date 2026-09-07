@@ -23,6 +23,7 @@ from athena.scientist.evidence import (
 from athena.scientist.fallback import DeterministicScientist
 from athena.scientist.integration.campaign_adapter import CampaignScientistAdapter
 from athena.scientist.integration.workspace_adapter import WorkspaceScientistAdapter
+from athena.scientist.llm import NVIDIAProvider
 from athena.scientist.llm.response import (
     ClaimType,
     MetricClaim,
@@ -77,6 +78,7 @@ __all__ = [
     "MetricClaim",
     "MetricClaimValidationDetail",
     "ModelUncertainty",
+    "NVIDIAProvider",
     "ProposedLLMExperiment",
     "ResearchPlan",
     "ResearchQA",
