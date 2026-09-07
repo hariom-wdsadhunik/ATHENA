@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ENG-02**: Integrated `FEATURE_TRANSFORMER_REGISTRY` and `STRATEGY_REGISTRY` into `PipelineRunner`. `PipelineRunner.execute_experiment()` is now 100% configuration-driven and dynamically instantiates feature transformers and strategy classes from `ExperimentConfig` without hardcoded class branches.
 
 ### Fixed
+- **ENG-27**: Declared missing direct runtime dependency `"python-multipart>=0.0.12,<1.0.0"` in `pyproject.toml` and `docs/DEPENDENCY_POLICY.md`. Resolves GitHub Actions CI collection failure (`RuntimeError: Form data requires "python-multipart" to be installed.`) across Ubuntu and Windows Python 3.11/3.12 matrices when testing workspace dataset import routes (`src/athena/workspace/server/routes/datasets.py`).
 - **ENG-15**: Resolved 8 critical defects in Autonomous Research Loop (`a202761` audit):
   1. Dataset ID Resolution: `CampaignDispatcherBridge` now resolves registered dataset IDs (`DS_\d{6}`) via `DatasetService.list_datasets(symbol=raw_symbol)`.
   2. Synthetic Metric Fallbacks: Removed hardcoded metrics (`1.5` Sharpe, `0.85` DSR) from research engine and completion callback; missing metrics default strictly to `0.0`.

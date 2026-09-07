@@ -45,6 +45,9 @@ ATHENA v2 enforces **Major Bounded Semantic Versioning Ranges (`pkg>=X.Y.Z,<(X+1
 | `pandas` | `>=2.2.0,<4.0.0` | Time-series alignment and tabular data manipulation support (`athena.data`). |
 | `structlog` | `>=24.1.0,<26.0.0` | Structured JSON logging with contextual metadata bindings (`athena.core.logging`). |
 | `typer` | `>=0.12.0,<1.0.0` | CLI argument parsing, option validation, and command dispatch (`athena.cli`). |
+| `fastapi` | `>=0.110.0,<1.0.0` | REST API workspace server (`athena.workspace.server`). |
+| `uvicorn` | `>=0.28.0,<1.0.0` | ASGI web server for workspace REST API (`athena.workspace.server`). |
+| `python-multipart` | `>=0.0.12,<1.0.0` | Multipart form data and file upload parsing (`athena.workspace.server.routes.datasets`). |
 
 ---
 
