@@ -358,6 +358,19 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **REST API Route**: Added `POST /api/v1/director/proposals/dispatch` to `src/athena/workspace/server/routes/director.py`.
 - **Impact**: Establishes fail-closed proposal dispatch bridge with 28 new test cases (`tests/unit/test_proposal_campaign_dispatch.py`), complete Phase 18 end-to-end scientific integrity verification, and 0 mypy strict errors across 194 source files.
 
+---
+
+### [2026-09-07] DL-0010: Native Windows Production Process & Service Strategy (DEPLOY-02.3)
+
+- **Context**: ATHENA requires a production process/service management strategy on Windows 10 Pro targeting `127.0.0.1:8000` without installing 3rd-party service wrappers (e.g. NSSM) or running ephemeral containers.
+- **Decision**:
+  - Implemented native PowerShell startup & control scripts in `D:\Athena\scripts/`:
+    - `start_athena.ps1`: Starts Uvicorn server using Python 3.12 (`D:\Athena\.venv312`) bound strictly to loopback interface `127.0.0.1:8000`, logging outputs to `D:\Athena\logs\athena_server.log` on D: drive.
+    - `stop_athena.ps1`: Gracefully terminates server process on port 8000.
+    - `register_athena_task.ps1`: Registers native Windows Scheduled Task `ATHENA_Workspace_Server` for automatic logon startup and 3-retry auto-restart on failure.
+  - Documented native Windows strategy in `docs/DEPLOYMENT.md`.
+- **Impact**: Guarantees zero third-party service dependencies, loopback-only network isolation, and D: drive storage persistence for logs and workspace artifacts.
+
 
 
 

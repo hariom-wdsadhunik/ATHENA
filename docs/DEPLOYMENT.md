@@ -49,19 +49,43 @@ ATHENA_PORT=8000
 
 ## 2. Server Execution
 
-### Direct Uvicorn Startup
+### Direct Uvicorn Startup (Python 3.12 Production Venv)
 ```bash
-python -m uvicorn athena.workspace.server.app:create_workspace_app --factory --host 127.0.0.1 --port 8000
+.\.venv312\Scripts\python.exe -m uvicorn athena.workspace.server.app:create_workspace_app --factory --host 127.0.0.1 --port 8000
 ```
 
-### ATHENA CLI Startup
-```bash
-athena workspace --host 127.0.0.1 --port 8000
+### ATHENA PowerShell Startup Script
+```powershell
+.\scripts\start_athena.ps1
+```
+*Logs server output cleanly to `D:\Athena\logs\athena_server.log` on D: drive.*
+
+### ATHENA Graceful Shutdown Script
+```powershell
+.\scripts\stop_athena.ps1
 ```
 
 ---
 
-## 3. Linux Daemon Setup (`systemd`)
+## 3. Windows Service Strategy (Native Task Scheduler)
+
+ATHENA uses native PowerShell wrapper scripts and Windows Task Scheduler (`schtasks`) to manage auto-start and failure recovery without third-party software:
+
+### Register Auto-Start Task
+```powershell
+.\scripts\register_athena_task.ps1
+```
+*Registers `ATHENA_Workspace_Server` scheduled task that automatically launches Uvicorn on system logon with 3-retry auto-restart on failure.*
+
+### Start / Stop Task
+```powershell
+Start-ScheduledTask -TaskName "ATHENA_Workspace_Server"
+Stop-ScheduledTask -TaskName "ATHENA_Workspace_Server"
+```
+
+---
+
+## 4. Linux Daemon Setup (`systemd`)
 
 Create `/etc/systemd/system/athena.service`:
 ```ini

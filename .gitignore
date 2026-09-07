@@ -41,6 +41,7 @@ coverage.xml
 
 # Artifacts & Local Outputs
 artifacts/
+logs/
 *.parquet
 *.csv
 *.log
