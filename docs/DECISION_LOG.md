@@ -316,6 +316,22 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Human Approval Boundary**: Wraps payload into `ValidatedResearchProposal` containing target strategy, target features, resolved dataset ID, parameters, risk tier, citation IDs, and rationale. Output is ready for `HumanApprovalGate` consumption.
 - **Impact**: Establishes fail-closed proposal bridge with 434/434 passing unit tests and 0 mypy strict errors across 192 source files.
 
+---
+
+### [2026-09-07] DL-0025: Validated Research Proposal → Human Approval Integration Architecture (ENG-26 / Task 21.7.2)
+
+- **Context**: ATHENA Task 21.7.2 requires integrating `ValidatedResearchProposal` (from Task 21.7.1) into `HumanApprovalGate` (`src/athena/director/approval/`) WITHOUT allowing the AI Scientist to execute research, dispatch campaigns, mutate campaign state, or bypass human authorization.
+- **Decision**:
+  - **Why**: Enforces a non-negotiable security boundary where ONLY explicit human action can transition a proposal request from `PENDING` to `APPROVED`. Neither LLM reasoning outputs, Scientist recommendations, `CitationValidator` passes, nor `ScientistProposalBuilder` successes can automatically authorize research execution.
+  - **Strongly Typed Models & State Machine**: Implemented `ApprovalStatus` (`PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`, `CANCELLED`) and `ProposalApprovalRequest` frozen BaseModel (`src/athena/director/approval/models.py`). Preserves full provenance (`proposal_id`, `bundle_id`, `response_id`, `resolved_dataset_id`, `supporting_citation_ids`, created/decision timestamps, approver identity, rejection/cancellation reasons).
+  - **Idempotency & Proposal Identity**: Submitting an identical `ValidatedResearchProposal` (identified by canonical SHA-256 digest `PROP_<hash[:12]>`) returns the existing request without creating duplicate pending approvals.
+  - **Fail-Closed Type Safety**: `submit_proposal_for_approval()` strictly requires a `ValidatedResearchProposal` instance. Raw LLM responses, unvalidated objects, or malformed dicts are rejected fail-closed.
+  - **Terminal State Immutability**: Terminal states (`APPROVED`, `REJECTED`, `EXPIRED`, `CANCELLED`) cannot be re-approved, changed, or reopened.
+  - **Campaign & Execution Isolation**: Calling `approve_proposal()` changes approval status to `APPROVED` but strictly refrains from dispatching campaigns, invoking `CampaignEngine`/`ResearchExecutionEngine`, or mutating `Director` FSM state.
+  - **REST API Extensions**: Added proposal approval endpoints (`/api/v1/director/proposals/pending`, `/approve`, `/reject`, `/cancel`) to `src/athena/workspace/server/routes/director.py`.
+- **Impact**: Establishes robust proposal human approval integration with 453/453 passing tests (1 skipped), 0 mypy strict errors across 194 source files, and 0 ruff linter violations.
+
+
 
 
 

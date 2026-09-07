@@ -90,3 +90,64 @@ def resume_campaign(
     if not success:
         raise HTTPException(status_code=404, detail=f"Campaign '{campaign_id}' not paused.")
     return {"campaign_id": campaign_id, "status": "RUNNING"}
+
+
+@router.get("/proposals/pending", response_model=list[dict[str, Any]])
+def list_pending_proposal_requests() -> list[dict[str, Any]]:
+    """Fetch list of all pending ProposalApprovalRequest objects."""
+    director = _get_director()
+    pending = director.approval_gate.list_pending_proposals()
+    return [req.model_dump() for req in pending]
+
+
+@router.post("/proposals/approve", response_model=dict[str, Any])
+def approve_proposal_request(
+    proposal_id: str = Body(..., embed=True),
+    approver_id: str | None = Body(None, embed=True),
+) -> dict[str, Any]:
+    """Submit human sign-off for a pending ValidatedResearchProposal request."""
+    director = _get_director()
+    from athena.director.approval.human_gate import ApprovalGateError
+
+    try:
+        req = director.approval_gate.approve_proposal(proposal_id, approver_id=approver_id)
+        res: dict[str, Any] = req.model_dump()
+        return res
+    except ApprovalGateError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+
+
+@router.post("/proposals/reject", response_model=dict[str, Any])
+def reject_proposal_request(
+    proposal_id: str = Body(..., embed=True),
+    reason: str = Body(..., embed=True),
+    approver_id: str | None = Body(None, embed=True),
+) -> dict[str, Any]:
+    """Submit human rejection for a pending ValidatedResearchProposal request."""
+    director = _get_director()
+    from athena.director.approval.human_gate import ApprovalGateError
+
+    try:
+        req = director.approval_gate.reject_proposal(proposal_id, reason=reason, approver_id=approver_id)
+        res: dict[str, Any] = req.model_dump()
+        return res
+    except ApprovalGateError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+
+
+@router.post("/proposals/cancel", response_model=dict[str, Any])
+def cancel_proposal_request(
+    proposal_id: str = Body(..., embed=True),
+    reason: str = Body("Cancelled via API", embed=True),
+) -> dict[str, Any]:
+    """Submit cancellation for a pending ValidatedResearchProposal request."""
+    director = _get_director()
+    from athena.director.approval.human_gate import ApprovalGateError
+
+    try:
+        req = director.approval_gate.cancel_proposal(proposal_id, reason=reason)
+        res: dict[str, Any] = req.model_dump()
+        return res
+    except ApprovalGateError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+
