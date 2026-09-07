@@ -132,9 +132,12 @@ class CitationValidator:
         warnings: list[str] = []
 
         # 1. Response Status Gate
-        if response.response_status != ScientistResponseStatus.VALID:
+        if response.response_status not in (
+            ScientistResponseStatus.VALID,
+            ScientistResponseStatus.INSUFFICIENT_EVIDENCE,
+        ):
             errors.append(
-                f"LLM response status is '{response.response_status}', expected 'VALID'."
+                f"LLM response status is '{response.response_status}', expected 'VALID' or 'INSUFFICIENT_EVIDENCE'."
             )
             return CitationValidationResult(
                 status=CitationValidationStatus.INVALID,

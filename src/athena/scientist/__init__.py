@@ -20,6 +20,7 @@ from athena.scientist.evidence import (
     EvidenceBundleBuilder,
     EvidenceRetriever,
 )
+from athena.scientist.fallback import DeterministicScientist
 from athena.scientist.integration.campaign_adapter import CampaignScientistAdapter
 from athena.scientist.integration.workspace_adapter import WorkspaceScientistAdapter
 from athena.scientist.llm.response import (
@@ -64,6 +65,7 @@ __all__ = [
     "ConfidenceExplainer",
     "ContradictionAnalysis",
     "ContradictionAnalyzer",
+    "DeterministicScientist",
     "EvidenceBundle",
     "EvidenceBundleBounds",
     "EvidenceBundleBuilder",

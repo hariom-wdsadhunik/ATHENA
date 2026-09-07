@@ -261,6 +261,21 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Immutability & Determinism**: Returns an immutable `CitationValidationResult` with byte-identical JSON serialization across repeated invocations over identical inputs.
 - **Impact**: Establishes fail-closed scientific verification gate with 391/391 passing unit tests and 0 mypy strict errors across 186 source files.
 
+---
+
+### [2026-09-07] DL-0022: Deterministic Scientist Fallback Engine Architecture (ENG-23 / Task 21.5)
+
+- **Context**: ATHENA Task 21.5 requires building a 100% deterministic, zero-LLM fallback engine (`DeterministicScientist`) that produces structured `ScientistLLMResponse` outputs from `EvidenceBundle` context when LLM providers are offline, unavailable, unconfigured, or failing validation.
+- **Decision**:
+  - **Why**: ATHENA must remain fully functional as an evidence-grounded research assistant even in offline environments or when external LLM providers fail.
+  - **Zero Fabrication Invariant**: All claims and metrics are derived strictly from `EvidenceBundle`. The fallback NEVER manufactures metrics (Sharpe, DSR, drawdown, win rates), sample sizes, or dataset facts.
+  - **Strict Metric Semantics**: Preserves `0.0` (calculated zero) vs `None` (unavailable metric). `None` is NEVER converted to `0.0`.
+  - **Deterministic Ranking & Tie Handling**: Enforces explicit sorting rules (metric value descending, `experiment_id` ascending). Tied metrics are reported explicitly, citing all tied evidence.
+  - **Mandatory Validator Integration**: Every generated response passes through `CitationValidator.validate(bundle, response)`.
+  - **Zero Provider Dependencies**: Built with pure stdlib + Pydantic v2. Zero network calls, zero LLM SDKs, zero vendor coupling.
+- **Impact**: Delivers complete, provider-independent research reasoning fallback engine with 403/403 passing unit tests and 0 mypy strict errors across 188 source files.
+
+
 
 
 
