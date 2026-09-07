@@ -281,7 +281,7 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
 
 - **Context**: ATHENA Task 21.6 requires implementing `NVIDIAProvider` in `src/athena/scientist/llm/nvidia.py` extending `AbstractLLMProvider` to connect ATHENA's vendor-neutral LLM provider contract to NVIDIA's hosted NIM chat completions API (`https://integrate.api.nvidia.com/v1/chat/completions`).
 - **Decision**:
-  - **Why**: Connects ATHENA to high-performance hosted NIM endpoints (default model `"meta/llama-3.3-70b-instruct"`) using vendor-neutral abstractions without leaking provider-specific implementation details into `ScientistReasoningEngine` or introducing third-party SDK dependencies.
+  - **Why**: Connects ATHENA to high-performance hosted NIM endpoints (default model `"nvidia/nemotron-3.5-lightning-30b-a3b"`) using vendor-neutral abstractions without leaking provider-specific implementation details into `ScientistReasoningEngine` or introducing third-party SDK dependencies.
   - **Zero Foreign Vendor SDKs**: Implemented strictly with standard Python HTTP primitives (`urllib.request`, `json`, `time`). Zero third-party SDKs (`openai`, `anthropic`, `nvidia`) introduced into project dependencies.
   - **Process-Local Secret Safety**: Reads `NVIDIA_API_KEY` strictly from environment variables. Authorization headers (`Bearer ...`) are strictly isolated and NEVER logged, printed, output in exception tracebacks, or included in `LLMOperationalMetadata`. Missing API key gracefully returns `LLMErrorCategory.AUTHENTICATION_ERROR` without throwing exceptions or crashing.
   - **9 HTTP Status Code Mappings**: Maps standard HTTP status codes and socket exceptions to `LLMErrorCategory`:

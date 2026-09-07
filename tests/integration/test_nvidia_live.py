@@ -32,7 +32,7 @@ def test_nvidia_live_api_smoke_test() -> None:
 
     provider = NVIDIAProvider(
         api_key=api_key,
-        default_model="meta/llama-3.3-70b-instruct",
+        default_model="nvidia/nemotron-3.5-lightning-30b-a3b",
         timeout_seconds=15.0,
     )
 

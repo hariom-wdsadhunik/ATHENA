@@ -56,3 +56,9 @@ datasets/
 scratch/
 testing-by-me/
 
+# Environment files
+.env
+.env.*
+*.env
+
+

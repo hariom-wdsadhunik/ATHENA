@@ -36,7 +36,7 @@ class NVIDIAProvider(AbstractLLMProvider):
         self,
         api_key: str | None = None,
         base_url: str = "https://integrate.api.nvidia.com",
-        default_model: str = "meta/llama-3.3-70b-instruct",
+        default_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b",
         timeout_seconds: float = 30.0,
     ) -> None:
         self._api_key = api_key or os.getenv("NVIDIA_API_KEY")

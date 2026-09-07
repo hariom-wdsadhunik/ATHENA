@@ -62,7 +62,7 @@ def test_5_10_valid_nvidia_response_parsing(
         "id": "chatcmpl-nv-123456",
         "object": "chat.completion",
         "created": 1725600000,
-        "model": "meta/llama-3.3-70b-instruct",
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
         "choices": [
             {
                 "index": 0,
@@ -95,7 +95,7 @@ def test_5_10_valid_nvidia_response_parsing(
     assert resp.content == '{"summary": "Test response", "claims": []}'
     assert resp.structured_payload == {"summary": "Test response", "claims": []}
     assert resp.operational_metadata.provider_name == "nvidia"
-    assert resp.operational_metadata.model_name == "meta/llama-3.3-70b-instruct"
+    assert resp.operational_metadata.model_name == "nvidia/nemotron-3.5-lightning-30b-a3b"
     assert resp.operational_metadata.input_tokens == 120
     assert resp.operational_metadata.output_tokens == 45
     assert resp.operational_metadata.total_tokens == 165
