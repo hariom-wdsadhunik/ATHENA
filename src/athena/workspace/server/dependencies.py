@@ -40,6 +40,7 @@ class WorkspaceContext:
         self.hypothesis_generator = HypothesisGenerator()
         self.recommender = ExperimentRecommender()
         self._director: Any = None
+        self._scientist_service: Any = None
 
     def get_director(self) -> Any:
         """Get or initialize workspace AutonomousResearchDirector singleton."""
@@ -52,11 +53,25 @@ class WorkspaceContext:
             self.research_engine.director = self._director
         return self._director
 
+    def get_scientist_service(self) -> Any:
+        """Get or initialize workspace ScientistWorkspaceService singleton."""
+        if self._scientist_service is None:
+            from athena.scientist.service import ScientistWorkspaceService
+
+            director = self.get_director()
+            self._scientist_service = ScientistWorkspaceService(
+                catalog=self.catalog,
+                dataset_service=self.research_engine.dataset_service,
+                approval_gate=director.approval_gate,
+            )
+        return self._scientist_service
+
     def reload(self) -> None:
         """Reload catalog from registry file."""
         self.registry = ExperimentRegistry(registry_file=self.registry_file)
         self.catalog = ExperimentCatalog(registry=self.registry)
         self._director = None
+        self._scientist_service = None
 
 
 _GLOBAL_CONTEXT: WorkspaceContext | None = None

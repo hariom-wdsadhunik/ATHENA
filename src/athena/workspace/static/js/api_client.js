@@ -1,5 +1,5 @@
 /**
- * REST API Client for ATHENA Interactive Research Workspace (ENG-16)
+ * REST API Client for ATHENA Interactive Research Workspace (ENG-16 / ENG-29 / Task 21.8)
  */
 class AthenaApiClient {
     constructor(baseUrl = '') {
@@ -86,6 +86,80 @@ class AthenaApiClient {
     async verifyReproducibility(id) {
         const res = await fetch(`${this.baseUrl}/api/v1/storage/verify/${encodeURIComponent(id)}`, { method: 'POST' });
         if (!res.ok) throw new Error(`Verification failed.`);
+        return await res.json();
+    }
+
+    /* ── Task 21.8 Scientist Workspace API Methods ────────────────── */
+
+    async getScientistSettings() {
+        const res = await fetch(`${this.baseUrl}/api/v1/scientist/settings`);
+        if (!res.ok) throw new Error(`Failed to fetch Scientist settings.`);
+        return await res.json();
+    }
+
+    async getScientistEvidence(payload) {
+        const res = await fetch(`${this.baseUrl}/api/v1/scientist/evidence`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`Failed to build evidence bundle.`);
+        return await res.json();
+    }
+
+    async executeScientistReasoning(payload) {
+        const res = await fetch(`${this.baseUrl}/api/v1/scientist/reason`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`Failed to execute scientist reasoning.`);
+        return await res.json();
+    }
+
+    async getPendingProposals() {
+        const res = await fetch(`${this.baseUrl}/api/v1/director/proposals/pending`);
+        if (!res.ok) throw new Error(`Failed to list pending proposals.`);
+        return await res.json();
+    }
+
+    async approveProposal(proposalId, approverId = null) {
+        const res = await fetch(`${this.baseUrl}/api/v1/director/proposals/approve`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ proposal_id: proposalId, approver_id: approverId }),
+        });
+        if (!res.ok) throw new Error(`Failed to approve proposal.`);
+        return await res.json();
+    }
+
+    async rejectProposal(proposalId, reason, approverId = null) {
+        const res = await fetch(`${this.baseUrl}/api/v1/director/proposals/reject`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ proposal_id: proposalId, reason: reason, approver_id: approverId }),
+        });
+        if (!res.ok) throw new Error(`Failed to reject proposal.`);
+        return await res.json();
+    }
+
+    async cancelProposal(proposalId, reason = 'Cancelled via Workspace') {
+        const res = await fetch(`${this.baseUrl}/api/v1/director/proposals/cancel`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ proposal_id: proposalId, reason: reason }),
+        });
+        if (!res.ok) throw new Error(`Failed to cancel proposal.`);
+        return await res.json();
+    }
+
+    async dispatchProposal(proposalId) {
+        const res = await fetch(`${this.baseUrl}/api/v1/director/proposals/dispatch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ proposal_id: proposalId }),
+        });
+        if (!res.ok) throw new Error(`Failed to dispatch proposal.`);
         return await res.json();
     }
 }
