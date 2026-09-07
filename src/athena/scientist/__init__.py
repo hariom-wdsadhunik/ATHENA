@@ -43,6 +43,12 @@ from athena.scientist.models import (
     ScientistAnswer,
     ScientistQuery,
 )
+from athena.scientist.proposal import (
+    ProposalBuildResult,
+    ProposalBuildStatus,
+    ScientistProposalBuilder,
+    ValidatedResearchProposal,
+)
 from athena.scientist.query.contradiction_analyzer import ContradictionAnalyzer
 from athena.scientist.query.graph_querier import KnowledgeGraphQuerier
 from athena.scientist.reasoning.bayesian_planner import BayesianResearchPlanner
@@ -79,6 +85,8 @@ __all__ = [
     "MetricClaimValidationDetail",
     "ModelUncertainty",
     "NVIDIAProvider",
+    "ProposalBuildResult",
+    "ProposalBuildStatus",
     "ProposedLLMExperiment",
     "ResearchPlan",
     "ResearchQA",
@@ -86,10 +94,12 @@ __all__ = [
     "ScientistAnswer",
     "ScientistClaim",
     "ScientistLLMResponse",
+    "ScientistProposalBuilder",
     "ScientistQuery",
     "ScientistRecommender",
     "ScientistResponseStatus",
-    "UncitedEvidenceError",
     "UncertaintyLevel",
+    "UncitedEvidenceError",
+    "ValidatedResearchProposal",
     "WorkspaceScientistAdapter",
 ]

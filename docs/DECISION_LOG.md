@@ -296,6 +296,27 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Offline-Default Testing**: The standard `pytest` suite runs 100% offline using `urllib.request.urlopen` monkeypatch mocks (`tests/unit/test_nvidia_provider.py`). Opt-in live testing (`tests/integration/test_nvidia_live.py`) is decorated with `@pytest.mark.live_nvidia` and guarded by `NVIDIA_API_KEY` environment presence.
 - **Impact**: Establishes robust NVIDIA NIM LLM provider integration with 414/414 passing unit tests, 1 skipped (live test), and 0 mypy strict errors across 189 source files.
 
+---
+
+### [2026-09-07] DL-0024: Scientist → Structured Experiment Proposal Bridge Architecture (ENG-25 / Task 21.7.1)
+
+- **Context**: ATHENA Task 21.7.1 requires implementing `ScientistProposalBuilder` in `src/athena/scientist/proposal/builder.py` to convert a validated `ScientistLLMResponse` and its grounded `EvidenceBundle` into a strongly typed `ValidatedResearchProposal` for human approval workflows (`HumanApprovalGate`).
+- **Decision**:
+  - **Why**: Enforces a strict human-in-the-loop security boundary. The Scientist module must NEVER directly modify campaign state, dispatch research campaigns, or execute automated strategy backtests. All proposed experiments must pass through deterministic validation gates before reaching human review.
+  - **Fail-Closed Validation Gates**:
+    1. Response status must be strictly `VALID` (`ScientistResponseStatus.VALID`). Non-valid statuses (`INVALID`, `INSUFFICIENT_EVIDENCE`, `REFUSED`, `UNPARSABLE`) are immediately rejected (`REJECTED_INVALID_RESPONSE`).
+    2. `bundle_id` alignment: `ScientistLLMResponse.bundle_id` must match `EvidenceBundle.bundle_id` (`REJECTED_CITATION_VALIDATION_FAILED`).
+    3. Proposed experiment presence: Response must contain a non-null `proposed_experiment` (`REJECTED_NO_PROPOSED_EXPERIMENT`).
+    4. Registry membership validation: Target strategy must exist in `STRATEGY_REGISTRY` (`REJECTED_INVALID_STRATEGY`) and target features must exist in `FEATURE_TRANSFORMER_REGISTRY` (`REJECTED_INVALID_FEATURE`).
+    5. Parameters dictionary check: `suggested_parameters` must be a valid `dict` payload (`REJECTED_MALFORMED_PARAMETERS`).
+    6. Citation Validator gate: Must pass `CitationValidator.validate()` without invalid status or citation errors (`REJECTED_CITATION_VALIDATION_FAILED`).
+    7. Dataset resolution via `DatasetService`: Symbol and timeframe must strictly resolve to exactly 1 registered dataset in `DatasetService`. Unregistered symbols/timeframes (0 matches) or ambiguous queries (>1 matches) produce `REJECTED_DATASET_UNRESOLVED`. Synthetic default fallback to `DS_000001` or arbitrary guessing is strictly forbidden.
+  - **Zero Fabricated Metrics**: Preserves `float | None` semantics for metrics (`sharpe_ratio`, `max_drawdown`, `win_rate`, `profit_factor`). `None` indicates unavailable metric data, while `0.0` represents an empirically calculated zero.
+  - **Deterministic Proposal ID Hashing**: Generates canonical `proposal_id` via SHA-256 digest (`PROP_<hash[:12]>`) computed over `bundle_id`, `target_strategy`, `target_symbol`, `target_timeframe`, sorted target features, and sorted parameter keys.
+  - **Human Approval Boundary**: Wraps payload into `ValidatedResearchProposal` containing target strategy, target features, resolved dataset ID, parameters, risk tier, citation IDs, and rationale. Output is ready for `HumanApprovalGate` consumption.
+- **Impact**: Establishes fail-closed proposal bridge with 434/434 passing unit tests and 0 mypy strict errors across 192 source files.
+
+
 
 
 
