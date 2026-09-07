@@ -331,6 +331,33 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **REST API Extensions**: Added proposal approval endpoints (`/api/v1/director/proposals/pending`, `/approve`, `/reject`, `/cancel`) to `src/athena/workspace/server/routes/director.py`.
 - **Impact**: Establishes robust proposal human approval integration with 453/453 passing tests (1 skipped), 0 mypy strict errors across 194 source files, and 0 ruff linter violations.
 
+---
+
+### [2026-09-07] DL-0026: Approved Proposal → Campaign Dispatch Bridge Architecture (ENG-28 / Task 21.7.3)
+
+- **Context**: ATHENA Task 21.7.3 requires implementing a deterministic, fail-closed bridge connecting an `APPROVED` `ValidatedResearchProposal` and its corresponding `ProposalApprovalRequest` to quantitative research `Campaign` creation and dispatching in `ResearchExecutionEngine`.
+- **Decision**:
+  - **Why**: Human approval sign-off authorizes the **exact** proposal content. The dispatch bridge must guarantee that approved proposal content is immutable, that non-approved proposal requests (e.g. `PENDING`, `REJECTED`, `CANCELLED`, `EXPIRED`) cannot dispatch, and that attempts to dispatch mutated proposal payloads fail closed immediately.
+  - **Fine-Grained Domain Exception Hierarchy**: Defined explicit domain exception subclasses derived from `DispatcherBridgeError`:
+    - `ApprovalNotFoundError`: Request ID or proposal ID not found.
+    - `ProposalNotApprovedError`: Proposal request is not in `APPROVED` status.
+    - `ProposalMismatchError`: Proposal structural IDs (`proposal_id`, `bundle_id`, `response_id`, `resolved_dataset_id`) do not align with request.
+    - `ProposalMutationError`: Input proposal object differs from approved proposal snapshot.
+    - `DatasetUnavailableError`: Target dataset is missing from `DatasetService` or symbol/timeframe mismatches.
+    - `StrategyUnavailableError`: Target strategy is missing from `STRATEGY_REGISTRY`.
+    - `FeatureUnavailableError`: Target feature transformer is missing from `FEATURE_TRANSFORMER_REGISTRY`.
+    - `InvalidProposalParametersError`: Parameter payload is malformed or invalid.
+  - **Exact Proposal Immutability & Content Verification**: `dispatch_approved_proposal()` retrieves the frozen `ValidatedResearchProposal` snapshot stored in `ProposalApprovalRequest.proposal`. If an explicit proposal object is provided during dispatch, it is verified field-for-field against the approved snapshot. Any mutation (parameters, strategy, features, dataset, symbol, timeframe, experiment count, or title) triggers `ProposalMutationError`.
+  - **Zero Fallback & Zero Parameter Fabrication**:
+    - **Dataset**: Must exist in `DatasetService` matching exact symbol and timeframe. Zero fallback to `DS_000001` or arbitrary datasets.
+    - **Strategy**: Must exist in `STRATEGY_REGISTRY`. Zero substitution of `MeanReversionStrategy` or default strategies.
+    - **Features**: All features must exist in `FEATURE_TRANSFORMER_REGISTRY`.
+    - **Parameters**: Preserves exact suggested parameter dict without adding default substitutions or fabricating values.
+  - **Restart-Resilient Idempotency & Thread Safety**: Enforces single-use dispatch via thread-safe `threading.RLock()` synchronization, in-memory `_dispatched_proposals` cache, and restart-resilient campaign lookup (`execution_engine.list_campaigns()`). Repeated dispatch calls return the exact existing `Campaign` without creating duplicates.
+  - **Campaign Lineage & Provenance**: Created `Campaign` includes `proposal_id` and `approval_request_id` fields, categorical tags (`"autonomous"`, `"proposal"`, strategy, symbol), and audit notes (`PROP_ID:...`).
+  - **REST API Route**: Added `POST /api/v1/director/proposals/dispatch` to `src/athena/workspace/server/routes/director.py`.
+- **Impact**: Establishes fail-closed proposal dispatch bridge with 28 new test cases (`tests/unit/test_proposal_campaign_dispatch.py`), complete Phase 18 end-to-end scientific integrity verification, and 0 mypy strict errors across 194 source files.
+
 
 
 

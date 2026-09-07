@@ -92,6 +92,8 @@ class ResearchExecutionEngine:
             average_sharpe=None,
             notes=data.get("notes", ""),
             tags=data.get("tags", ["alpha", "quantitative"]),
+            proposal_id=data.get("proposal_id"),
+            approval_request_id=data.get("approval_request_id"),
         )
         with self._lock:
             self._campaigns[cid] = camp

@@ -42,6 +42,8 @@ class Campaign(BaseModel):
     average_sharpe: float | None = Field(None, description="Average Sharpe Ratio across experiments")
     notes: str = Field("", description="Researcher notes and annotations")
     tags: list[str] = Field(default_factory=list, description="Categorical tags")
+    proposal_id: str | None = Field(None, description="Grounding proposal ID if dispatched from proposal")
+    approval_request_id: str | None = Field(None, description="Grounding approval request ID if dispatched from proposal")
 
     def to_dict(self) -> dict[str, Any]:
         """Convert campaign model to dictionary."""

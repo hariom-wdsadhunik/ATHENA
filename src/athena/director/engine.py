@@ -174,3 +174,43 @@ class AutonomousResearchDirector:
                     self.fsm.transition_to(DirectorState.IDLE)
         return success
 
+    def dispatch_approved_proposal(
+        self,
+        proposal_id_or_request_id: str,
+        proposal: Any | None = None,
+    ) -> Any:
+        """Dispatch an approved ValidatedResearchProposal to a research campaign.
+
+        Args:
+            proposal_id_or_request_id: Proposal identifier (PROP_...) or approval request identifier (REQ_...).
+            proposal: Optional explicit ValidatedResearchProposal instance to verify against approved snapshot.
+
+        Returns:
+            Dispatched Campaign instance.
+
+        Raises:
+            ApprovalGateError: If execution engine is not configured on Director.
+            DispatcherBridgeError: If proposal is not found, not approved, mutated, or invalid.
+        """
+        if self.execution_engine is None:
+            from athena.director.approval.human_gate import ApprovalGateError
+
+            raise ApprovalGateError("Execution engine not configured on AutonomousResearchDirector.")
+
+        from athena.director.bridge.campaign_dispatcher import CampaignDispatcherBridge
+
+        dispatcher = CampaignDispatcherBridge(
+            execution_engine=self.execution_engine,
+            approval_gate=self.approval_gate,
+        )
+        camp = dispatcher.dispatch_approved_proposal(proposal_id_or_request_id, proposal=proposal)
+
+        if (
+            self.fsm.current_state == DirectorState.AWAITING_HUMAN_APPROVAL
+            and not self.approval_gate.list_pending_proposals()
+        ):
+            self.fsm.transition_to(DirectorState.DISPATCHING_CAMPAIGNS)
+            self.fsm.transition_to(DirectorState.SUPERVISING_EXECUTION)
+
+        return camp
+

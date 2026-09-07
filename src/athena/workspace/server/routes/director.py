@@ -151,3 +151,19 @@ def cancel_proposal_request(
     except ApprovalGateError as err:
         raise HTTPException(status_code=400, detail=str(err)) from err
 
+
+@router.post("/proposals/dispatch", response_model=dict[str, Any])
+def dispatch_approved_proposal_request(
+    proposal_id: str = Body(..., embed=True),
+) -> dict[str, Any]:
+    """Dispatch an approved ValidatedResearchProposal request to a research campaign."""
+    director = _get_director()
+    from athena.director.bridge.campaign_dispatcher import DispatcherBridgeError
+
+    try:
+        camp = director.dispatch_approved_proposal(proposal_id)
+        res: dict[str, Any] = camp.to_dict()
+        return res
+    except DispatcherBridgeError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+
