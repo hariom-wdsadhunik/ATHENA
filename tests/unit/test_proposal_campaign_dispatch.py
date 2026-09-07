@@ -29,6 +29,7 @@ from athena.director.bridge.campaign_dispatcher import (
     CampaignDispatcherBridge,
     DatasetUnavailableError,
     FeatureUnavailableError,
+    InvalidProposalParametersError,
     ProposalMismatchError,
     ProposalMutationError,
     ProposalNotApprovedError,
@@ -499,3 +500,32 @@ class TestProposalCampaignDispatch:
             assert data["proposal_id"] == proposal.proposal_id
             assert data["dataset_id"] == proposal.target_dataset_id
             assert data["strategy_name"] == proposal.target_strategy
+
+
+def test_missing_experiment_count_fails_closed() -> None:
+    """Verify that dispatch fails closed with InvalidProposalParametersError if total_experiments is omitted."""
+    with TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        engine, gate, proposal, _, _ = _create_test_fixture(tmp_path)
+
+        # Strip total_experiments from both suggested_parameters and experiment_proposal.suggested_config
+        params = dict(proposal.suggested_parameters)
+        params.pop("total_experiments", None)
+
+        exp_config = dict(proposal.experiment_proposal.suggested_config)
+        exp_config.pop("total_experiments", None)
+
+        exp_proposal = proposal.experiment_proposal.model_copy(update={"suggested_config": exp_config})
+        invalid_proposal = proposal.model_copy(update={
+            "suggested_parameters": params,
+            "experiment_proposal": exp_proposal,
+        })
+
+        bridge = CampaignDispatcherBridge(execution_engine=engine, approval_gate=gate)
+
+        gate.submit_proposal_for_approval(invalid_proposal)
+        gate.approve_proposal(invalid_proposal.proposal_id)
+
+        with pytest.raises(InvalidProposalParametersError, match="must specify a valid positive 'total_experiments' count"):
+            bridge.dispatch_approved_proposal(invalid_proposal.proposal_id)
+

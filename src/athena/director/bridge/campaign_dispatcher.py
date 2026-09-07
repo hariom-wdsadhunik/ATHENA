@@ -215,7 +215,9 @@ class CampaignDispatcherBridge:
             if isinstance(exp_count_raw, (int, float)) and exp_count_raw > 0:
                 total_experiments = int(exp_count_raw)
             else:
-                total_experiments = 10
+                raise InvalidProposalParametersError(
+                    f"Approved proposal '{pid}' must specify a valid positive 'total_experiments' count."
+                )
 
             # 11. Deterministic Campaign ID & Payload Construction
             cid = f"CMP_{pid.replace('PROP_', '')[:12]}"
