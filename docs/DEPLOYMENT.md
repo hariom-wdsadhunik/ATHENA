@@ -184,3 +184,27 @@ Expected output:
   "environment": "production"
 }
 ```
+
+---
+
+## 6. Backup & Disaster Recovery (DEPLOY-02.4)
+
+ATHENA includes native PowerShell backup and restore tooling to preserve authoritative research state (`datasets/` and `artifacts/`) under `D:\Athena_Backups\`.
+
+### Create Atomic Local Backup
+```powershell
+.\scripts\backup_athena.ps1 -RepoRoot "D:\Athena" -BackupRoot "D:\Athena_Backups" -RetentionCount 7
+```
+
+### Verify Snapshot Integrity
+```powershell
+.\scripts\restore_athena.ps1 -BackupRoot "D:\Athena_Backups" -VerifyOnly
+```
+
+### Restore to Isolated Directory
+```powershell
+.\scripts\restore_athena.ps1 -BackupRoot "D:\Athena_Backups" -Destination "D:\Athena_TestRestore"
+```
+
+For complete documentation, snapshot manifest specifications, and disaster recovery scenarios, see [`docs/BACKUP_RECOVERY.md`](file:///D:/Athena/docs/BACKUP_RECOVERY.md).
+

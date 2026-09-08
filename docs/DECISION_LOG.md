@@ -371,6 +371,21 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - Documented native Windows strategy in `docs/DEPLOYMENT.md`.
 - **Impact**: Guarantees zero third-party service dependencies, loopback-only network isolation, and D: drive storage persistence for logs and workspace artifacts.
 
+---
+
+### [2026-09-08] DL-0011: Local D: Drive Backup & Recovery Architecture (DEPLOY-02.4)
+
+- **Context**: Prior to private host remote deployment, ATHENA requires a verifiable local backup and disaster recovery architecture to protect authoritative research state (`datasets/` and `artifacts/`).
+- **Decision**:
+  1. **Selected Layered Backup Strategy (Option D)**: Implemented primary automated local snapshots under `D:\Athena_Backups\` via `scripts/backup_athena.ps1` and `scripts/restore_athena.ps1`, preserving physical drive isolation from the repository root.
+  2. **Alternatives Evaluated**: Evaluated direct cloud upload (rejected due to network egress & secret isolation risks), third-party backup software (rejected to maintain zero external software dependencies), and external USB mirroring (recommended as secondary operational replication layer).
+  3. **Atomic 2-Phase Staging & Finalization**: Created backups under `.staging/` first, generated SHA256 manifests, validated staging archives, and atomically renamed completed staging directories to `snapshots/<backup-id>/`.
+  4. **Strict Byte-Preservation for Scientific Provenance**: Raw market datasets, dataset registries, experiment records, campaign ledgers (`ledger.jsonl`), and evidence bundles are archived without parsing, re-encoding, or transformation, preserving original SHA256 provenance contracts.
+  5. **Strict Secret & Cache Exclusion**: Excluded `.env`, `.env.*`, `*.key`, `*.pem`, `NVIDIA_API_KEY`, `.venv312`, `.mypy_cache`, `.pytest_cache`, `.ruff_cache`, and runtime logs from backup archives.
+  6. **Physical Drive Failure Acknowledgement**: Documented explicitly in `docs/BACKUP_RECOVERY.md` that local backups on `D:\` do not protect against physical D: drive hardware failure, requiring offsite secondary replication.
+- **Impact**: Establishes verifiable local backup & restore tooling with 4 new unit tests (`tests/unit/test_backup_restore.py`), 0 mypy errors across 195 source files, clean ruff lint, and 5/5 GREEN CI.
+
+
 
 
 

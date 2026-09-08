@@ -22,8 +22,8 @@ from athena.scientist.llm.nvidia import NVIDIAProvider
 
 @pytest.mark.live_nvidia
 @pytest.mark.skipif(
-    not os.getenv("NVIDIA_API_KEY"),
-    reason="NVIDIA_API_KEY environment variable not set. Live NVIDIA smoke test skipped.",
+    not os.getenv("NVIDIA_API_KEY") or os.getenv("NVIDIA_API_KEY", "").startswith("nvapi-your-nvidia-api-key"),
+    reason="NVIDIA_API_KEY environment variable not set or contains placeholder. Live NVIDIA smoke test skipped.",
 )
 def test_nvidia_live_api_smoke_test() -> None:
     """Opt-in live smoke test asserting NVIDIA hosted NIM endpoint reachability."""

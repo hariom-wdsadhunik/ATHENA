@@ -77,7 +77,7 @@ minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src"]
 norecursedirs = [".*", "site-packages", "venv", ".venv"]
-addopts = "-v --strict-markers --import-mode=importlib"
+addopts = "-v --strict-markers -m \"not live_nvidia\" --import-mode=importlib"
 markers = [
     "live_nvidia: Opt-in live NVIDIA API integration tests (requires NVIDIA_API_KEY)",
 ]
