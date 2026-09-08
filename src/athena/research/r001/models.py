@@ -2,6 +2,9 @@
 
 Provides strongly typed immutable Pydantic models and exceptions for dataset references,
 session observations, session windows, and trading-day block representations.
+
+Maintains a strict architectural firewall between Data Availability/Coverage (Phase 1)
+and Hypothesis-Specific Statistical Sufficiency (Phase 2+).
 """
 
 from datetime import date, datetime
@@ -31,18 +34,10 @@ TIMEFRAME_STEP_SECONDS: dict[str, int] = {
 
 
 def get_expected_session_bars(timeframe: str, session_duration_seconds: int = 28800) -> int:
-    """Return nominal expected bar count for an 8-hour UTC session given dataset timeframe."""
+    """Return theoretical nominal bar count for an 8-hour UTC analytical session window."""
     tf_clean = timeframe.lower().strip()
     step = TIMEFRAME_STEP_SECONDS.get(tf_clean, 60)
     return max(1, session_duration_seconds // step)
-
-
-def get_min_required_session_bars(timeframe: str, session_duration_seconds: int = 28800) -> int:
-    """Return minimum required bar count for session availability/completeness (80% nominal threshold)."""
-    expected = get_expected_session_bars(timeframe, session_duration_seconds=session_duration_seconds)
-    if expected <= 2:
-        return expected  # 4H sessions require full 2 bars
-    return max(1, int(expected * 0.8))  # 80% coverage threshold
 
 
 class R001Error(Exception):
@@ -68,6 +63,13 @@ class SessionType(StrEnum):
     ASIAN = "Asian"
     LONDON = "London"
     NEW_YORK = "New York"
+
+
+class SessionState(StrEnum):
+    """Data availability state for a session observation."""
+
+    PRESENT = "Present"
+    MISSING = "Missing"
 
 
 class DatasetReference(BaseModel):
@@ -104,7 +106,11 @@ class SessionWindow(BaseModel):
 
 
 class SessionObservation(BaseModel):
-    """Canonical data model for a single session observation within a trading day."""
+    """Canonical data model for a single session observation within a trading day.
+
+    Represents data availability and physical bar coverage.
+    Does NOT impose hypothesis-specific sample size threshold rules.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -127,26 +133,37 @@ class SessionObservation(BaseModel):
         return get_expected_session_bars(self.timeframe)
 
     @property
-    def min_required_bars(self) -> int:
-        """Minimum required bar count for session completeness based on timeframe."""
-        return get_min_required_session_bars(self.timeframe)
+    def coverage_ratio(self) -> float:
+        """Ratio of observed bars to nominal expected bars [0.0, 1.0+]."""
+        return min(1.0, round(float(self.bars_count / max(1, self.expected_bars)), 4))
 
     @property
-    def is_complete(self) -> bool:
-        """Return True if session has sufficient bars for its timeframe."""
-        return self.bars_count >= self.min_required_bars
+    def state(self) -> SessionState:
+        """Return PRESENT if bars_count > 0, else MISSING."""
+        return SessionState.PRESENT if self.bars_count > 0 else SessionState.MISSING
 
     @property
-    def is_partial(self) -> bool:
-        """Return True if session is present but has fewer than min_required_bars."""
-        return 0 < self.bars_count < self.min_required_bars
+    def is_present(self) -> bool:
+        """Return True if session has observed market bars."""
+        return self.bars_count > 0
+
+    @property
+    def has_full_coverage(self) -> bool:
+        """Return True if session observed bars meet or exceed nominal expected count."""
+        return self.bars_count >= self.expected_bars
+
+    @property
+    def has_partial_coverage(self) -> bool:
+        """Return True if session is present but has fewer bars than nominal expected count."""
+        return 0 < self.bars_count < self.expected_bars
 
 
 class TradingDayBlock(BaseModel):
     """Immutable representation of a full UTC calendar trading day D_i.
 
-    Contains matched Asian, London, and New York session observations.
-    Preserves intra-day session dependency without substituting missing data.
+    Tracks data availability across Asian, London, and New York sessions.
+    Answers: 'Which sessions and observations exist for this UTC trading day?'
+    Does NOT enforce hypothesis-specific statistical sufficiency.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -157,32 +174,50 @@ class TradingDayBlock(BaseModel):
     new_york: SessionObservation | None = Field(default=None, description="New York session observation")
 
     @property
-    def is_complete(self) -> bool:
-        """Return True if all 3 sessions exist and each is complete for its timeframe."""
+    def has_all_sessions(self) -> bool:
+        """Return True if all 3 sessions exist and have observed data."""
         return (
             self.asian is not None
-            and self.asian.is_complete
+            and self.asian.is_present
             and self.london is not None
-            and self.london.is_complete
+            and self.london.is_present
             and self.new_york is not None
-            and self.new_york.is_complete
+            and self.new_york.is_present
         )
+
+    @property
+    def has_full_coverage(self) -> bool:
+        """Return True if all 3 sessions have full nominal bar coverage for their timeframe."""
+        return (
+            self.has_all_sessions
+            and self.asian is not None
+            and self.asian.has_full_coverage
+            and self.london is not None
+            and self.london.has_full_coverage
+            and self.new_york is not None
+            and self.new_york.has_full_coverage
+        )
+
+    @property
+    def is_complete(self) -> bool:
+        """Data availability completeness: Return True if all 3 sessions are present."""
+        return self.has_all_sessions
 
     @property
     def is_partial(self) -> bool:
-        """Return True if at least one session exists, but day is not complete."""
+        """Return True if at least one session is present, but not all 3 sessions are present."""
         has_any = (
-            self.asian is not None
-            or self.london is not None
-            or self.new_york is not None
+            (self.asian is not None and self.asian.is_present)
+            or (self.london is not None and self.london.is_present)
+            or (self.new_york is not None and self.new_york.is_present)
         )
-        return has_any and not self.is_complete
+        return has_any and not self.has_all_sessions
 
     @property
     def is_missing(self) -> bool:
-        """Return True if no sessions exist for this date."""
-        return (
-            self.asian is None
-            and self.london is None
-            and self.new_york is None
+        """Return True if no sessions exist or no bars observed for this date."""
+        return not (
+            (self.asian is not None and self.asian.is_present)
+            or (self.london is not None and self.london.is_present)
+            or (self.new_york is not None and self.new_york.is_present)
         )

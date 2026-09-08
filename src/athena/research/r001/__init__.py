@@ -11,11 +11,11 @@ from athena.research.r001.models import (
     R001Error,
     R001SessionBuilderError,
     SessionObservation,
+    SessionState,
     SessionType,
     SessionWindow,
     TradingDayBlock,
     get_expected_session_bars,
-    get_min_required_session_bars,
 )
 from athena.research.r001.session_builder import SessionBuilder
 
@@ -30,9 +30,9 @@ __all__ = [
     "R001SessionBuilderError",
     "SessionBuilder",
     "SessionObservation",
+    "SessionState",
     "SessionType",
     "SessionWindow",
     "TradingDayBlock",
     "get_expected_session_bars",
-    "get_min_required_session_bars",
 ]
