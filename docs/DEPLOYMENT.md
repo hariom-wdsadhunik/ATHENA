@@ -208,3 +208,33 @@ ATHENA includes native PowerShell backup and restore tooling to preserve authori
 
 For complete documentation, snapshot manifest specifications, and disaster recovery scenarios, see [`docs/BACKUP_RECOVERY.md`](file:///D:/Athena/docs/BACKUP_RECOVERY.md).
 
+---
+
+## 7. Private Cloudflare Zero Trust & WARP Remote Access (DEPLOY-02.5)
+
+ATHENA uses Cloudflare Zero Trust and WARP Private Network Tunnels to provide $0 domain-free, end-to-end encrypted remote access to the workspace without exposing port 8000 to the public internet or local physical LAN.
+
+### Key Architectural Characteristics
+- **Zero Domain Spend**: Uses Cloudflare Zero Trust Team domain (`wdsadhunik.cloudflareaccess.com`) and Private DNS (`athena.internal`).
+- **Strict Loopback Binding**: FastAPI/Uvicorn remains bound strictly to `127.0.0.1:8000`.
+- **Perimeter Identity Control**: Restricts device enrollment and network access to `wdsadhunik@gmail.com`.
+- **Credential Storage**: Tunnel configuration and credentials reside strictly in `C:\ProgramData\cloudflared\` outside git tracking and local backups.
+
+### Quick Start Commands
+```powershell
+# 1. Install cloudflared daemon
+winget install --id Cloudflare.cloudflared -e --accept-package-agreements --accept-source-agreements
+
+# 2. Production configuration at C:\ProgramData\cloudflared\config.yml
+# warp-routing:
+#   enabled: true
+# ingress:
+#   - hostname: athena.internal
+#     service: http://127.0.0.1:8000
+#   - service: http_status:404
+
+# 3. Connect Cloudflare WARP client on remote device to team 'wdsadhunik'
+# 4. Open browser to http://athena.internal:8000
+```
+
+

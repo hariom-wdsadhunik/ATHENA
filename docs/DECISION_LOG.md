@@ -385,6 +385,23 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   6. **Physical Drive Failure Acknowledgement**: Documented explicitly in `docs/BACKUP_RECOVERY.md` that local backups on `D:\` do not protect against physical D: drive hardware failure, requiring offsite secondary replication.
 - **Impact**: Establishes verifiable local backup & restore tooling with 4 new unit tests (`tests/unit/test_backup_restore.py`), 0 mypy errors across 195 source files, clean ruff lint, and 5/5 GREEN CI.
 
+---
+
+### [2026-09-08] DL-0012: Private Cloudflare Zero Trust & WARP Remote Access Architecture (DEPLOY-02.5)
+
+- **Context**: ATHENA requires secure, encrypted remote access to the workspace UI and REST API for authorized single-user research management (`wdsadhunik@gmail.com`) without purchasing a custom domain, opening public firewall ports, exposing port 8000 to the public internet or local physical LAN, or modifying Python scientific backend code.
+- **Decision**:
+  - **Selected Architecture (Candidate D)**: Implemented Private Network Tunneling via Cloudflare Zero Trust, `cloudflared` Windows daemon, and Cloudflare WARP Client routing.
+  - **Why**: Zero domain cost ($0.00), zero public IP ports, zero public DNS records, full support for WebSockets, large Parquet file downloads, and long-running campaign backtests without Cloudflare Worker 50MB caps or 30ms CPU limits.
+  - **Alternatives Considered**:
+    1. *Cloudflare Workers Backend Proxy (Candidates A/B)*: Rejected due to inability to compile C-extensions (`numpy`, `pandas`, `pyarrow`), 50MB response caps, and subrequest timeouts.
+    2. *Named Tunnel Public Hostname (Candidate C)*: Rejected because Named Tunnels require a custom domain on Cloudflare DNS.
+    3. *Router Port Forwarding / Public IP*: Rejected due to high vulnerability exposure and lack of Zero Trust identity perimeter.
+  - **Trade-offs**: Remote devices must install and connect the free Cloudflare WARP client authenticated as `wdsadhunik@gmail.com` to reach `http://athena.internal:8000`.
+  - **Credentials Governance**: Configuration (`config.yml`) and tunnel credentials reside strictly in `C:\ProgramData\cloudflared\` outside git tracking and local ATHENA backups (`D:\Athena_Backups`).
+- **Impact**: Establishes zero-domain, zero-inbound-port private remote access architecture for ATHENA with 100% loopback-only binding on `127.0.0.1:8000`.
+
+
 
 
 
