@@ -5,10 +5,24 @@ cache exclusion, atomic staging, corruption detection, retention policy, and iso
 """
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+
+# Dynamically resolve repository root and script paths
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+BACKUP_SCRIPT = REPO_ROOT / "scripts" / "backup_athena.ps1"
+RESTORE_SCRIPT = REPO_ROOT / "scripts" / "restore_athena.ps1"
+
+# Resolve PowerShell binary name depending on host platform & runner
+POWERSHELL_BIN = shutil.which("pwsh") or shutil.which("powershell") or "powershell"
+
+skip_if_no_powershell = pytest.mark.skipif(
+    shutil.which("pwsh") is None and shutil.which("powershell") is None,
+    reason="PowerShell (pwsh or powershell) executable not available on test host.",
+)
 
 
 @pytest.fixture
@@ -76,17 +90,17 @@ def backup_root(tmp_path: Path) -> Path:
     return b_root
 
 
+@skip_if_no_powershell
 def test_backup_execution_and_manifest(fake_repo: Path, backup_root: Path) -> None:
     """Verify backup_athena.ps1 creates a valid snapshot and manifest."""
-    ps_script = Path("D:/Athena/scripts/backup_athena.ps1").resolve()
-    assert ps_script.is_file(), "backup_athena.ps1 missing"
+    assert BACKUP_SCRIPT.is_file(), f"backup_athena.ps1 missing at {BACKUP_SCRIPT}"
 
     cmd = [
-        "powershell",
+        POWERSHELL_BIN,
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        str(ps_script),
+        str(BACKUP_SCRIPT),
         "-RepoRoot",
         str(fake_repo),
         "-BackupRoot",
@@ -133,19 +147,19 @@ def test_backup_execution_and_manifest(fake_repo: Path, backup_root: Path) -> No
     assert ".env.example" in file_inv
 
 
+@skip_if_no_powershell
 def test_restore_verification_and_isolated_extraction(fake_repo: Path, backup_root: Path, tmp_path: Path) -> None:
     """Verify restore_athena.ps1 -VerifyOnly and extraction into isolated destination."""
-    # First create a valid backup
-    backup_script = Path("D:/Athena/scripts/backup_athena.ps1").resolve()
-    restore_script = Path("D:/Athena/scripts/restore_athena.ps1").resolve()
+    assert BACKUP_SCRIPT.is_file(), f"backup_athena.ps1 missing at {BACKUP_SCRIPT}"
+    assert RESTORE_SCRIPT.is_file(), f"restore_athena.ps1 missing at {RESTORE_SCRIPT}"
 
     res_b = subprocess.run(
         [
-            "powershell",
+            POWERSHELL_BIN,
             "-ExecutionPolicy",
             "Bypass",
             "-File",
-            str(backup_script),
+            str(BACKUP_SCRIPT),
             "-RepoRoot",
             str(fake_repo),
             "-BackupRoot",
@@ -159,11 +173,11 @@ def test_restore_verification_and_isolated_extraction(fake_repo: Path, backup_ro
     # Test 1: VerifyOnly
     res_v = subprocess.run(
         [
-            "powershell",
+            POWERSHELL_BIN,
             "-ExecutionPolicy",
             "Bypass",
             "-File",
-            str(restore_script),
+            str(RESTORE_SCRIPT),
             "-BackupRoot",
             str(backup_root),
             "-VerifyOnly",
@@ -178,11 +192,11 @@ def test_restore_verification_and_isolated_extraction(fake_repo: Path, backup_ro
     isolated_dest = tmp_path / "restored_athena"
     res_r = subprocess.run(
         [
-            "powershell",
+            POWERSHELL_BIN,
             "-ExecutionPolicy",
             "Bypass",
             "-File",
-            str(restore_script),
+            str(RESTORE_SCRIPT),
             "-BackupRoot",
             str(backup_root),
             "-Destination",
@@ -203,18 +217,19 @@ def test_restore_verification_and_isolated_extraction(fake_repo: Path, backup_ro
     assert not (isolated_dest / "secret.key").exists()
 
 
+@skip_if_no_powershell
 def test_corrupted_archive_rejection(fake_repo: Path, backup_root: Path) -> None:
     """Verify restore_athena.ps1 rejects corrupted backup archives (FAIL CLOSED)."""
-    backup_script = Path("D:/Athena/scripts/backup_athena.ps1").resolve()
-    restore_script = Path("D:/Athena/scripts/restore_athena.ps1").resolve()
+    assert BACKUP_SCRIPT.is_file(), f"backup_athena.ps1 missing at {BACKUP_SCRIPT}"
+    assert RESTORE_SCRIPT.is_file(), f"restore_athena.ps1 missing at {RESTORE_SCRIPT}"
 
     subprocess.run(
         [
-            "powershell",
+            POWERSHELL_BIN,
             "-ExecutionPolicy",
             "Bypass",
             "-File",
-            str(backup_script),
+            str(BACKUP_SCRIPT),
             "-RepoRoot",
             str(fake_repo),
             "-BackupRoot",
@@ -233,11 +248,11 @@ def test_corrupted_archive_rejection(fake_repo: Path, backup_root: Path) -> None
     # Run restore verification
     res_corrupt = subprocess.run(
         [
-            "powershell",
+            POWERSHELL_BIN,
             "-ExecutionPolicy",
             "Bypass",
             "-File",
-            str(restore_script),
+            str(RESTORE_SCRIPT),
             "-BackupRoot",
             str(backup_root),
             "-VerifyOnly",
@@ -250,19 +265,20 @@ def test_corrupted_archive_rejection(fake_repo: Path, backup_root: Path) -> None
     assert "SHA256 mismatch" in res_corrupt.stderr or "CORRUPTION" in res_corrupt.stderr
 
 
+@skip_if_no_powershell
 def test_retention_policy_pruning(fake_repo: Path, backup_root: Path) -> None:
     """Verify retention logic maintains specified snapshot quota and never deletes last valid copy."""
-    backup_script = Path("D:/Athena/scripts/backup_athena.ps1").resolve()
+    assert BACKUP_SCRIPT.is_file(), f"backup_athena.ps1 missing at {BACKUP_SCRIPT}"
 
     # Create 3 snapshots with quota = 2
     for _i in range(3):
         res = subprocess.run(
             [
-                "powershell",
+                POWERSHELL_BIN,
                 "-ExecutionPolicy",
                 "Bypass",
                 "-File",
-                str(backup_script),
+                str(BACKUP_SCRIPT),
                 "-RepoRoot",
                 str(fake_repo),
                 "-BackupRoot",
