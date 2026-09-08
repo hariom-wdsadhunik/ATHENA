@@ -7,6 +7,7 @@ cache exclusion, atomic staging, corruption detection, retention policy, and iso
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,8 +21,8 @@ RESTORE_SCRIPT = REPO_ROOT / "scripts" / "restore_athena.ps1"
 POWERSHELL_BIN = shutil.which("pwsh") or shutil.which("powershell") or "powershell"
 
 skip_if_no_powershell = pytest.mark.skipif(
-    shutil.which("pwsh") is None and shutil.which("powershell") is None,
-    reason="PowerShell (pwsh or powershell) executable not available on test host.",
+    sys.platform != "win32" or (shutil.which("pwsh") is None and shutil.which("powershell") is None),
+    reason="ATHENA backup and restore scripts target Windows host PowerShell environment.",
 )
 
 
