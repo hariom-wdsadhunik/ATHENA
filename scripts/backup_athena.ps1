@@ -99,7 +99,7 @@ Write-Host "--> Scanning authoritative source files..."
 $fileInventory = @{}
 $totalSourceBytes = 0
 
-$allItems = Get-ChildItem -Path $RepoRoot -Recurse -File -ErrorAction SilentlyContinue
+$allItems = Get-ChildItem -Path $RepoRoot -Recurse -File -Force -ErrorAction SilentlyContinue
 
 foreach ($item in $allItems) {
     $relPath = $item.FullName.Substring($RepoRoot.Length).TrimStart("\", "/")
@@ -183,7 +183,7 @@ if (Test-Path $artifactsStagingPath) {
 }
 
 # C. Config Templates Archive (Root files: .env.example, pyproject.toml, docker-compose.yml, Dockerfile)
-$rootFiles = Get-ChildItem -Path $dataStaging -File
+$rootFiles = Get-ChildItem -Path $dataStaging -File -Force
 if ($rootFiles.Count -gt 0) {
     $configZip = Join-Path $archiveDir "config.zip"
     Compress-Archive -Path $rootFiles.FullName -DestinationPath $configZip -CompressionLevel Optimal -Force
