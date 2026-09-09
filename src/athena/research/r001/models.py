@@ -221,3 +221,32 @@ class TradingDayBlock(BaseModel):
             or (self.london is not None and self.london.is_present)
             or (self.new_york is not None and self.new_york.is_present)
         )
+
+
+class R001CategoricalMCResult(BaseModel):
+    """Immutable result container for Phase 3 Categorical Monte Carlo Methodological Validation ($MC_5$)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    validation_id: str = Field(min_length=1, description="Unique validation identifier")
+    hypothesis_name: str = Field(min_length=1, description="Target hypothesis name (H3 or H4)")
+    random_seed: int = Field(description="RNG random seed for deterministic reproduction")
+    simulation_count: int = Field(gt=0, description="Total number of Monte Carlo simulation iterations")
+    sample_size_n: int = Field(gt=0, description="Number of trading days per simulation block")
+    null_probabilities: list[float] = Field(description="Base probabilities per group [Asian, London, NY]")
+    valid_simulations: int = Field(ge=0, description="Number of successfully executed simulation trials")
+    invalid_simulations: int = Field(ge=0, description="Number of failed/degenerate simulation trials")
+    rejection_count: int = Field(ge=0, description="Number of simulations where omnibus p < alpha")
+    empirical_rejection_rate: float = Field(ge=0.0, le=1.0, description="Empirical rejection rate (power or alpha)")
+    expected_alpha: float = Field(gt=0.0, lt=1.0, description="Configured alpha significance threshold")
+    tolerance: float = Field(ge=0.0, description="Allowable margin of error around expected alpha")
+    mean_statistic: float = Field(ge=0.0, description="Mean omnibus test statistic across simulations")
+    median_p_value: float = Field(ge=0.0, le=1.0, description="Median omnibus p-value across simulations")
+    runtime_seconds: float = Field(ge=0.0, description="Validation execution runtime in seconds")
+    status: str = Field(description="Validation status ('PASS', 'FAIL', 'DEGENERATE')")
+    failure_reason: str | None = Field(default=None, description="Detailed failure explanation if status != 'PASS'")
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize validation result to dictionary."""
+        return self.model_dump()
+

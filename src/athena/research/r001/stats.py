@@ -37,6 +37,29 @@ class WilcoxonResult:
     zero_diff_count: int
 
 
+@dataclass(frozen=True)
+class CochranQResult:
+    """Immutable result container for Cochran's Q omnibus test."""
+
+    statistic: float
+    p_value: float
+    df: int
+    num_blocks: int
+    num_groups: int
+
+
+@dataclass(frozen=True)
+class McNemarResult:
+    """Immutable result container for McNemar's test on paired binary observations."""
+
+    statistic: float
+    p_value: float
+    num_pairs: int
+    discordant_count: int
+    method: str
+
+
+
 def kendalls_w(matrix: np.ndarray) -> float:
     """Calculate Kendall's W (Coefficient of Concordance) for an N x k matrix of matched observations.
 
@@ -205,3 +228,124 @@ def holm_bonferroni_adjust(p_values: Sequence[float]) -> list[float]:
     # Re-sort back to original order
     adjusted_indexed.sort(key=lambda x: x[0])
     return [p for _, p in adjusted_indexed]
+
+
+def cochran_q_test(matrix: np.ndarray) -> CochranQResult:
+    """Execute Cochran's Q test across N matched blocks and k binary groups (k >= 3).
+
+    Formula:
+        Q = (k - 1) * [ k * sum(C_j^2) - (sum C_j)^2 ] / [ k * sum(R_i) - sum(R_i^2) ]
+        where C_j is column sum for group j, and R_i is row sum for block i.
+
+    Parameters:
+        matrix: N x k numpy array of binary observations (0 or 1).
+
+    Returns:
+        CochranQResult containing statistic, p_value, df, num_blocks, num_groups.
+    """
+    if matrix.ndim != 2:
+        raise ValueError(f"Matrix must be 2D N x k array, got shape {matrix.shape}")
+
+    n, k = matrix.shape
+    if k < 3:
+        raise ValueError(f"Cochran Q test requires at least k=3 groups, got k={k}")
+
+    if n < 2:
+        raise ValueError(f"Cochran Q test requires at least N=2 matched blocks, got N={n}")
+
+    if not np.isfinite(matrix).all():
+        raise ValueError("Matrix contains non-finite values (NaN or Inf)")
+
+    if not np.isin(matrix, [0, 1]).all():
+        raise ValueError("Cochran Q test requires binary 0/1 observations")
+
+    c_j = np.sum(matrix, axis=0, dtype=np.float64)
+    r_i = np.sum(matrix, axis=1, dtype=np.float64)
+
+    sum_c = np.sum(c_j)
+    sum_c_sq = np.sum(c_j**2)
+    sum_r = np.sum(r_i)
+    sum_r_sq = np.sum(r_i**2)
+
+    denom = float(k * sum_r - sum_r_sq)
+    if denom <= 1e-12:
+        # Zero row-wise variance (all rows are all-0 or all-1)
+        return CochranQResult(statistic=0.0, p_value=1.0, df=k - 1, num_blocks=n, num_groups=k)
+
+    num = float((k - 1) * (k * sum_c_sq - sum_c**2))
+    q_stat = max(0.0, float(num / denom))
+    df_val = k - 1
+    p_val = float(ss.chi2.sf(q_stat, df=df_val))
+
+    if math.isnan(q_stat) or math.isnan(p_val):
+        q_stat = 0.0
+        p_val = 1.0
+
+    return CochranQResult(
+        statistic=q_stat,
+        p_value=p_val,
+        df=df_val,
+        num_blocks=n,
+        num_groups=k,
+    )
+
+
+def mcnemar_test(x: np.ndarray, y: np.ndarray, exact_threshold: int = 25) -> McNemarResult:
+    """Execute McNemar's test for paired binary observations x and y.
+
+    Parameters:
+        x, y: 1D numpy arrays of binary observations (0 or 1) of length N.
+        exact_threshold: Minimum discordant pair count (b + c) to use asymptotic chi-square.
+                         Below threshold, uses exact binomial test.
+
+    Returns:
+        McNemarResult container.
+    """
+    if x.ndim != 1 or y.ndim != 1:
+        raise ValueError(f"x and y must be 1D arrays, got shapes {x.shape} and {y.shape}")
+
+    if len(x) != len(y):
+        raise ValueError(f"Mismatched pair lengths: len(x)={len(x)} != len(y)={len(y)}")
+
+    n = len(x)
+    if n < 2:
+        raise ValueError(f"McNemar test requires at least 2 pairs, got {n}")
+
+    if not np.isfinite(x).all() or not np.isfinite(y).all():
+        raise ValueError("Inputs contain non-finite values (NaN or Inf)")
+
+    if not np.isin(x, [0, 1]).all() or not np.isin(y, [0, 1]).all():
+        raise ValueError("McNemar test requires binary 0/1 observations")
+
+    b = int(np.sum((x == 1) & (y == 0)))
+    c = int(np.sum((x == 0) & (y == 1)))
+    n_disc = b + c
+
+    if n_disc == 0:
+        return McNemarResult(statistic=0.0, p_value=1.0, num_pairs=n, discordant_count=0, method="exact")
+
+    if n_disc < exact_threshold:
+        # Exact binomial test under H0: p=0.5
+        b_res = ss.binomtest(b, n_disc, p=0.5)
+        stat_val = float(min(b, c))
+        p_val = float(b_res.pvalue)
+        method_str = "exact"
+    else:
+        # Asymptotic chi-square test with Edwards continuity correction
+        chi2 = float(((abs(b - c) - 1.0) ** 2) / float(n_disc))
+        stat_val = float(max(0.0, chi2))
+        p_val = float(ss.chi2.sf(stat_val, df=1))
+        method_str = "asymptotic"
+
+    if math.isnan(stat_val) or math.isnan(p_val):
+        stat_val = 0.0
+        p_val = 1.0
+
+    return McNemarResult(
+        statistic=stat_val,
+        p_value=p_val,
+        num_pairs=n,
+        discordant_count=n_disc,
+        method=method_str,
+    )
+

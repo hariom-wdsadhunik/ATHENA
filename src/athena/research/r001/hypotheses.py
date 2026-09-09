@@ -14,13 +14,17 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from athena.research.r001.data_contract import R001DataContract
 from athena.research.r001.models import (
+    R001CategoricalMCResult,
     SessionObservation,
+    SessionType,
     TradingDayBlock,
 )
 from athena.research.r001.session_builder import SessionBuilder
 from athena.research.r001.stats import (
+    cochran_q_test,
     friedman_test,
     holm_bonferroni_adjust,
+    mcnemar_test,
     paired_wilcoxon_test,
 )
 
@@ -96,6 +100,88 @@ class H2Result(BaseModel):
     pairwise_results: list[PairwiseResult]
     session_means: dict[str, float]
     session_medians: dict[str, float]
+
+
+class H3Result(BaseModel):
+    """Immutable evaluation result for Hypothesis H3 (Price Reversal Frequency)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    hypothesis_id: str = Field(default="H3")
+    dataset_id: str = Field(min_length=1)
+    symbol: str = Field(min_length=1)
+    timeframe: str = Field(min_length=1)
+    metric_name: str = Field(default="PriceReversalFrequency")
+    status: StatisticalResultStatus
+    total_trading_days: int = Field(ge=0)
+    matched_days_count: int = Field(ge=0)
+    excluded_days_count: int = Field(ge=0)
+    missing_session_counts: dict[str, int]
+    omnibus_statistic: float
+    omnibus_p_value: float
+    degrees_of_freedom: int = Field(default=2)
+    alpha: float = Field(default=0.01)
+    omnibus_significant: bool
+    pairwise_results: list[PairwiseResult]
+    session_reversal_rates: dict[str, float]
+
+
+class H4Result(BaseModel):
+    """Immutable evaluation result for Hypothesis H4 (Breakout Frequency)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    hypothesis_id: str = Field(default="H4")
+    dataset_id: str = Field(min_length=1)
+    symbol: str = Field(min_length=1)
+    timeframe: str = Field(min_length=1)
+    metric_name: str = Field(default="AsianBreakoutFrequency")
+    status: StatisticalResultStatus
+    total_trading_days: int = Field(ge=0)
+    matched_days_count: int = Field(ge=0)
+    excluded_days_count: int = Field(ge=0)
+    missing_session_counts: dict[str, int]
+    omnibus_statistic: float
+    omnibus_p_value: float
+    degrees_of_freedom: int = Field(default=2)
+    alpha: float = Field(default=0.01)
+    omnibus_significant: bool
+    pairwise_results: list[PairwiseResult]
+    session_breakout_rates: dict[str, float]
+
+
+def compute_session_reversal(obs: SessionObservation) -> bool:
+    """Compute binary Price Reversal Indicator for a session observation.
+
+    Formula: Returns True (1) if session range > 0 and body / range < 0.50 (price retraced > 50% of range).
+    Returns False (0) otherwise.
+    """
+    rng = obs.high_price - obs.low_price
+    if rng <= 0.0 or obs.open_price <= 0.0:
+        return False
+    body = abs(obs.close_price - obs.open_price)
+    return bool(body / rng < 0.50)
+
+
+def compute_session_breakout(obs: SessionObservation, asian_high: float, asian_low: float) -> bool:
+    """Compute binary Asian Range Breakout Indicator for a session observation.
+
+    Safety Invariant:
+        Asian session itself (session_type == ASIAN) is the reference range generator and CANNOT breakout of its own range.
+        Always returns False for ASIAN.
+
+    For London and New York sessions:
+        Returns True (1) if close_price > asian_high or close_price < asian_low.
+        Returns False (0) otherwise.
+    """
+    if obs.session_type == SessionType.ASIAN:
+        return False
+
+    if asian_high <= asian_low or asian_high <= 0.0:
+        return False
+
+    return bool(obs.close_price > asian_high or obs.close_price < asian_low)
+
 
 
 def compute_session_volatility(obs: SessionObservation) -> float:
@@ -417,6 +503,505 @@ class H2Engine:
             pairwise_results=pairwise_results,
             session_means=session_means,
             session_medians=session_medians,
+        )
+
+
+class H3Engine:
+    """Statistical evaluation engine for Hypothesis H3 (Price Reversal Frequency)."""
+
+    @classmethod
+    def evaluate_matrix(
+        cls,
+        matrix: np.ndarray,
+        dataset_id: str = "UNKNOWN",
+        symbol: str = "UNKNOWN",
+        timeframe: str = "1m",
+        alpha: float = 0.01,
+        total_days: int | None = None,
+        missing_counts: dict[str, int] | None = None,
+    ) -> H3Result:
+        """Evaluate Hypothesis H3 across an N x 3 binary matrix [Asian, London, NY]."""
+        n, k = matrix.shape if matrix.ndim == 2 else (0, 0)
+        tot_days = total_days if total_days is not None else n
+        miss_counts = missing_counts if missing_counts is not None else {"Asian": 0, "London": 0, "New York": 0}
+        excluded_count = tot_days - n
+
+        if n < 2 or k != 3:
+            return H3Result(
+                dataset_id=dataset_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                status=StatisticalResultStatus.INSUFFICIENT_DATA,
+                total_trading_days=tot_days,
+                matched_days_count=n,
+                excluded_days_count=excluded_count,
+                missing_session_counts=miss_counts,
+                omnibus_statistic=0.0,
+                omnibus_p_value=1.0,
+                degrees_of_freedom=2,
+                alpha=alpha,
+                omnibus_significant=False,
+                pairwise_results=[],
+                session_reversal_rates={"Asian": 0.0, "London": 0.0, "New York": 0.0},
+            )
+
+        try:
+            q_res = cochran_q_test(matrix)
+        except Exception:
+            return H3Result(
+                dataset_id=dataset_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                status=StatisticalResultStatus.DEGENERATE,
+                total_trading_days=tot_days,
+                matched_days_count=n,
+                excluded_days_count=excluded_count,
+                missing_session_counts=miss_counts,
+                omnibus_statistic=0.0,
+                omnibus_p_value=1.0,
+                degrees_of_freedom=2,
+                alpha=alpha,
+                omnibus_significant=False,
+                pairwise_results=[],
+                session_reversal_rates={"Asian": 0.0, "London": 0.0, "New York": 0.0},
+            )
+
+        pairs_def = [
+            ("Asian_vs_London", 0, 1),
+            ("Asian_vs_NY", 0, 2),
+            ("London_vs_NY", 1, 2),
+        ]
+        raw_p_values: list[float] = []
+        mcnemar_outputs = []
+
+        for pair_name, c1, c2 in pairs_def:
+            m_res = mcnemar_test(matrix[:, c1], matrix[:, c2])
+            raw_p_values.append(m_res.p_value)
+            mcnemar_outputs.append((pair_name, m_res))
+
+        adjusted_p_values = holm_bonferroni_adjust(raw_p_values)
+
+        pairwise_results: list[PairwiseResult] = []
+        for (pair_name, m_res), raw_p, adj_p in zip(mcnemar_outputs, raw_p_values, adjusted_p_values, strict=True):
+            pw_res = PairwiseResult(
+                pair_name=pair_name,
+                statistic=m_res.statistic,
+                raw_p_value=raw_p,
+                adjusted_p_value=adj_p,
+                num_pairs=m_res.num_pairs,
+                zero_diff_count=max(0, m_res.num_pairs - m_res.discordant_count),
+                is_significant=bool(adj_p < alpha),
+            )
+            pairwise_results.append(pw_res)
+
+        rev_rates = {
+            "Asian": float(np.mean(matrix[:, 0])),
+            "London": float(np.mean(matrix[:, 1])),
+            "New York": float(np.mean(matrix[:, 2])),
+        }
+
+        omnibus_sig = bool(q_res.p_value < alpha)
+
+        return H3Result(
+            dataset_id=dataset_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            status=StatisticalResultStatus.VALID,
+            total_trading_days=tot_days,
+            matched_days_count=n,
+            excluded_days_count=excluded_count,
+            missing_session_counts=miss_counts,
+            omnibus_statistic=q_res.statistic,
+            omnibus_p_value=q_res.p_value,
+            degrees_of_freedom=q_res.df,
+            alpha=alpha,
+            omnibus_significant=omnibus_sig,
+            pairwise_results=pairwise_results,
+            session_reversal_rates=rev_rates,
+        )
+
+    @classmethod
+    def evaluate_blocks(
+        cls,
+        blocks: list[TradingDayBlock],
+        dataset_id: str = "UNKNOWN",
+        symbol: str = "UNKNOWN",
+        timeframe: str = "1m",
+        alpha: float = 0.01,
+    ) -> H3Result:
+        """Evaluate Hypothesis H3 across a sequence of TradingDayBlock structures."""
+        total_days = len(blocks)
+        missing_counts = {"Asian": 0, "London": 0, "New York": 0}
+        matched_blocks: list[TradingDayBlock] = []
+
+        for block in blocks:
+            if block.asian is None or not block.asian.is_present:
+                missing_counts["Asian"] += 1
+            if block.london is None or not block.london.is_present:
+                missing_counts["London"] += 1
+            if block.new_york is None or not block.new_york.is_present:
+                missing_counts["New York"] += 1
+
+            if block.has_all_sessions:
+                matched_blocks.append(block)
+
+        matched_count = len(matched_blocks)
+        if matched_count < 2:
+            return cls.evaluate_matrix(
+                matrix=np.zeros((0, 3)),
+                dataset_id=dataset_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                alpha=alpha,
+                total_days=total_days,
+                missing_counts=missing_counts,
+            )
+
+        matrix = np.zeros((matched_count, 3), dtype=np.float64)
+        for i, block in enumerate(matched_blocks):
+            assert block.asian is not None and block.london is not None and block.new_york is not None
+            matrix[i, 0] = 1.0 if compute_session_reversal(block.asian) else 0.0
+            matrix[i, 1] = 1.0 if compute_session_reversal(block.london) else 0.0
+            matrix[i, 2] = 1.0 if compute_session_reversal(block.new_york) else 0.0
+
+        return cls.evaluate_matrix(
+            matrix=matrix,
+            dataset_id=dataset_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            alpha=alpha,
+            total_days=total_days,
+            missing_counts=missing_counts,
+        )
+
+
+class H4Engine:
+    """Statistical evaluation engine for Hypothesis H4 (Asian Range Breakout Frequency)."""
+
+    @classmethod
+    def evaluate_matrix(
+        cls,
+        matrix: np.ndarray,
+        dataset_id: str = "UNKNOWN",
+        symbol: str = "UNKNOWN",
+        timeframe: str = "1m",
+        alpha: float = 0.01,
+        total_days: int | None = None,
+        missing_counts: dict[str, int] | None = None,
+    ) -> H4Result:
+        """Evaluate Hypothesis H4 across an N x 3 binary matrix [Asian, London, NY].
+
+        Firewall Invariant:
+            Asian column (col 0) is reference generator, forced to 0.
+        """
+        n, k = matrix.shape if matrix.ndim == 2 else (0, 0)
+        tot_days = total_days if total_days is not None else n
+        miss_counts = missing_counts if missing_counts is not None else {"Asian": 0, "London": 0, "New York": 0}
+        excluded_count = tot_days - n
+
+        if n < 2 or k != 3:
+            return H4Result(
+                dataset_id=dataset_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                status=StatisticalResultStatus.INSUFFICIENT_DATA,
+                total_trading_days=tot_days,
+                matched_days_count=n,
+                excluded_days_count=excluded_count,
+                missing_session_counts=miss_counts,
+                omnibus_statistic=0.0,
+                omnibus_p_value=1.0,
+                degrees_of_freedom=2,
+                alpha=alpha,
+                omnibus_significant=False,
+                pairwise_results=[],
+                session_breakout_rates={"Asian": 0.0, "London": 0.0, "New York": 0.0},
+            )
+
+        # Enforce firewall invariant: Asian session cannot breakout of its own reference range
+        mat_clean = matrix.copy()
+        mat_clean[:, 0] = 0.0
+
+        try:
+            q_res = cochran_q_test(mat_clean)
+        except Exception:
+            return H4Result(
+                dataset_id=dataset_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                status=StatisticalResultStatus.DEGENERATE,
+                total_trading_days=tot_days,
+                matched_days_count=n,
+                excluded_days_count=excluded_count,
+                missing_session_counts=miss_counts,
+                omnibus_statistic=0.0,
+                omnibus_p_value=1.0,
+                degrees_of_freedom=2,
+                alpha=alpha,
+                omnibus_significant=False,
+                pairwise_results=[],
+                session_breakout_rates={"Asian": 0.0, "London": 0.0, "New York": 0.0},
+            )
+
+        pairs_def = [
+            ("Asian_vs_London", 0, 1),
+            ("Asian_vs_NY", 0, 2),
+            ("London_vs_NY", 1, 2),
+        ]
+        raw_p_values: list[float] = []
+        mcnemar_outputs = []
+
+        for pair_name, c1, c2 in pairs_def:
+            m_res = mcnemar_test(mat_clean[:, c1], mat_clean[:, c2])
+            raw_p_values.append(m_res.p_value)
+            mcnemar_outputs.append((pair_name, m_res))
+
+        adjusted_p_values = holm_bonferroni_adjust(raw_p_values)
+
+        pairwise_results: list[PairwiseResult] = []
+        for (pair_name, m_res), raw_p, adj_p in zip(mcnemar_outputs, raw_p_values, adjusted_p_values, strict=True):
+            pw_res = PairwiseResult(
+                pair_name=pair_name,
+                statistic=m_res.statistic,
+                raw_p_value=raw_p,
+                adjusted_p_value=adj_p,
+                num_pairs=m_res.num_pairs,
+                zero_diff_count=max(0, m_res.num_pairs - m_res.discordant_count),
+                is_significant=bool(adj_p < alpha),
+            )
+            pairwise_results.append(pw_res)
+
+        brk_rates = {
+            "Asian": float(np.mean(mat_clean[:, 0])),
+            "London": float(np.mean(mat_clean[:, 1])),
+            "New York": float(np.mean(mat_clean[:, 2])),
+        }
+
+        omnibus_sig = bool(q_res.p_value < alpha)
+
+        return H4Result(
+            dataset_id=dataset_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            status=StatisticalResultStatus.VALID,
+            total_trading_days=tot_days,
+            matched_days_count=n,
+            excluded_days_count=excluded_count,
+            missing_session_counts=miss_counts,
+            omnibus_statistic=q_res.statistic,
+            omnibus_p_value=q_res.p_value,
+            degrees_of_freedom=q_res.df,
+            alpha=alpha,
+            omnibus_significant=omnibus_sig,
+            pairwise_results=pairwise_results,
+            session_breakout_rates=brk_rates,
+        )
+
+    @classmethod
+    def evaluate_blocks(
+        cls,
+        blocks: list[TradingDayBlock],
+        dataset_id: str = "UNKNOWN",
+        symbol: str = "UNKNOWN",
+        timeframe: str = "1m",
+        alpha: float = 0.01,
+    ) -> H4Result:
+        """Evaluate Hypothesis H4 across a sequence of TradingDayBlock structures."""
+        total_days = len(blocks)
+        missing_counts = {"Asian": 0, "London": 0, "New York": 0}
+        matched_blocks: list[TradingDayBlock] = []
+
+        for block in blocks:
+            if block.asian is None or not block.asian.is_present:
+                missing_counts["Asian"] += 1
+            if block.london is None or not block.london.is_present:
+                missing_counts["London"] += 1
+            if block.new_york is None or not block.new_york.is_present:
+                missing_counts["New York"] += 1
+
+            if block.has_all_sessions:
+                matched_blocks.append(block)
+
+        matched_count = len(matched_blocks)
+        if matched_count < 2:
+            return cls.evaluate_matrix(
+                matrix=np.zeros((0, 3)),
+                dataset_id=dataset_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                alpha=alpha,
+                total_days=total_days,
+                missing_counts=missing_counts,
+            )
+
+        matrix = np.zeros((matched_count, 3), dtype=np.float64)
+        for i, block in enumerate(matched_blocks):
+            assert block.asian is not None and block.london is not None and block.new_york is not None
+            a_high = block.asian.high_price
+            a_low = block.asian.low_price
+
+            matrix[i, 0] = 0.0  # Asian is reference
+            matrix[i, 1] = 1.0 if compute_session_breakout(block.london, a_high, a_low) else 0.0
+            matrix[i, 2] = 1.0 if compute_session_breakout(block.new_york, a_high, a_low) else 0.0
+
+        return cls.evaluate_matrix(
+            matrix=matrix,
+            dataset_id=dataset_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            alpha=alpha,
+            total_days=total_days,
+            missing_counts=missing_counts,
+        )
+
+
+class R001CategoricalMCValidator:
+    """Phase 3 Methodological Monte Carlo Validation Engine for Categorical Machinery ($MC_1$ - $MC_5$)."""
+
+    @classmethod
+    def permute_session_labels(cls, matrix: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+        """Execute block-preserving session label permutation ($MC_3$).
+
+        Shuffles columns independently WITHIN each trading day row i, preserving row sums R_i.
+        """
+        n, k = matrix.shape
+        permuted = matrix.copy()
+        for i in range(n):
+            rng.shuffle(permuted[i])
+        return permuted
+
+    @classmethod
+    def run_null_validation(
+        cls,
+        hypothesis_name: str = "H3",
+        sample_size_n: int = 100,
+        simulation_count: int = 500,
+        null_prob: float = 0.40,
+        alpha: float = 0.05,
+        random_seed: int = 42,
+        tolerance: float = 0.03,
+    ) -> R001CategoricalMCResult:
+        """Execute MC-1 Null Distribution Validation under H0 (p_Asian = p_London = p_NY = null_prob)."""
+        import time
+        start_t = time.perf_counter()
+
+        rng = np.random.default_rng(random_seed)
+        valid_count = 0
+        invalid_count = 0
+        rejection_count = 0
+        statistics: list[float] = []
+        p_values: list[float] = []
+
+        probs = [null_prob, null_prob, null_prob]
+
+        for _ in range(simulation_count):
+            matrix = (rng.random((sample_size_n, 3)) < probs).astype(np.float64)
+            try:
+                q_res = cochran_q_test(matrix)
+                valid_count += 1
+                statistics.append(q_res.statistic)
+                p_values.append(q_res.p_value)
+                if q_res.p_value < alpha:
+                    rejection_count += 1
+            except Exception:
+                invalid_count += 1
+
+        elapsed = time.perf_counter() - start_t
+        emp_rate = float(rejection_count / valid_count) if valid_count > 0 else 0.0
+        mean_stat = float(np.mean(statistics)) if statistics else 0.0
+        median_p = float(np.median(p_values)) if p_values else 1.0
+
+        diff = abs(emp_rate - alpha)
+        status = "PASS" if diff <= tolerance and valid_count == simulation_count else "FAIL"
+        fail_reason = None
+        if status != "PASS":
+            fail_reason = f"Empirical rejection rate ({emp_rate:.4f}) outside expected alpha ({alpha}) +/- tolerance ({tolerance})"
+
+        return R001CategoricalMCResult(
+            validation_id=f"MC_NULL_{hypothesis_name}_{random_seed}",
+            hypothesis_name=hypothesis_name,
+            random_seed=random_seed,
+            simulation_count=simulation_count,
+            sample_size_n=sample_size_n,
+            null_probabilities=probs,
+            valid_simulations=valid_count,
+            invalid_simulations=invalid_count,
+            rejection_count=rejection_count,
+            empirical_rejection_rate=emp_rate,
+            expected_alpha=alpha,
+            tolerance=tolerance,
+            mean_statistic=mean_stat,
+            median_p_value=median_p,
+            runtime_seconds=round(elapsed, 4),
+            status=status,
+            failure_reason=fail_reason,
+        )
+
+    @classmethod
+    def run_known_effect_validation(
+        cls,
+        hypothesis_name: str = "H3",
+        sample_size_n: int = 100,
+        simulation_count: int = 500,
+        probs: list[float] | None = None,
+        alpha: float = 0.05,
+        random_seed: int = 42,
+        min_power: float = 0.70,
+    ) -> R001CategoricalMCResult:
+        """Execute MC-2 Known-Effect / Power Validation under H1 (p_Asian != p_London != p_NY)."""
+        import time
+        start_t = time.perf_counter()
+
+        if probs is None:
+            probs = [0.20, 0.50, 0.60]
+
+        rng = np.random.default_rng(random_seed)
+        valid_count = 0
+        invalid_count = 0
+        rejection_count = 0
+        statistics: list[float] = []
+        p_values: list[float] = []
+
+        for _ in range(simulation_count):
+            matrix = (rng.random((sample_size_n, 3)) < probs).astype(np.float64)
+            try:
+                q_res = cochran_q_test(matrix)
+                valid_count += 1
+                statistics.append(q_res.statistic)
+                p_values.append(q_res.p_value)
+                if q_res.p_value < alpha:
+                    rejection_count += 1
+            except Exception:
+                invalid_count += 1
+
+        elapsed = time.perf_counter() - start_t
+        emp_rate = float(rejection_count / valid_count) if valid_count > 0 else 0.0
+        mean_stat = float(np.mean(statistics)) if statistics else 0.0
+        median_p = float(np.median(p_values)) if p_values else 1.0
+
+        status = "PASS" if emp_rate >= min_power and valid_count == simulation_count else "FAIL"
+        fail_reason = None
+        if status != "PASS":
+            fail_reason = f"Empirical statistical power ({emp_rate:.4f}) below minimum required ({min_power})"
+
+        return R001CategoricalMCResult(
+            validation_id=f"MC_POWER_{hypothesis_name}_{random_seed}",
+            hypothesis_name=hypothesis_name,
+            random_seed=random_seed,
+            simulation_count=simulation_count,
+            sample_size_n=sample_size_n,
+            null_probabilities=probs,
+            valid_simulations=valid_count,
+            invalid_simulations=invalid_count,
+            rejection_count=rejection_count,
+            empirical_rejection_rate=emp_rate,
+            expected_alpha=alpha,
+            tolerance=min_power,
+            mean_statistic=mean_stat,
+            median_p_value=median_p,
+            runtime_seconds=round(elapsed, 4),
+            status=status,
+            failure_reason=fail_reason,
         )
 
 

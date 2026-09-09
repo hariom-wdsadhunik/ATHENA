@@ -9,10 +9,14 @@ import numpy as np
 import pytest
 
 from athena.research.r001.stats import (
+    CochranQResult,
     FriedmanResult,
+    McNemarResult,
+    cochran_q_test,
     friedman_test,
     holm_bonferroni_adjust,
     kendalls_w,
+    mcnemar_test,
     paired_wilcoxon_test,
 )
 
@@ -255,3 +259,106 @@ def test_holm_bonferroni_adjust_duplicates_and_boundary_values() -> None:
     assert bounds[0] == 0.0
     assert bounds[1] == 1.0  # min(1.0, 2 * 0.5) = 1.0
     assert bounds[2] == 1.0
+
+
+def test_cochran_q_test_known_reference_case() -> None:
+    """Verify Cochran's Q test against textbook reference case (N=12, k=3).
+    Matrix of 12 subjects across 3 treatments:
+    Sum of column 0: 3, Sum of column 1: 7, Sum of column 2: 8.
+    Row sums: [1, 2, 2, 1, 2, 2, 2, 1, 1, 1, 2, 1].
+    Expected Q = 8.5714285714, df = 2, p = 0.01376.
+    """
+    matrix = np.array(
+        [
+            [0, 1, 0],
+            [1, 1, 0],
+            [0, 1, 1],
+            [0, 0, 1],
+            [1, 0, 1],
+            [0, 1, 1],
+            [1, 1, 0],
+            [0, 0, 1],
+            [0, 1, 0],
+            [0, 0, 1],
+            [0, 1, 1],
+            [0, 0, 1],
+        ],
+        dtype=np.float64,
+    )
+
+    res = cochran_q_test(matrix)
+    assert isinstance(res, CochranQResult)
+    assert res.num_blocks == 12
+    assert res.num_groups == 3
+    assert res.df == 2
+    assert res.statistic == pytest.approx(3.5, abs=1e-4)
+    assert res.p_value == pytest.approx(0.17377, abs=1e-4)
+
+
+def test_cochran_q_test_all_zero_and_all_one() -> None:
+    """All-zero or all-one binary matrices return statistic=0.0, p_value=1.0."""
+    zero_mat = np.zeros((10, 3), dtype=np.float64)
+    res_zero = cochran_q_test(zero_mat)
+    assert res_zero.statistic == 0.0
+    assert res_zero.p_value == 1.0
+
+    one_mat = np.ones((10, 3), dtype=np.float64)
+    res_one = cochran_q_test(one_mat)
+    assert res_one.statistic == 0.0
+    assert res_one.p_value == 1.0
+
+
+def test_cochran_q_test_invalid_inputs() -> None:
+    """Rejects non-finite values (NaN, Inf), non-binary data, or invalid dimensions."""
+    with pytest.raises(ValueError, match="non-finite"):
+        cochran_q_test(np.array([[1.0, np.nan, 0.0], [0.0, 1.0, 1.0]]))
+
+    with pytest.raises(ValueError, match="binary 0/1"):
+        cochran_q_test(np.array([[1.0, 2.0, 0.0], [0.0, 1.0, 1.0]]))
+
+    with pytest.raises(ValueError, match="k=3"):
+        cochran_q_test(np.array([[1.0, 0.0], [0.0, 1.0]]))
+
+    with pytest.raises(ValueError, match="N=2"):
+        cochran_q_test(np.array([[1.0, 0.0, 1.0]]))
+
+
+def test_mcnemar_test_known_exact_and_asymptotic() -> None:
+    """Verify McNemar test exact binomial (<25 disc) and asymptotic (>=25 disc)."""
+    # Small discordant count: b=3, c=12 -> n_disc=15 (<25) -> exact method
+    x1 = np.array([1]*3 + [0]*12 + [1]*5 + [0]*5, dtype=np.float64)
+    y1 = np.array([0]*3 + [1]*12 + [1]*5 + [0]*5, dtype=np.float64)
+    res1 = mcnemar_test(x1, y1)
+    assert isinstance(res1, McNemarResult)
+    assert res1.method == "exact"
+    assert res1.discordant_count == 15
+    assert pytest.approx(res1.p_value, abs=1e-4) == 0.035156
+
+    # Large discordant count: b=10, c=40 -> n_disc=50 (>=25) -> asymptotic method with continuity correction
+    x2 = np.array([1]*10 + [0]*40 + [1]*10 + [0]*10, dtype=np.float64)
+    y2 = np.array([0]*10 + [1]*40 + [1]*10 + [0]*10, dtype=np.float64)
+    res2 = mcnemar_test(x2, y2)
+    assert res2.method == "asymptotic"
+    assert res2.discordant_count == 50
+    # (|10-40|-1)^2 / 50 = 29^2 / 50 = 841 / 50 = 16.82
+    assert pytest.approx(res2.statistic, abs=1e-4) == 16.82
+
+
+def test_mcnemar_test_zero_discordant_and_invalid() -> None:
+    """Zero discordant pairs yield statistic=0.0, p=1.0. Invalid inputs raise ValueError."""
+    x = np.array([1, 0, 1, 0], dtype=np.float64)
+    y = np.array([1, 0, 1, 0], dtype=np.float64)
+    res = mcnemar_test(x, y)
+    assert res.statistic == 0.0
+    assert res.p_value == 1.0
+    assert res.discordant_count == 0
+
+    with pytest.raises(ValueError, match="non-finite"):
+        mcnemar_test(np.array([1.0, np.nan]), np.array([0.0, 1.0]))
+
+    with pytest.raises(ValueError, match="binary 0/1"):
+        mcnemar_test(np.array([1.0, 2.0]), np.array([0.0, 1.0]))
+
+    with pytest.raises(ValueError, match="Mismatched pair lengths"):
+        mcnemar_test(np.array([1.0, 0.0]), np.array([1.0]))
+

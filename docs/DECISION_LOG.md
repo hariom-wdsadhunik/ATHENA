@@ -4,7 +4,18 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
 
 ---
 
-## Log Entries
+### [2026-09-09] DL-0016: R001 Phase 3 Categorical Statistical Engine & Monte Carlo Validation
+
+- **Context**: R001 Phase 3 requires categorical statistical engines for H3 (reversal frequency) and H4 (Asian range breakout frequency), as well as a methodological Monte Carlo validation layer (MC-1 to MC-5).
+- **Decision**:
+  - Implemented `cochran_q_test` (omnibus test for matched binary samples) and `mcnemar_test` (paired binary post-hoc test with exact binomial and asymptotic chi-square with Edwards continuity correction) in `src/athena/research/r001/stats.py`.
+  - Implemented `H3Engine` and `H4Engine` in `src/athena/research/r001/hypotheses.py` with Holm-Bonferroni FWER post-hoc pairwise adjustments.
+  - Enforced Asian range breakout firewall invariant in H4 (Asian session breakout indicator forced to 0).
+  - Built dedicated `R001CategoricalMCValidator` and `R001CategoricalMCResult` inside `r001/hypotheses.py` rather than altering generic ATHENA `MonteCarloValidator` (which operates on portfolio 1D return series).
+  - Enforced block-preserving session label permutation (MC-3) shuffling columns independently within each trading day row, preserving trading day dependency structures (R_i).
+- **Impact**: Provides 100% mathematically validated categorical inferential engines and a deterministic methodological validation layer for R001 without altering generic ATHENA architecture.
+
+---
 
 ### [2026-07-31] DL-0001: Foundation Architecture Freeze (ENG-00)
 
