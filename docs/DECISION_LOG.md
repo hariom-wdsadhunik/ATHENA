@@ -4,6 +4,18 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
 
 ---
 
+### [2026-09-09] DL-0017: R001 H4 Asian Range Breakout Statistical Engine Correction
+
+- **Context**: In Phase 3, Hypothesis H4 evaluates Asian reference range breakout frequency across session windows. Because the Asian session (`00:00–08:00 UTC`) defines the reference high/low range, bars inside the Asian window cannot break their own incomplete range (`Asian breakout ≡ 0.0`). Running a 3-treatment Cochran's Q test across `[Asian, London, NY]` when the Asian column is deterministically zero is statistically invalid (distorts variance structure, forces $df=2$ on a $k=2$ active evaluative system, and tests an invalid null hypothesis $p_{\text{Lon}}=p_{\text{NY}}=0$).
+- **Decision**:
+  - Corrected `H4Engine.evaluate_matrix` in `src/athena/research/r001/hypotheses.py` to evaluate the 2 active evaluative sessions: **London vs New York** ($k=2$) using McNemar's paired binary test with degrees of freedom $df=1$.
+  - Preserved the structural firewall invariant `Asian breakout == 0.0`.
+  - Corrected `R001CategoricalMCValidator.permute_session_labels` ($MC_3$) for H4 to hold column 0 (`Asian`) strictly at `0.0` while permuting only columns 1 and 2 (`London` and `NY`) within each trading day row.
+  - Updated Monte Carlo null ($MC_1$) and power ($MC_2$) simulation schemes for H4 to simulate `[0.0, null_prob, null_prob]`, evaluating against the $df=1$ London-vs-NY engine.
+- **Impact**: Restores 100% statistical rigor and mathematical validity to H4 without modifying the frozen scientific specification or introducing invalid test statistics.
+
+---
+
 ### [2026-09-09] DL-0016: R001 Phase 3 Categorical Statistical Engine & Monte Carlo Validation
 
 - **Context**: R001 Phase 3 requires categorical statistical engines for H3 (reversal frequency) and H4 (Asian range breakout frequency), as well as a methodological Monte Carlo validation layer (MC-1 to MC-5).

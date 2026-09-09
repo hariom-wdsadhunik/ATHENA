@@ -116,7 +116,7 @@ def test_h3_engine_valid_execution() -> None:
 
 
 def test_h4_engine_valid_execution_and_firewall() -> None:
-    """Test H4Engine evaluation enforcing Asian breakout column = 0 invariant."""
+    """Test H4Engine evaluation enforcing Asian breakout column = 0 invariant and df=1 (London vs NY)."""
     matrix = np.array(
         [
             [1, 1, 0],
@@ -132,6 +132,7 @@ def test_h4_engine_valid_execution_and_firewall() -> None:
     assert isinstance(res, H4Result)
     assert res.status == StatisticalResultStatus.VALID
     assert res.matched_days_count == 5
+    assert res.degrees_of_freedom == 1  # London vs NY comparison
     assert res.session_breakout_rates["Asian"] == 0.0
 
 

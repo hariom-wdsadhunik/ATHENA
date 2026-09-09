@@ -676,7 +676,15 @@ class H3Engine:
 
 
 class H4Engine:
-    """Statistical evaluation engine for Hypothesis H4 (Asian Range Breakout Frequency)."""
+    """Statistical evaluation engine for Hypothesis H4 (Asian Range Breakout Frequency).
+
+    Scientific & Structural Design:
+        - Asian session (col 0) constructs the reference range (00:00-08:00 UTC).
+        - Asian session cannot break its own reference range; col 0 is forced to 0.0.
+        - Evaluative sessions: London (col 1) and New York (col 2).
+        - Primary Statistical Test: McNemar's paired binary test on matched (London, NY) outcomes.
+          (Degrees of freedom df = 1 for k=2 evaluative sessions).
+    """
 
     @classmethod
     def evaluate_matrix(
@@ -711,7 +719,7 @@ class H4Engine:
                 missing_session_counts=miss_counts,
                 omnibus_statistic=0.0,
                 omnibus_p_value=1.0,
-                degrees_of_freedom=2,
+                degrees_of_freedom=1,
                 alpha=alpha,
                 omnibus_significant=False,
                 pairwise_results=[],
@@ -722,26 +730,8 @@ class H4Engine:
         mat_clean = matrix.copy()
         mat_clean[:, 0] = 0.0
 
-        try:
-            q_res = cochran_q_test(mat_clean)
-        except Exception:
-            return H4Result(
-                dataset_id=dataset_id,
-                symbol=symbol,
-                timeframe=timeframe,
-                status=StatisticalResultStatus.DEGENERATE,
-                total_trading_days=tot_days,
-                matched_days_count=n,
-                excluded_days_count=excluded_count,
-                missing_session_counts=miss_counts,
-                omnibus_statistic=0.0,
-                omnibus_p_value=1.0,
-                degrees_of_freedom=2,
-                alpha=alpha,
-                omnibus_significant=False,
-                pairwise_results=[],
-                session_breakout_rates={"Asian": 0.0, "London": 0.0, "New York": 0.0},
-            )
+        # Primary test: McNemar's test comparing London (col 1) vs New York (col 2) with df = 1
+        mcnemar_primary = mcnemar_test(mat_clean[:, 1], mat_clean[:, 2])
 
         pairs_def = [
             ("Asian_vs_London", 0, 1),
@@ -777,7 +767,7 @@ class H4Engine:
             "New York": float(np.mean(mat_clean[:, 2])),
         }
 
-        omnibus_sig = bool(q_res.p_value < alpha)
+        omnibus_sig = bool(mcnemar_primary.p_value < alpha)
 
         return H4Result(
             dataset_id=dataset_id,
@@ -788,9 +778,9 @@ class H4Engine:
             matched_days_count=n,
             excluded_days_count=excluded_count,
             missing_session_counts=miss_counts,
-            omnibus_statistic=q_res.statistic,
-            omnibus_p_value=q_res.p_value,
-            degrees_of_freedom=q_res.df,
+            omnibus_statistic=mcnemar_primary.statistic,
+            omnibus_p_value=mcnemar_primary.p_value,
+            degrees_of_freedom=1,  # k=2 evaluative sessions (London vs NY)
             alpha=alpha,
             omnibus_significant=omnibus_sig,
             pairwise_results=pairwise_results,
@@ -859,15 +849,26 @@ class R001CategoricalMCValidator:
     """Phase 3 Methodological Monte Carlo Validation Engine for Categorical Machinery ($MC_1$ - $MC_5$)."""
 
     @classmethod
-    def permute_session_labels(cls, matrix: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    def permute_session_labels(
+        cls, matrix: np.ndarray, rng: np.random.Generator, hypothesis_name: str = "H3"
+    ) -> np.ndarray:
         """Execute block-preserving session label permutation ($MC_3$).
 
-        Shuffles columns independently WITHIN each trading day row i, preserving row sums R_i.
+        For H3: Shuffles all 3 columns independently WITHIN each trading day row i.
+        For H4: Holds Asian column (col 0) strictly at 0.0, and shuffles only between
+                the evaluative sessions (London col 1 and NY col 2) within each row i.
         """
         n, k = matrix.shape
         permuted = matrix.copy()
-        for i in range(n):
-            rng.shuffle(permuted[i])
+        if hypothesis_name.upper() == "H4":
+            permuted[:, 0] = 0.0
+            for i in range(n):
+                eval_slice = permuted[i, 1:]
+                rng.shuffle(eval_slice)
+                permuted[i, 1:] = eval_slice
+        else:
+            for i in range(n):
+                rng.shuffle(permuted[i])
         return permuted
 
     @classmethod
@@ -881,7 +882,7 @@ class R001CategoricalMCValidator:
         random_seed: int = 42,
         tolerance: float = 0.03,
     ) -> R001CategoricalMCResult:
-        """Execute MC-1 Null Distribution Validation under H0 (p_Asian = p_London = p_NY = null_prob)."""
+        """Execute MC-1 Null Distribution Validation under H0."""
         import time
         start_t = time.perf_counter()
 
@@ -892,19 +893,34 @@ class R001CategoricalMCValidator:
         statistics: list[float] = []
         p_values: list[float] = []
 
-        probs = [null_prob, null_prob, null_prob]
+        is_h4 = hypothesis_name.upper() == "H4"
+        probs = [0.0, null_prob, null_prob] if is_h4 else [null_prob, null_prob, null_prob]
 
         for _ in range(simulation_count):
-            matrix = (rng.random((sample_size_n, 3)) < probs).astype(np.float64)
-            try:
-                q_res = cochran_q_test(matrix)
-                valid_count += 1
-                statistics.append(q_res.statistic)
-                p_values.append(q_res.p_value)
-                if q_res.p_value < alpha:
-                    rejection_count += 1
-            except Exception:
-                invalid_count += 1
+            if is_h4:
+                matrix = np.zeros((sample_size_n, 3), dtype=np.float64)
+                matrix[:, 1] = (rng.random(sample_size_n) < null_prob).astype(np.float64)
+                matrix[:, 2] = (rng.random(sample_size_n) < null_prob).astype(np.float64)
+                try:
+                    h4_res = H4Engine.evaluate_matrix(matrix, alpha=alpha)
+                    valid_count += 1
+                    statistics.append(h4_res.omnibus_statistic)
+                    p_values.append(h4_res.omnibus_p_value)
+                    if h4_res.omnibus_p_value < alpha:
+                        rejection_count += 1
+                except Exception:
+                    invalid_count += 1
+            else:
+                matrix = (rng.random((sample_size_n, 3)) < null_prob).astype(np.float64)
+                try:
+                    q_res = cochran_q_test(matrix)
+                    valid_count += 1
+                    statistics.append(q_res.statistic)
+                    p_values.append(q_res.p_value)
+                    if q_res.p_value < alpha:
+                        rejection_count += 1
+                except Exception:
+                    invalid_count += 1
 
         elapsed = time.perf_counter() - start_t
         emp_rate = float(rejection_count / valid_count) if valid_count > 0 else 0.0
@@ -948,12 +964,13 @@ class R001CategoricalMCValidator:
         random_seed: int = 42,
         min_power: float = 0.70,
     ) -> R001CategoricalMCResult:
-        """Execute MC-2 Known-Effect / Power Validation under H1 (p_Asian != p_London != p_NY)."""
+        """Execute MC-2 Known-Effect / Power Validation under H1."""
         import time
         start_t = time.perf_counter()
 
+        is_h4 = hypothesis_name.upper() == "H4"
         if probs is None:
-            probs = [0.20, 0.50, 0.60]
+            probs = [0.0, 0.20, 0.60] if is_h4 else [0.20, 0.50, 0.60]
 
         rng = np.random.default_rng(random_seed)
         valid_count = 0
@@ -963,16 +980,30 @@ class R001CategoricalMCValidator:
         p_values: list[float] = []
 
         for _ in range(simulation_count):
-            matrix = (rng.random((sample_size_n, 3)) < probs).astype(np.float64)
-            try:
-                q_res = cochran_q_test(matrix)
-                valid_count += 1
-                statistics.append(q_res.statistic)
-                p_values.append(q_res.p_value)
-                if q_res.p_value < alpha:
-                    rejection_count += 1
-            except Exception:
-                invalid_count += 1
+            if is_h4:
+                matrix = np.zeros((sample_size_n, 3), dtype=np.float64)
+                matrix[:, 1] = (rng.random(sample_size_n) < probs[1]).astype(np.float64)
+                matrix[:, 2] = (rng.random(sample_size_n) < probs[2]).astype(np.float64)
+                try:
+                    h4_res = H4Engine.evaluate_matrix(matrix, alpha=alpha)
+                    valid_count += 1
+                    statistics.append(h4_res.omnibus_statistic)
+                    p_values.append(h4_res.omnibus_p_value)
+                    if h4_res.omnibus_p_value < alpha:
+                        rejection_count += 1
+                except Exception:
+                    invalid_count += 1
+            else:
+                matrix = (rng.random((sample_size_n, 3)) < probs).astype(np.float64)
+                try:
+                    q_res = cochran_q_test(matrix)
+                    valid_count += 1
+                    statistics.append(q_res.statistic)
+                    p_values.append(q_res.p_value)
+                    if q_res.p_value < alpha:
+                        rejection_count += 1
+                except Exception:
+                    invalid_count += 1
 
         elapsed = time.perf_counter() - start_t
         emp_rate = float(rejection_count / valid_count) if valid_count > 0 else 0.0
