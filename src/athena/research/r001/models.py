@@ -292,3 +292,94 @@ class BCaResult(BaseModel):
     message: str | None = Field(default=None, description="Explanatory message for degenerate or unavailable states")
 
 
+def get_git_revision_hash() -> str:
+    """Return git commit hash of current repository working copy."""
+    import subprocess
+
+    try:
+        rev = subprocess.check_output(["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL)
+        return rev.decode("ascii").strip()
+    except Exception:
+        return "unknown"
+
+
+class PrimaryHypothesisSummary(BaseModel):
+    """Immutable summary model for a primary hypothesis test on a dataset."""
+
+    model_config = ConfigDict(frozen=True)
+
+    hypothesis_name: str = Field(min_length=1, description="Target hypothesis identifier (e.g. H1, H2, H3, H4, H5)")
+    dataset_id: str = Field(min_length=1, description="Origin dataset identifier")
+    sample_size_n: int = Field(ge=0, description="Number of complete/qualifying trading days")
+    statistic_value: float = Field(description="Calculated sample test statistic")
+    p_value_raw: float = Field(ge=0.0, le=1.0, description="Raw unadjusted asymptotic p-value")
+    p_value_adjusted_local: float | None = Field(default=None, ge=0.0, le=1.0, description="Local per-dataset Holm-Bonferroni adjusted p-value")
+    p_value_adjusted_global: float | None = Field(default=None, ge=0.0, le=1.0, description="Global 70-unit Family A Holm-Bonferroni adjusted p-value")
+    is_significant_local: bool | None = Field(default=None, description="True if local adjusted p < alpha (0.01)")
+    is_significant_global: bool | None = Field(default=None, description="True if global adjusted p < alpha (0.01)")
+    bca_ci: BCaResult | None = Field(default=None, description="Bias-corrected and accelerated bootstrap confidence interval")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Hypothesis-specific supplemental metadata")
+
+
+class R001LocalFamilyAResult(BaseModel):
+    """Immutable result model for local per-dataset 5-hypothesis Family A FWER adjustment."""
+
+    model_config = ConfigDict(frozen=True)
+
+    dataset_id: str = Field(min_length=1, description="Origin dataset identifier")
+    alpha: float = Field(default=0.01, gt=0.0, lt=1.0, description="Configured Family A significance threshold")
+    hypotheses: list[PrimaryHypothesisSummary] = Field(description="Summary of 5 primary hypotheses for this dataset")
+    significant_count: int = Field(ge=0, description="Number of hypotheses locally significant at alpha")
+
+
+class R001DatasetResult(BaseModel):
+    """Immutable result model for single dataset primary hypothesis execution across H1..H5."""
+
+    model_config = ConfigDict(frozen=True)
+
+    dataset_ref: DatasetReference = Field(description="Dataset reference metadata")
+    sample_size_trading_days: int = Field(ge=0, description="Total trading day blocks analyzed")
+    h1: PrimaryHypothesisSummary = Field(description="H1 volatility ranking result")
+    h2: PrimaryHypothesisSummary = Field(description="H2 expansion ratio result")
+    h3: PrimaryHypothesisSummary = Field(description="H3 reversal frequency result")
+    h4: PrimaryHypothesisSummary = Field(description="H4 breakout frequency result")
+    h5: PrimaryHypothesisSummary = Field(description="H5 PBER result")
+    local_family_a: R001LocalFamilyAResult = Field(description="Local per-dataset 5-hypothesis Family A FWER result")
+
+
+class R001GlobalFamilyAResult(BaseModel):
+    """Immutable result model for global confirmatory 70-unit Family A Holm-Bonferroni FWER step-down adjustment."""
+
+    model_config = ConfigDict(frozen=True)
+
+    alpha: float = Field(default=0.01, gt=0.0, lt=1.0, description="Configured global Family A significance threshold")
+    total_tests: int = Field(default=70, ge=1, description="Total number of primary tests in global family (14 datasets x 5 hypotheses)")
+    significant_count: int = Field(ge=0, description="Number of primary tests globally significant at alpha")
+    hypotheses: list[PrimaryHypothesisSummary] = Field(description="All 70 primary hypothesis summaries with global adjusted p-values")
+
+
+class R001StudyResult(BaseModel):
+    """Immutable top-level container for complete R001 research program study execution across 14 datasets."""
+
+    model_config = ConfigDict(frozen=True)
+
+    study_id: str = Field(default="R001_MARKET_SESSION_STRUCTURE", description="Research program identifier")
+    git_revision: str = Field(default_factory=get_git_revision_hash, description="Git commit hash at time of execution")
+    execution_timestamp_utc: str = Field(description="ISO-8601 UTC timestamp of execution")
+    total_datasets: int = Field(default=14, ge=1, description="Total datasets analyzed")
+    dataset_results: list[R001DatasetResult] = Field(description="Per-dataset execution results across all 14 datasets")
+    global_family_a: R001GlobalFamilyAResult = Field(description="Authoritative global 70-unit Family A FWER result")
+    mc_validations: list[R001CategoricalMCResult] = Field(default_factory=list, description="Methodological Monte Carlo validation results")
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize study result to dictionary."""
+        return self.model_dump()
+
+    def to_deterministic_dict(self) -> dict[str, Any]:
+        """Serialize study result to dictionary excluding execution_timestamp_utc for bitwise determinism comparison."""
+        data = self.model_dump()
+        data.pop("execution_timestamp_utc", None)
+        return data
+
+
+

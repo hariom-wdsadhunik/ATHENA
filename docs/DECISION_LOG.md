@@ -454,6 +454,21 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Unclipped PBER Mathematical Domain**: Confirmed that PBER is mathematically defined as an unclipped ratio in $[0, \infty)$ measuring expansion relative to Asian range width, with zero artificial clipping to $[0, 1]$.
 - **Impact**: Hardens $H_5$ scientific semantics with 78 passing research unit tests, 572 passing repository-wide unit tests, 0 mypy strict errors across 202 source files, and 0 ruff linter violations.
 
+---
+
+### [2026-09-09] DL-0020: R001 Phase 5 Program Orchestrator & Markdown Report Generator Architecture
+
+- **Context**: ATHENA Research Program R001 Phase 5 requires implementing the Program Orchestrator (`R001DatasetRunner`, `R001StudyAggregator`), structured Pydantic result models (`R001DatasetResult`, `R001GlobalFamilyAResult`, `R001StudyResult`), deterministic 4-layer Markdown report generator (`R001ReportGenerator`), and a controlled synthetic in-memory fixture test suite.
+- **Decision**:
+  - **Single-Dataset Execution (`R001DatasetRunner`)**: Executes $H_1..H_5$ hypothesis engines on a single dataset, calculates $BC_a$ bootstrap confidence intervals for each hypothesis, and performs local per-dataset 5-hypothesis Holm-Bonferroni FWER adjustment (`local_family_a`).
+  - **2-Tier Global Family A FWER Step-Down (`R001StudyAggregator`)**: Aggregates per-dataset results across all 14 datasets ($14 \times 5 = 70$ primary hypothesis tests). Performs a global 70-unit Holm-Bonferroni step-down adjustment at $\alpha_{\text{family}} = 0.01$ to control Familywise Error Rate across the full research study, storing updated global adjusted p-values and significance flags in `R001GlobalFamilyAResult`.
+  - **4-Layer Report Generator (`R001ReportGenerator`)**: Formats `R001StudyResult` into a 4-layer structured Markdown report (Layer 1: Empirical Observations, Layer 2: Primary Hypothesis Results, Layer 3: Controlled Validation Results, Layer 4: Global Confirmatory FWER & Synthesis).
+  - **Mandatory Scientific Claim Firewall Disclaimer**: Appends an unalterable Scientific Claim Firewall disclaimer block at the end of every generated report explicitly stating: (1) NOT TRADING ADVICE / NO STRATEGY INFERENCE, (2) NO PARAMETER OPTIMIZATION, and (3) NO REAL-CORPUS INFERENTIAL CONFIRMATION.
+  - **Bitwise Determinism**: Supported `override_timestamp` parameter in `generate_markdown_report()` and `to_deterministic_dict()` in `R001StudyResult` for bitwise reproducible object comparison and test assertion.
+  - **Strict Inferential Boundary**: Operated 100% on controlled synthetic in-memory fixtures. `REAL-CORPUS INFERENCE = 0`.
+- **Impact**: Establishes complete Phase 5 program orchestrator and report generator infrastructure with 83/83 passing research unit tests, 577/577 passing repository-wide unit tests, 0 mypy strict errors across 204 source files, and 0 ruff linter violations.
+
+
 
 
 
