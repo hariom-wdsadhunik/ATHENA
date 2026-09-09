@@ -7,13 +7,18 @@ Implements non-parametric statistical evaluation for:
 Also provides R001PreflightAuditor for Dry Run B non-inferential dataset coverage audits.
 """
 
+from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Any
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
+from athena.research.r001.bootstrap import TradingDayBlockBootstrap
 from athena.research.r001.data_contract import R001DataContract
 from athena.research.r001.models import (
+    BCaResult,
+    PBERObservation,
     R001CategoricalMCResult,
     SessionObservation,
     SessionType,
@@ -842,6 +847,360 @@ class H4Engine:
             alpha=alpha,
             total_days=total_days,
             missing_counts=missing_counts,
+        )
+
+
+class H5Result(BaseModel):
+    """Immutable statistical evaluation result for Hypothesis H5 (Post-Breakout Efficiency Ratio — PBER)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    hypothesis_id: str = Field(default="H5")
+    dataset_id: str = Field(min_length=1)
+    symbol: str = Field(min_length=1)
+    timeframe: str = Field(min_length=1)
+    metric_name: str = Field(default="PBER")
+    status: StatisticalResultStatus
+    total_trading_days: int = Field(ge=0)
+    matched_days_count: int = Field(ge=0)
+    excluded_days_count: int = Field(ge=0)
+    missing_session_counts: dict[str, int]
+    omnibus_statistic: float = Field(description="Wilcoxon Signed-Rank W statistic for London vs NY delta PBER")
+    omnibus_p_value: float = Field(ge=0.0, le=1.0, description="Paired Wilcoxon two-sided p-value")
+    alpha: float = Field(default=0.01, description="Family A significance threshold")
+    omnibus_significant: bool = Field(description="True if omnibus_p_value < alpha")
+    rank_biserial_correlation: float = Field(description="Rank-biserial correlation effect size r_rb [-1.0, 1.0]")
+    bca_result: BCaResult | None = Field(default=None, description="95% BCa confidence interval for mean delta PBER")
+    secondary_mann_whitney_statistic: float | None = Field(default=None, description="Secondary unpaired Mann-Whitney U statistic")
+    secondary_mann_whitney_p_value: float | None = Field(default=None, description="Secondary unpaired Mann-Whitney U p-value")
+    secondary_adjusted_p_value: float | None = Field(default=None, description="Family C BH/FDR adjusted p-value")
+    session_mean_pber: dict[str, float] = Field(description="Mean PBER for London and New York")
+    session_median_pber: dict[str, float] = Field(description="Median PBER for London and New York")
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize result to dictionary."""
+        return self.model_dump()
+
+
+def compute_session_pber(
+    session: SessionObservation,
+    asian_high: float,
+    asian_low: float,
+    session_bars: list[dict[str, Any]] | None = None,
+    next_session_first_breakout_ts: datetime | None = None,
+) -> PBERObservation:
+    """Compute post-breakout efficiency ratio (PBER) for a single session.
+
+    Asian session (00:00-08:00 UTC) ALWAYS returns breakout_occurred = False (Asian bars cannot break Asian range).
+    """
+    range_width = max(0.0, asian_high - asian_low)
+
+    if session.session_type == SessionType.ASIAN or range_width <= 0.0 or not session.is_present:
+        return PBERObservation(
+            trading_date=session.trading_date,
+            session_type=session.session_type,
+            breakout_occurred=False,
+            asian_high=asian_high,
+            asian_low=asian_low,
+            asian_range_width=range_width,
+        )
+
+    if not session_bars:
+        upside = session.close_price > asian_high
+        downside = session.close_price < asian_low
+        if not (upside or downside):
+            return PBERObservation(
+                trading_date=session.trading_date,
+                session_type=session.session_type,
+                breakout_occurred=False,
+                asian_high=asian_high,
+                asian_low=asian_low,
+                asian_range_width=range_width,
+            )
+
+        side = "UPSIDE" if upside else "DOWNSIDE"
+        mfe = (session.high_price - asian_high) if upside else (asian_low - session.low_price)
+        mae = (session.open_price - session.low_price) if upside else (session.high_price - session.open_price)
+        mfe_val = max(0.0, float(mfe))
+        mae_val = max(0.0, float(mae))
+        pber_val = round(float(mfe_val / range_width), 6) if range_width > 0 else 0.0
+
+        return PBERObservation(
+            trading_date=session.trading_date,
+            session_type=session.session_type,
+            breakout_occurred=True,
+            breakout_timestamp=session.start_time,
+            breakout_side=side,
+            asian_high=asian_high,
+            asian_low=asian_low,
+            asian_range_width=range_width,
+            breakout_price=session.open_price,
+            pber=pber_val,
+            mfe=mfe_val,
+            mae=mae_val,
+        )
+
+    breakout_bar_idx = -1
+    breakout_side = None
+    breakout_ts = None
+    breakout_price = None
+
+    for i, bar in enumerate(session_bars):
+        c_price = float(bar["close"])
+        h_price = float(bar["high"])
+        l_price = float(bar["low"])
+
+        double_breach = (h_price > asian_high) and (l_price < asian_low)
+        closing_upside = c_price > asian_high
+        closing_downside = c_price < asian_low
+
+        if double_breach and not (closing_upside or closing_downside):
+            dist_high = abs(h_price - asian_high)
+            dist_low = abs(asian_low - l_price)
+            if dist_high > dist_low:
+                closing_upside = True
+            elif dist_low > dist_high:
+                closing_downside = True
+            else:
+                continue
+
+        if closing_upside and not closing_downside:
+            breakout_bar_idx = i
+            breakout_side = "UPSIDE"
+            breakout_ts = bar["timestamp"]
+            breakout_price = c_price
+            break
+        elif closing_downside and not closing_upside:
+            breakout_bar_idx = i
+            breakout_side = "DOWNSIDE"
+            breakout_ts = bar["timestamp"]
+            breakout_price = c_price
+            break
+
+    if breakout_bar_idx < 0 or breakout_side is None or breakout_ts is None or breakout_price is None:
+        return PBERObservation(
+            trading_date=session.trading_date,
+            session_type=session.session_type,
+            breakout_occurred=False,
+            asian_high=asian_high,
+            asian_low=asian_low,
+            asian_range_width=range_width,
+        )
+
+    end_window_ts = breakout_ts + timedelta(seconds=7200)
+    is_censored = False
+    censoring_reason = None
+
+    if (
+        session.session_type == SessionType.LONDON
+        and breakout_ts.hour >= 15
+        and next_session_first_breakout_ts is not None
+        and next_session_first_breakout_ts
+        >= datetime(breakout_ts.year, breakout_ts.month, breakout_ts.day, 16, 0, tzinfo=breakout_ts.tzinfo)
+    ):
+        censor_boundary = datetime(
+            breakout_ts.year, breakout_ts.month, breakout_ts.day, 16, 0, tzinfo=breakout_ts.tzinfo
+        )
+        if end_window_ts > censor_boundary:
+            end_window_ts = censor_boundary
+            is_censored = True
+            censoring_reason = "Late London breakout 2h horizon censored at NY session start (16:00 UTC)."
+
+    horizon_bars = [
+        b for b in session_bars[breakout_bar_idx:]
+        if b["timestamp"] <= end_window_ts
+    ]
+
+    if not horizon_bars:
+        return PBERObservation(
+            trading_date=session.trading_date,
+            session_type=session.session_type,
+            breakout_occurred=True,
+            breakout_timestamp=breakout_ts,
+            breakout_side=breakout_side,
+            asian_high=asian_high,
+            asian_low=asian_low,
+            asian_range_width=range_width,
+            breakout_price=breakout_price,
+            is_unavailable=True,
+            censoring_reason="Horizon bars unavailable.",
+        )
+
+    max_high = max(float(b["high"]) for b in horizon_bars)
+    min_low = min(float(b["low"]) for b in horizon_bars)
+
+    if breakout_side == "UPSIDE":
+        cleared = max(0.0, max_high - asian_high)
+        mfe = max(0.0, max_high - breakout_price)
+        mae = max(0.0, breakout_price - min_low)
+    else:
+        cleared = max(0.0, asian_low - min_low)
+        mfe = max(0.0, breakout_price - min_low)
+        mae = max(0.0, max_high - breakout_price)
+
+    pber_val = round(float(cleared / range_width), 6) if range_width > 0 else 0.0
+
+    return PBERObservation(
+        trading_date=session.trading_date,
+        session_type=session.session_type,
+        breakout_occurred=True,
+        breakout_timestamp=breakout_ts,
+        breakout_side=breakout_side,
+        asian_high=asian_high,
+        asian_low=asian_low,
+        asian_range_width=range_width,
+        breakout_price=breakout_price,
+        pber=pber_val,
+        mfe=round(float(mfe), 6),
+        mae=round(float(mae), 6),
+        is_censored=is_censored,
+        is_unavailable=False,
+        censoring_reason=censoring_reason,
+    )
+
+
+class H5Engine:
+    """Statistical evaluation engine for Hypothesis H5 (Post-Breakout Efficiency Ratio - PBER).
+
+    Evaluates whether post-breakout efficiency differs significantly between London and New York sessions
+    on trading days where BOTH sessions experience Asian range breakouts (Day-Paired Wilcoxon Signed-Rank Test).
+    Also reports secondary unpaired Mann-Whitney U test across all qualifying London and NY breakouts.
+    """
+
+    @classmethod
+    def evaluate_observations(
+        cls,
+        london_obs: list[PBERObservation],
+        ny_obs: list[PBERObservation],
+        dataset_id: str = "UNKNOWN",
+        symbol: str = "UNKNOWN",
+        timeframe: str = "1m",
+        alpha: float = 0.01,
+        random_seed: int = 42,
+    ) -> H5Result:
+        """Evaluate Hypothesis H5 across London and New York PBER observation lists."""
+        total_days = max(len(london_obs), len(ny_obs))
+        missing_counts = {"Asian": 0, "London": 0, "New York": 0}
+
+        london_by_date = {
+            o.trading_date: o for o in london_obs
+            if o.breakout_occurred and o.pber is not None and not o.is_unavailable
+        }
+        ny_by_date = {
+            o.trading_date: o for o in ny_obs
+            if o.breakout_occurred and o.pber is not None and not o.is_unavailable
+        }
+
+        matched_dates = sorted(set(london_by_date.keys()) & set(ny_by_date.keys()))
+        matched_count = len(matched_dates)
+
+        all_london_pber = np.array([o.pber for o in london_by_date.values() if o.pber is not None], dtype=np.float64)
+        all_ny_pber = np.array([o.pber for o in ny_by_date.values() if o.pber is not None], dtype=np.float64)
+
+        if matched_count < 2:
+            sess_means = {
+                "London": float(np.mean(all_london_pber)) if len(all_london_pber) > 0 else 0.0,
+                "New York": float(np.mean(all_ny_pber)) if len(all_ny_pber) > 0 else 0.0,
+            }
+            sess_medians = {
+                "London": float(np.median(all_london_pber)) if len(all_london_pber) > 0 else 0.0,
+                "New York": float(np.median(all_ny_pber)) if len(all_ny_pber) > 0 else 0.0,
+            }
+            return H5Result(
+                dataset_id=dataset_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                status=StatisticalResultStatus.INSUFFICIENT_DATA,
+                total_trading_days=total_days,
+                matched_days_count=matched_count,
+                excluded_days_count=total_days - matched_count,
+                missing_session_counts=missing_counts,
+                omnibus_statistic=0.0,
+                omnibus_p_value=1.0,
+                alpha=alpha,
+                omnibus_significant=False,
+                rank_biserial_correlation=0.0,
+                bca_result=BCaResult(status="DEGENERATE", message="Matched days count < 2"),
+                session_mean_pber=sess_means,
+                session_median_pber=sess_medians,
+            )
+
+        lon_matched = np.array([london_by_date[d].pber for d in matched_dates], dtype=np.float64)
+        ny_matched = np.array([ny_by_date[d].pber for d in matched_dates], dtype=np.float64)
+
+        w_res = paired_wilcoxon_test(lon_matched, ny_matched)
+
+        diffs = lon_matched - ny_matched
+        non_zero = diffs[diffs != 0]
+        if len(non_zero) > 0:
+            abs_diffs = np.abs(non_zero)
+            order = np.argsort(abs_diffs)
+            ranks = np.zeros_like(abs_diffs)
+            ranks[order] = np.arange(1, len(abs_diffs) + 1, dtype=np.float64)
+            w_pos = float(np.sum(ranks[non_zero > 0]))
+            w_neg = float(np.sum(ranks[non_zero < 0]))
+            total_rank = w_pos + w_neg
+            r_rb = float((w_pos - w_neg) / total_rank) if total_rank > 0 else 0.0
+        else:
+            r_rb = 0.0
+
+        def delta_stat(x: np.ndarray) -> float:
+            return float(np.mean(x[:, 0] - x[:, 1]))
+
+        paired_matrix = np.column_stack([lon_matched, ny_matched])
+        bca_res = TradingDayBlockBootstrap.compute_bca_ci(
+            data=paired_matrix,
+            statistic_fn=delta_stat,
+            iterations=2000,
+            random_seed=random_seed,
+            confidence=0.95,
+        )
+
+        sec_stat = None
+        sec_p = None
+        sec_adj_p = None
+
+        if len(all_london_pber) >= 2 and len(all_ny_pber) >= 2:
+            try:
+                from scipy.stats import mannwhitneyu
+                mw_res = mannwhitneyu(all_london_pber, all_ny_pber, alternative="two-sided")
+                sec_stat = float(mw_res.statistic)
+                sec_p = float(mw_res.pvalue)
+                sec_adj_p = float(min(1.0, sec_p))
+            except Exception:
+                pass
+
+        sess_means = {
+            "London": float(np.mean(lon_matched)),
+            "New York": float(np.mean(ny_matched)),
+        }
+        sess_medians = {
+            "London": float(np.median(lon_matched)),
+            "New York": float(np.median(ny_matched)),
+        }
+
+        omnibus_sig = bool(w_res.p_value < alpha)
+
+        return H5Result(
+            dataset_id=dataset_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            status=StatisticalResultStatus.VALID,
+            total_trading_days=total_days,
+            matched_days_count=matched_count,
+            excluded_days_count=total_days - matched_count,
+            missing_session_counts=missing_counts,
+            omnibus_statistic=w_res.statistic,
+            omnibus_p_value=w_res.p_value,
+            alpha=alpha,
+            omnibus_significant=omnibus_sig,
+            rank_biserial_correlation=round(r_rb, 6),
+            bca_result=bca_res,
+            secondary_mann_whitney_statistic=sec_stat,
+            secondary_mann_whitney_p_value=sec_p,
+            secondary_adjusted_p_value=sec_adj_p,
+            session_mean_pber=sess_means,
+            session_median_pber=sess_medians,
         )
 
 

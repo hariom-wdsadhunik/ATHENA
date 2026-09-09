@@ -250,3 +250,45 @@ class R001CategoricalMCResult(BaseModel):
         """Serialize validation result to dictionary."""
         return self.model_dump()
 
+
+class PBERObservation(BaseModel):
+    """Canonical observation model for a single session's post-breakout efficiency observation (H5).
+
+    Preserves explicit distinction between valid numerical result, missing observation,
+    censored observation, and boundary unavailable observation.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    trading_date: date = Field(description="UTC calendar date for trading day D_i")
+    session_type: SessionType = Field(description="Session classification")
+    breakout_occurred: bool = Field(description="True if a qualifying closing breakout occurred")
+    breakout_timestamp: datetime | None = Field(default=None, description="UTC timestamp of first qualifying breakout bar")
+    breakout_side: str | None = Field(default=None, description="Breakout direction: 'UPSIDE', 'DOWNSIDE', or None")
+    asian_high: float = Field(description="Frozen Asian reference range high")
+    asian_low: float = Field(description="Frozen Asian reference range low")
+    asian_range_width: float = Field(ge=0.0, description="Asian reference range width (High - Low)")
+    breakout_price: float | None = Field(default=None, description="Closing price of qualifying breakout bar")
+    pber: float | None = Field(default=None, description="Post-Breakout Expansion Ratio over 2h horizon [0.0, 1.0+]")
+    mfe: float | None = Field(default=None, description="Maximum Favorable Excursion over 2h horizon")
+    mae: float | None = Field(default=None, description="Maximum Adverse Excursion over 2h horizon")
+    is_censored: bool = Field(default=False, description="True if 2h horizon was censored (e.g. late London at 16:00 UTC)")
+    is_unavailable: bool = Field(default=False, description="True if 2h horizon crossed dataset boundary or weekend gap")
+    censoring_reason: str | None = Field(default=None, description="Description of censoring or unavailability reason")
+
+
+class BCaResult(BaseModel):
+    """Immutable result model for Bias-Corrected and Accelerated (BCa) bootstrap interval estimation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    ci_lower: float | None = Field(default=None, description="Lower 95% BCa confidence interval bound")
+    ci_upper: float | None = Field(default=None, description="Upper 95% BCa confidence interval bound")
+    bias_z0: float | None = Field(default=None, description="Bias correction factor z_0")
+    acceleration_a: float | None = Field(default=None, description="Jackknife acceleration factor a")
+    iterations: int = Field(default=2000, description="Total bootstrap iterations executed")
+    random_seed: int = Field(default=42, description="RNG random seed")
+    status: str = Field(default="VALID", description="Status: 'VALID', 'DEGENERATE', 'UNAVAILABLE'")
+    message: str | None = Field(default=None, description="Explanatory message for degenerate or unavailable states")
+
+

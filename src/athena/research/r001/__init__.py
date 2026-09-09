@@ -4,6 +4,7 @@ Provides isolated domain models, dataset input contracts, UTC session builders,
 and trading-day block representations for R001.
 """
 
+from athena.research.r001.bootstrap import TradingDayBlockBootstrap
 from athena.research.r001.hypotheses import (
     H1Engine,
     H1Result,
@@ -13,13 +14,18 @@ from athena.research.r001.hypotheses import (
     H3Result,
     H4Engine,
     H4Result,
+    H5Engine,
+    H5Result,
     PairwiseResult,
     R001CategoricalMCValidator,
     R001PreflightAuditor,
     StatisticalResultStatus,
+    compute_session_pber,
 )
 from athena.research.r001.models import (
+    BCaResult,
     DatasetReference,
+    PBERObservation,
     R001CategoricalMCResult,
     R001DataValidationError,
     R001Error,
@@ -48,6 +54,7 @@ from athena.research.r001.stats import (
 R001Exception = R001Error
 
 __all__ = [
+    "BCaResult",
     "CochranQResult",
     "DatasetReference",
     "FriedmanResult",
@@ -59,7 +66,10 @@ __all__ = [
     "H3Result",
     "H4Engine",
     "H4Result",
+    "H5Engine",
+    "H5Result",
     "McNemarResult",
+    "PBERObservation",
     "PairwiseResult",
     "R001CategoricalMCResult",
     "R001CategoricalMCValidator",
@@ -76,8 +86,10 @@ __all__ = [
     "SessionWindow",
     "StatisticalResultStatus",
     "TradingDayBlock",
+    "TradingDayBlockBootstrap",
     "WilcoxonResult",
     "cochran_q_test",
+    "compute_session_pber",
     "friedman_test",
     "get_expected_session_bars",
     "holm_bonferroni_adjust",

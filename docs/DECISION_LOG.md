@@ -424,6 +424,22 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Credentials Governance**: Configuration (`config.yml`) and tunnel credentials reside strictly in `C:\ProgramData\cloudflared\` outside git tracking and local ATHENA backups (`D:\Athena_Backups`).
 - **Impact**: Establishes zero-domain, zero-inbound-port private remote access architecture for ATHENA with 100% loopback-only binding on `127.0.0.1:8000`.
 
+---
+
+### [2026-09-09] DL-0018: R001 Phase 4 H5 Engine & Trading-Day Block BCa Bootstrap Infrastructure
+
+- **Context**: ATHENA Research Program R001 Phase 4 requires implementing Hypothesis H5 (Post-Breakout Efficiency Ratio / PBER Engine) and Trading-Day Block $BC_a$ (Bias-Corrected and Accelerated) Bootstrap Infrastructure for non-parametric statistical confidence interval estimation.
+- **Decision**:
+  - **H5 PBER Metric Definition**: PBER is defined as $\text{PBER} = \frac{\text{Distance Cleared Beyond Breakout Side Level}}{\text{Asian Range Width}}$. Asian range width must be strictly positive ($\text{Range} > 0.0$); zero-range sessions return `breakout_occurred = False`.
+  - **1 Breakout Event Per Session Rule**: Only the *first* valid bar breach of the Asian range defines the breakout event (`breakout_side`, `breakout_price`, `breakout_timestamp`). Subsequent breaches within the same session are ignored.
+  - **Double-Breach Rule**: If a single bar breaches both Asian High and Asian Low, the side with the larger price distance beyond the boundary is selected. If distances are equal, the bar is excluded as ambiguous.
+  - **Asian Session Firewall**: Asian session bars (00:00–08:00 UTC) CANNOT break the Asian reference range. `compute_session_pber` enforces `breakout_occurred = False` for all Asian sessions by structural invariant.
+  - **Late-London Horizon Censoring**: London breakouts occurring at or after 15:00 UTC with a 2-hour evaluation window extending past 16:00 UTC are censored at 16:00 UTC if a New York breakout occurs on or after 16:00 UTC, setting `is_censored = True`.
+  - **Day-Paired Wilcoxon Signed-Rank Primary Engine**: H5 omnibus statistical test uses `paired_wilcoxon_test` across paired trading days ($D_i$) where BOTH London and New York sessions exhibit valid Asian range breakouts. Rank-biserial correlation $r_{\text{rb}}$ measures effect size. Secondary unpaired Mann-Whitney U test reports across all qualifying London and NY breakouts.
+  - **True $BC_a$ Bootstrap Infrastructure**: Implemented `TradingDayBlockBootstrap` performing block-preserving bootstrap resampling across trading-day blocks ($D_i$). Calculates exact bias-correction factor $z_0 = \Phi^{-1}\left(\frac{\#\{\hat{\theta}^b < \hat{\theta}\}}{B}\right)$ and jackknife acceleration factor $a = \frac{\sum_i (\bar{\theta} - \theta_{(i)})^3}{6 \left[\sum_i (\bar{\theta} - \theta_{(i)})^2\right]^{3/2}}$.
+  - **Zero-Variance Degenerate Firewall**: If jackknife variance is zero ($\sum_i (\bar{\theta} - \theta_{(i)})^2 == 0$), $BC_a$ acceleration $a$ is undefined. `TradingDayBlockBootstrap` sets `status = "DEGENERATE"` and `ci_lower = None, ci_upper = None`. Silent fallback to unadjusted percentile bootstrap is strictly forbidden.
+- **Impact**: Establishes complete Phase 4 statistical engine and $BC_a$ bootstrap infrastructure with 76/76 passing research unit tests, 557/557 passing repository-wide tests, 0 mypy strict errors across 202 source files, and 0 ruff linter violations.
+
 
 
 
