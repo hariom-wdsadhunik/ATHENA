@@ -906,38 +906,15 @@ def compute_session_pber(
         )
 
     if not session_bars:
-        upside = session.close_price > asian_high
-        downside = session.close_price < asian_low
-        if not (upside or downside):
-            return PBERObservation(
-                trading_date=session.trading_date,
-                session_type=session.session_type,
-                breakout_occurred=False,
-                asian_high=asian_high,
-                asian_low=asian_low,
-                asian_range_width=range_width,
-            )
-
-        side = "UPSIDE" if upside else "DOWNSIDE"
-        mfe = (session.high_price - asian_high) if upside else (asian_low - session.low_price)
-        mae = (session.open_price - session.low_price) if upside else (session.high_price - session.open_price)
-        mfe_val = max(0.0, float(mfe))
-        mae_val = max(0.0, float(mae))
-        pber_val = round(float(mfe_val / range_width), 6) if range_width > 0 else 0.0
-
         return PBERObservation(
             trading_date=session.trading_date,
             session_type=session.session_type,
-            breakout_occurred=True,
-            breakout_timestamp=session.start_time,
-            breakout_side=side,
+            breakout_occurred=False,
             asian_high=asian_high,
             asian_low=asian_low,
             asian_range_width=range_width,
-            breakout_price=session.open_price,
-            pber=pber_val,
-            mfe=mfe_val,
-            mae=mae_val,
+            is_unavailable=True,
+            censoring_reason="Intraday session_bars missing; 2h post-breakout window cannot be evaluated.",
         )
 
     breakout_bar_idx = -1
@@ -951,18 +928,21 @@ def compute_session_pber(
         l_price = float(bar["low"])
 
         double_breach = (h_price > asian_high) and (l_price < asian_low)
-        closing_upside = c_price > asian_high
-        closing_downside = c_price < asian_low
 
-        if double_breach and not (closing_upside or closing_downside):
-            dist_high = abs(h_price - asian_high)
-            dist_low = abs(asian_low - l_price)
+        if double_breach:
+            dist_high = h_price - asian_high
+            dist_low = asian_low - l_price
             if dist_high > dist_low:
                 closing_upside = True
+                closing_downside = False
             elif dist_low > dist_high:
                 closing_downside = True
+                closing_upside = False
             else:
                 continue
+        else:
+            closing_upside = c_price > asian_high
+            closing_downside = c_price < asian_low
 
         if closing_upside and not closing_downside:
             breakout_bar_idx = i

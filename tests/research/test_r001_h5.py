@@ -93,38 +93,63 @@ def test_london_breakout_detection_and_pber_calculation() -> None:
 
 
 def test_double_breach_rule_larger_distance_selected() -> None:
-    """Double breach bar selects the side with larger closing distance from Asian range."""
+    """Double breach bar selects the side with larger excursion distance beyond Asian boundary."""
     d = date(2024, 1, 2)
     sess = _make_sample_session(d, SessionType.LONDON)
     asian_high = 100.0
     asian_low = 90.0  # Width = 10.0
 
     t0 = datetime(2024, 1, 2, 9, 0, tzinfo=UTC)
-    # Bar breaches high (105 > 100) and low (85 < 90), closes at 108 (upside dist 8 > downside dist 5)
+    # Bar breaches high (105 > 100, dist=5) and low (80 < 90, dist=10). Downside dist (10) > upside dist (5).
+    # Even though close is 101 (> 100), Approach B selects DOWNSIDE.
     bars = [
-        {"timestamp": t0, "open": 95.0, "high": 105.0, "low": 85.0, "close": 108.0},
+        {"timestamp": t0, "open": 95.0, "high": 105.0, "low": 80.0, "close": 101.0},
     ]
 
     obs = compute_session_pber(sess, asian_high=asian_high, asian_low=asian_low, session_bars=bars)
     assert obs.breakout_occurred is True
-    assert obs.breakout_side == "UPSIDE"
+    assert obs.breakout_side == "DOWNSIDE"
 
 
 def test_double_breach_rule_equal_distance_excluded() -> None:
-    """Double breach bar with equal closing distance is excluded as ambiguous."""
+    """Double breach bar with equal breach distance beyond boundary is excluded as ambiguous."""
     d = date(2024, 1, 2)
     sess = _make_sample_session(d, SessionType.LONDON)
     asian_high = 100.0
     asian_low = 90.0
 
     t0 = datetime(2024, 1, 2, 9, 0, tzinfo=UTC)
-    # Bar breaches high (105 > 100) and low (85 < 90), closes at 95 (inside range, equal dists 5 vs 5)
+    # Bar breaches high (105 > 100, dist=5) and low (85 < 90, dist=5), closes at 95 (inside range, equal dists 5 vs 5)
     bars = [
         {"timestamp": t0, "open": 95.0, "high": 105.0, "low": 85.0, "close": 95.0},
     ]
 
     obs = compute_session_pber(sess, asian_high=asian_high, asian_low=asian_low, session_bars=bars)
     assert obs.breakout_occurred is False
+
+
+def test_missing_session_bars_returns_unavailable() -> None:
+    """When session_bars is missing/empty, PBER calculation returns is_unavailable = True."""
+    d = date(2024, 1, 2)
+    london_sess = _make_sample_session(d, SessionType.LONDON, 100.0, 120.0, 98.0, 115.0)
+
+    obs = compute_session_pber(london_sess, asian_high=105.0, asian_low=95.0, session_bars=None)
+    assert obs.breakout_occurred is False
+    assert obs.is_unavailable is True
+    assert obs.pber is None
+    assert obs.censoring_reason is not None
+
+
+def test_weekend_gap_horizon_unavailable() -> None:
+    """When post-breakout horizon bars are empty due to dataset boundary or gap, returns is_unavailable = True."""
+    d = date(2024, 1, 2)
+    london_sess = _make_sample_session(d, SessionType.LONDON)
+
+    # Empty session_bars list passed
+    obs = compute_session_pber(london_sess, asian_high=105.0, asian_low=95.0, session_bars=[])
+    assert obs.breakout_occurred is False
+    assert obs.is_unavailable is True
+    assert obs.pber is None
 
 
 def test_late_london_censoring_at_1600_utc() -> None:

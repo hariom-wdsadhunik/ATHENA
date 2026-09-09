@@ -440,6 +440,20 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Zero-Variance Degenerate Firewall**: If jackknife variance is zero ($\sum_i (\bar{\theta} - \theta_{(i)})^2 == 0$), $BC_a$ acceleration $a$ is undefined. `TradingDayBlockBootstrap` sets `status = "DEGENERATE"` and `ci_lower = None, ci_upper = None`. Silent fallback to unadjusted percentile bootstrap is strictly forbidden.
 - **Impact**: Establishes complete Phase 4 statistical engine and $BC_a$ bootstrap infrastructure with 76/76 passing research unit tests, 557/557 passing repository-wide tests, 0 mypy strict errors across 202 source files, and 0 ruff linter violations.
 
+---
+
+### [2026-09-09] DL-0019: R001 Phase 4 H5 Scientific Semantics Hardening (Audit Corrections)
+
+- **Context**: A scientific correction audit of Phase 4 identified two implementation details requiring strict hardening against the frozen specification (`R001_MARKET_SESSION_STRUCTURE.md`):
+  1. *Double-Breach Rule Alignment*: The initial implementation checked close price direction before excursion distance, violating Approach B (excursion distance cleared beyond Asian High vs Low).
+  2. *PBER 2-Hour Post-Breakout Window Semantics*: When `session_bars` were missing, `compute_session_pber` fell back to full 8-hour session High/Low prices, breaching the 2-hour post-breakout observation window contract.
+- **Decision**:
+  - **Approach B Double Breach Enforcement**: Modified `compute_session_pber` in `src/athena/research/r001/hypotheses.py` so that ANY bar breaching both Asian High ($H_{\text{Asian}}$) and Low ($L_{\text{Asian}}$) evaluates $d_{\text{high}} = H_{\text{bar}} - H_{\text{Asian}}$ versus $d_{\text{low}} = L_{\text{Asian}} - L_{\text{bar}}$ FIRST. If $d_{\text{high}} > d_{\text{low}}$, breakout direction is `UPSIDE`; if $d_{\text{low}} > d_{\text{high}}$, breakout direction is `DOWNSIDE`; if equal, the bar is excluded as ambiguous (`continue`).
+  - **Strict Post-Breakout Window Availability**: Removed full 8-hour session High/Low fallback when `session_bars` is missing or empty. `compute_session_pber` now strictly sets `is_unavailable = True`, `pber = None`, `mfe = None`, `mae = None` whenever intraday bar data is unavailable to evaluate the post-breakout window.
+  - **Target BCa Parameter Clarification**: Confirmed and documented that 95% $BC_a$ confidence intervals apply to **mean $\Delta \text{PBER}$** ($\mathbb{E}[\Delta \text{PBER}]$), while effect size for the paired Wilcoxon test is reported as rank-biserial correlation $r_{\text{rb}}$.
+  - **Unclipped PBER Mathematical Domain**: Confirmed that PBER is mathematically defined as an unclipped ratio in $[0, \infty)$ measuring expansion relative to Asian range width, with zero artificial clipping to $[0, 1]$.
+- **Impact**: Hardens $H_5$ scientific semantics with 78 passing research unit tests, 572 passing repository-wide unit tests, 0 mypy strict errors across 202 source files, and 0 ruff linter violations.
+
 
 
 
