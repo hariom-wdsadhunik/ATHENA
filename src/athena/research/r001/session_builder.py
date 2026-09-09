@@ -14,7 +14,6 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import numpy as np
 import pyarrow as pa
-import pyarrow.compute as pc
 
 from athena.research.r001.models import (
     SessionObservation,
@@ -88,7 +87,7 @@ class SessionBuilder:
         sess_codes[(hours >= 8) & (hours < 16)] = 1
         sess_codes[hours >= 16] = 2
 
-        sess_enum_map = {0: SessionType.ASIAN, 1: SessionType.LONDON, 2: SessionType.NEW_YORK}
+        sess_enum_map: dict[int, SessionType] = {0: SessionType.ASIAN, 1: SessionType.LONDON, 2: SessionType.NEW_YORK}
         raw_grouped_indices: dict[tuple[int, int], list[int]] = defaultdict(list)
 
         for i, (day_i, s_code) in enumerate(zip(days_int, sess_codes, strict=True)):
@@ -96,9 +95,9 @@ class SessionBuilder:
 
         epoch_date = date(1970, 1, 1)
         grouped_indices: dict[tuple[date, SessionType], list[int]] = {}
-        for (day_i, s_code), idx_list in raw_grouped_indices.items():
-            t_date = epoch_date + timedelta(days=day_i)
-            grouped_indices[(t_date, sess_enum_map[s_code])] = idx_list
+        for (day_val, code_val), idx_list in raw_grouped_indices.items():
+            t_date = epoch_date + timedelta(days=day_val)
+            grouped_indices[(t_date, sess_enum_map[code_val])] = idx_list
 
         observations: list[SessionObservation] = []
 

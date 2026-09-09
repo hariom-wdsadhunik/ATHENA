@@ -7,7 +7,6 @@ Implements non-parametric statistical evaluation for:
 Also provides R001PreflightAuditor for Dry Run B non-inferential dataset coverage audits.
 """
 
-from datetime import date
 from enum import StrEnum
 
 import numpy as np
@@ -16,7 +15,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from athena.research.r001.data_contract import R001DataContract
 from athena.research.r001.models import (
     SessionObservation,
-    SessionType,
     TradingDayBlock,
 )
 from athena.research.r001.session_builder import SessionBuilder
@@ -135,8 +133,6 @@ class H1Engine:
         symbol: str = "UNKNOWN",
         timeframe: str = "1m",
         alpha: float = 0.01,
-        use_realized_vol: bool = False,
-        session_rv_map: dict[tuple[date, SessionType], float] | None = None,
     ) -> H1Result:
         """Evaluate Hypothesis H1 across a sequence of TradingDayBlock structures."""
         total_days = len(blocks)
@@ -163,7 +159,7 @@ class H1Engine:
                 dataset_id=dataset_id,
                 symbol=symbol,
                 timeframe=timeframe,
-                metric_name="RealizedVolatility" if use_realized_vol else "NormalizedSessionRange",
+                metric_name="NormalizedSessionRange",
                 status=StatisticalResultStatus.INSUFFICIENT_DATA,
                 total_trading_days=total_days,
                 matched_days_count=matched_count,
@@ -184,18 +180,9 @@ class H1Engine:
 
         for i, block in enumerate(matched_blocks):
             assert block.asian is not None and block.london is not None and block.new_york is not None
-            if use_realized_vol and session_rv_map:
-                v_asian = session_rv_map.get((block.trading_date, SessionType.ASIAN), compute_session_volatility(block.asian))
-                v_london = session_rv_map.get((block.trading_date, SessionType.LONDON), compute_session_volatility(block.london))
-                v_ny = session_rv_map.get((block.trading_date, SessionType.NEW_YORK), compute_session_volatility(block.new_york))
-            else:
-                v_asian = compute_session_volatility(block.asian)
-                v_london = compute_session_volatility(block.london)
-                v_ny = compute_session_volatility(block.new_york)
-
-            matrix[i, 0] = v_asian
-            matrix[i, 1] = v_london
-            matrix[i, 2] = v_ny
+            matrix[i, 0] = compute_session_volatility(block.asian)
+            matrix[i, 1] = compute_session_volatility(block.london)
+            matrix[i, 2] = compute_session_volatility(block.new_york)
 
         # Run Friedman omnibus test
         try:
@@ -205,7 +192,7 @@ class H1Engine:
                 dataset_id=dataset_id,
                 symbol=symbol,
                 timeframe=timeframe,
-                metric_name="RealizedVolatility" if use_realized_vol else "NormalizedSessionRange",
+                metric_name="NormalizedSessionRange",
                 status=StatisticalResultStatus.DEGENERATE,
                 total_trading_days=total_days,
                 matched_days_count=matched_count,
@@ -267,7 +254,7 @@ class H1Engine:
             dataset_id=dataset_id,
             symbol=symbol,
             timeframe=timeframe,
-            metric_name="RealizedVolatility" if use_realized_vol else "NormalizedSessionRange",
+            metric_name="NormalizedSessionRange",
             status=StatisticalResultStatus.VALID,
             total_trading_days=total_days,
             matched_days_count=matched_count,

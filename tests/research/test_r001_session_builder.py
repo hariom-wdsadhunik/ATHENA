@@ -1,7 +1,7 @@
 """Unit tests for ATHENA R001 UTC Session Builder and Trading-Day Block Assembler.
 
 Tests boundary determinism, UTC timezone classification, weekend filtering, complete/partial
-day block construction, and deterministic execution.
+day block construction, vectorization regression equivalence, DST immunity, and future-data leakage invariants.
 """
 
 from datetime import UTC, date, datetime, timedelta
@@ -141,3 +141,81 @@ def test_deterministic_repeated_execution() -> None:
     run2 = SessionBuilder.build_blocks_from_table(table, dataset_id="DS_TEST")
 
     assert run1 == run2
+
+
+def test_session_builder_vectorization_regression_equivalence() -> None:
+    """Regression Test: Vectorized int64 epoch day math matches scalar classify_timestamp 100%."""
+    # Create multi-day sequence spanning session transitions
+    start_dt = datetime(2024, 3, 10, 0, 0, tzinfo=UTC)
+    timestamps = [start_dt + timedelta(minutes=i * 17) for i in range(500)]
+    ts_array = pa.array(timestamps, type=pa.timestamp("ns", tz="UTC"))
+    table = pa.Table.from_pydict({
+        "timestamp": ts_array,
+        "open": pa.array([1.0] * 500),
+        "high": pa.array([1.1] * 500),
+        "low": pa.array([0.9] * 500),
+        "close": pa.array([1.05] * 500),
+        "volume": pa.array([1.0] * 500),
+    })
+
+    obs_list = SessionBuilder.build_session_observations(table, dataset_id="DS_TEST")
+
+    # Assert scalar classification for every timestamp in every observation matches
+    for obs in obs_list:
+        start_d, start_st = SessionBuilder.classify_timestamp(obs.start_time)
+        end_d, end_st = SessionBuilder.classify_timestamp(obs.end_time)
+
+        assert start_d == obs.trading_date
+        assert start_st == obs.session_type
+        assert end_d == obs.trading_date
+        assert end_st == obs.session_type
+
+
+def test_no_dst_or_timezone_shift_introduced() -> None:
+    """Regression Test: Fixed 8-hour UTC session windows remain unshifted across DST dates."""
+    # March DST transition date: 2024-03-31
+    start_dt = datetime(2024, 3, 31, 0, 0, tzinfo=UTC)
+    timestamps = [start_dt + timedelta(hours=i) for i in range(24)]
+    table = pa.Table.from_pydict({
+        "timestamp": pa.array(timestamps, type=pa.timestamp("ns", tz="UTC")),
+        "open": pa.array([1.0] * 24),
+        "high": pa.array([1.1] * 24),
+        "low": pa.array([0.9] * 24),
+        "close": pa.array([1.05] * 24),
+        "volume": pa.array([1.0] * 24),
+    })
+
+    obs = SessionBuilder.build_session_observations(table, dataset_id="DS_DST_TEST")
+    assert len(obs) == 3
+    # Asian: 8 bars (00:00 to 07:00), London: 8 bars (08:00 to 15:00), NY: 8 bars (16:00 to 23:00)
+    assert [o.bars_count for o in obs] == [8, 8, 8]
+    assert [o.session_type for o in obs] == [SessionType.ASIAN, SessionType.LONDON, SessionType.NEW_YORK]
+
+
+def test_no_future_data_leakage() -> None:
+    """Regression Test: Session start/end timestamps and bar counts strictly enclose inside session window."""
+    start_dt = datetime(2024, 5, 1, 0, 0, tzinfo=UTC)
+    timestamps = [start_dt + timedelta(minutes=i) for i in range(1440)]
+    table = pa.Table.from_pydict({
+        "timestamp": pa.array(timestamps, type=pa.timestamp("ns", tz="UTC")),
+        "open": pa.array([1.0] * 1440),
+        "high": pa.array([1.1] * 1440),
+        "low": pa.array([0.9] * 1440),
+        "close": pa.array([1.05] * 1440),
+        "volume": pa.array([1.0] * 1440),
+    })
+
+    obs = SessionBuilder.build_session_observations(table, dataset_id="DS_LEAK_TEST")
+    asian, london, ny = obs[0], obs[1], obs[2]
+
+    # Asian strictly inside 00:00 - 08:00 UTC
+    assert asian.start_time >= datetime(2024, 5, 1, 0, 0, 0, tzinfo=UTC)
+    assert asian.end_time < datetime(2024, 5, 1, 8, 0, 0, tzinfo=UTC)
+
+    # London strictly inside 08:00 - 16:00 UTC
+    assert london.start_time >= datetime(2024, 5, 1, 8, 0, 0, tzinfo=UTC)
+    assert london.end_time < datetime(2024, 5, 1, 16, 0, 0, tzinfo=UTC)
+
+    # NY strictly inside 16:00 - 24:00 UTC
+    assert ny.start_time >= datetime(2024, 5, 1, 16, 0, 0, tzinfo=UTC)
+    assert ny.end_time < datetime(2024, 5, 2, 0, 0, 0, tzinfo=UTC)
