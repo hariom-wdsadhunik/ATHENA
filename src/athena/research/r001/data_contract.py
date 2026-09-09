@@ -59,18 +59,19 @@ class R001DataContract:
                 context={"dataset_id": dataset_id, "path": str(parquet_path)},
             )
 
-        computed_sha = FingerprintEngine.compute_sha256(raw_path) if raw_path.is_file() else meta.sha256
-
-        if expected_sha256 and computed_sha != expected_sha256 and meta.sha256 != expected_sha256:
-            raise R001DataValidationError(
-                f"Cryptographic SHA-256 fingerprint mismatch for dataset '{dataset_id}'.",
-                context={
-                    "dataset_id": dataset_id,
-                    "expected_sha256": expected_sha256,
-                    "computed_sha256": computed_sha,
-                    "registry_sha256": meta.sha256,
-                },
-            )
+        computed_sha = meta.sha256
+        if expected_sha256:
+            computed_sha = FingerprintEngine.compute_sha256(raw_path) if raw_path.is_file() else meta.sha256
+            if computed_sha != expected_sha256 and meta.sha256 != expected_sha256:
+                raise R001DataValidationError(
+                    f"Cryptographic SHA-256 fingerprint mismatch for dataset '{dataset_id}'.",
+                    context={
+                        "dataset_id": dataset_id,
+                        "expected_sha256": expected_sha256,
+                        "computed_sha256": computed_sha,
+                        "registry_sha256": meta.sha256,
+                    },
+                )
 
         return DatasetReference(
             dataset_id=meta.dataset_id,

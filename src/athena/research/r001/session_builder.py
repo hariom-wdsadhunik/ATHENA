@@ -10,9 +10,11 @@ intra-day session dependence without zero substitution or synthetic imputation.
 """
 
 from collections import defaultdict
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 
+import numpy as np
 import pyarrow as pa
+import pyarrow.compute as pc
 
 from athena.research.r001.models import (
     SessionObservation,
@@ -70,28 +72,33 @@ class SessionBuilder:
         if table.num_rows == 0:
             return []
 
-        ts_col = table["timestamp"].to_pylist()
+        ts_pyarrow = table["timestamp"]
         open_col = table["open"].to_numpy()
         high_col = table["high"].to_numpy()
         low_col = table["low"].to_numpy()
         close_col = table["close"].to_numpy()
 
-        # Group bar indices by (trading_date, session_type)
-        grouped_indices: dict[tuple[date, SessionType], list[int]] = defaultdict(list)
+        # Compute C-level numpy int64 arrays for instant integer day and hour extraction
+        ts_np = ts_pyarrow.to_numpy()
+        days_int = ts_np.astype("datetime64[D]").astype(np.int64)
+        hours = (ts_np.astype("datetime64[h]").astype(np.int64) % 24)
 
-        for i, raw_ts in enumerate(ts_col):
-            if isinstance(raw_ts, int):
-                # nanosecond or millisecond timestamp int
-                dt_val = datetime.fromtimestamp(raw_ts / 1e9, tz=UTC)
-            elif isinstance(raw_ts, datetime):
-                dt_val = raw_ts if raw_ts.tzinfo is not None else raw_ts.replace(tzinfo=UTC)
-            else:
-                dt_val = datetime.fromisoformat(str(raw_ts))
-                if dt_val.tzinfo is None:
-                    dt_val = dt_val.replace(tzinfo=UTC)
+        # Session classification vector: 0=Asian, 1=London, 2=New York
+        sess_codes = np.zeros(len(hours), dtype=np.uint8)
+        sess_codes[(hours >= 8) & (hours < 16)] = 1
+        sess_codes[hours >= 16] = 2
 
-            t_date, s_type = cls.classify_timestamp(dt_val)
-            grouped_indices[(t_date, s_type)].append(i)
+        sess_enum_map = {0: SessionType.ASIAN, 1: SessionType.LONDON, 2: SessionType.NEW_YORK}
+        raw_grouped_indices: dict[tuple[int, int], list[int]] = defaultdict(list)
+
+        for i, (day_i, s_code) in enumerate(zip(days_int, sess_codes, strict=True)):
+            raw_grouped_indices[(int(day_i), int(s_code))].append(i)
+
+        epoch_date = date(1970, 1, 1)
+        grouped_indices: dict[tuple[date, SessionType], list[int]] = {}
+        for (day_i, s_code), idx_list in raw_grouped_indices.items():
+            t_date = epoch_date + timedelta(days=day_i)
+            grouped_indices[(t_date, sess_enum_map[s_code])] = idx_list
 
         observations: list[SessionObservation] = []
 
@@ -103,8 +110,8 @@ class SessionBuilder:
             first_i = indices[0]
             last_i = indices[-1]
 
-            first_raw_ts = ts_col[first_i]
-            last_raw_ts = ts_col[last_i]
+            first_raw_ts = ts_pyarrow[first_i].as_py()
+            last_raw_ts = ts_pyarrow[last_i].as_py()
 
             start_dt = first_raw_ts if isinstance(first_raw_ts, datetime) else datetime.fromtimestamp(first_raw_ts / 1e9, tz=UTC)
             end_dt = last_raw_ts if isinstance(last_raw_ts, datetime) else datetime.fromtimestamp(last_raw_ts / 1e9, tz=UTC)
