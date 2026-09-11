@@ -4,6 +4,27 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
 
 ---
 
+### [2026-09-11] DL-0028: R001 Final Methodology Closure & Multi-Family Engine Implementation
+
+- **Context**: Following human scientific ratification of methodology choices (B-DEC-01=A, B-DEC-02=A, C-DEC-01=A, R-DEC-01=B, R-DEC-02=A) and closure of associated gaps (B-GAP-01/02, C-GAP-01/02/03), the quarantined Family B, Family C, and Robustness components of the ATHENA R001 Market Session Structure research program were formally implemented under strict scientific governance without modifying the frozen specification file `docs/research/R001_MARKET_SESSION_STRUCTURE.md`.
+- **Decision**:
+  - **Methodology Annex (`docs/research/R001_METHODOLOGY_ANNEX.md`)**: Created comprehensive methodology annex formally documenting ratified mathematical contracts, statistical definitions, multiplicity bounds, and Section 10 Decision Framework rules, strictly demarcating frozen specifications, human ratifications, and engineering implementation details.
+  - **Family B Directional Transmission Engine (`transitions.py`, `stats.py`)**: Implemented `FamilyBTransitionEngine` and `directional_contingency_test`. Evaluates directional signs ($Close - Open$) across 3 transitions: intraday Asia $\to$ London, intraday London $\to$ NY, and cross-day NY $\to$ Asia (enforcing strict calendar day adjacency $D_{i+1} - D_i == 1$ day, excluding Friday $\to$ Monday weekends and midweek holiday gaps). Assembles $2 \times 2$ contingency tables with pairwise exclusion of zero-return sessions and explicit $N_{\text{zero}}$ recording. Uses Pearson Chi-Square with Yates continuity correction ($df=1$) when all expected counts $E_{ij} \ge 5$, falling back to two-tailed Fisher's Exact test when any $E_{ij} < 5$. Computes Odds Ratio with Haldane-Anscombe $+0.5$ correction for zero cells, Woolf 95% CI, and $\phi$ coefficient. Evaluates all 42 secondary transition units (14 datasets $\times$ 3 transitions) under fixed $M=42$ Benjamini-Hochberg FDR control at $q^* = 0.05$.
+  - **Family C Exploratory Sensitivity Engine (`sensitivity.py`)**: Implemented `FamilyCSensitivityEngine` enforcing a strict descriptive firewall (`p_values_excluded: True`, no hypothesis tests, no alpha). Implemented multi-horizon PBER for authorized horizons of exactly 1 hour and 4 hours (with fail-closed $NO\_BREAKOUT \ne 0.0$ returning `None`). Implemented canonical boundary perturbations ($\pm 15\text{m}, \pm 30\text{m}, \pm 60\text{m}$) for H1 (normalized range) and H4 (Asian range breach frequency) on the highest-resolution native timeframe per symbol (XAUUSD M1, EURUSD M1, GBPUSD M5, USDJPY M15), preserving Open normalization.
+  - **Robustness 4-Gate Discrete Matrix (`robustness.py`, `models.py`)**: Replaced all arbitrary continuous percentage scoring with discrete, pass/fail 4-gate evaluations across H1..H5:
+    - *Gate 1 (Cross-Symbol Generalization)*: Requires sign concordance on $\ge 3/4$ market symbols.
+    - *Gate 2 (Timeframe Scale Stability)*: Requires preservation of effect across timeframe resolutions.
+    - *Gate 3 (Temporal Sub-Period Stability)*: Evaluates chronological first 50% vs second 50% half-split; requires identical effect sign and magnitude within $\pm 25\%$ on $\ge 75\%$ of datasets.
+    - *Gate 4 (Volatility Regime Stability)*: Computes daily Wilder $\text{ATR}_{14}$ with lag-1 classification into Low/Medium/High empirical terciles; requires effect sign preservation on $\ge 75\%$ of datasets.
+    - *Section 10 Decision Framework*: Maps gate outcomes to categorical verdicts: `STRONG EVIDENCE`, `MODERATE EVIDENCE`, `WEAK / EXPLORATORY`, `NON-ROBUST`, `NO EVIDENCE`, `CONTRADICTED`.
+  - **Controlled Synthetic Test Suite (`tests/research/test_r001_methodology_closure.py`)**: Added 9 rigorous test functions validating all ratified statistical algorithms, edge cases, zero cells, and gate criteria.
+- **Alternatives Considered**:
+  - *Continuous percentage weighting in Robustness*: Rejected by human governance (R-DEC-01=B) because arbitrary linear weights lack inferential foundations.
+  - *Treating Family C as confirmatory secondary hypotheses*: Rejected by human governance (C-DEC-01=A) to prevent uncontrolled multiplicity inflation.
+- **Approval Status**: Implemented under authorized methodology closure prompt. Real-corpus inference remains zero.
+
+---
+
 ### [2026-09-11] DL-0027: R001 Phase 6 Blocker Corrections — Fixed-M Multi-Family Architecture & Fail-Closed Provenance Gate
 
 - **Context**: Forensic acceptance audit of R001 Phase 6 returned a RED verdict due to 5 blockers: (1) dynamic shrinkage of Family A Holm FWER multiplier ($M < 70$) via `valid_indices` filtering, (2) fabricated mock values (`"0.95"`, `"STABLE"`, `"CONSISTENT"`, `split_pass=True`, `atr_pass=True`) and ungrounded 70/50/30 scoring in Family C/robustness, (3) ad-hoc/degenerate Family B transition logic (e.g. Asia $\to$ London breakout McNemar test on an incomplete reference range), (4) disconnected empirical provenance verifier and Mode B synthetic fallback, and (5) test file linter violations.

@@ -26,6 +26,7 @@ from athena.research.r001.models import (
     DatasetReference,
     FamilyBTransitionSummary,
     FamilyCResult,
+    HypothesisRobustnessResult,
     PBERObservation,
     PrimaryHypothesisSummary,
     ProvenanceMetadata,
@@ -38,6 +39,7 @@ from athena.research.r001.models import (
     R001LocalFamilyAResult,
     R001SessionBuilderError,
     R001StudyResult,
+    RobustnessGateResult,
     RobustnessMatrix,
     SessionObservation,
     SessionState,
@@ -56,20 +58,25 @@ from athena.research.r001.orchestrator import (
 )
 from athena.research.r001.provenance import R001ProvenanceVerifier
 from athena.research.r001.reporting import R001ReportGenerator
+from athena.research.r001.robustness import RobustnessEngine
 from athena.research.r001.runner import R001DatasetRunner, R001StudyAggregator, adjust_family_a_holm
+from athena.research.r001.sensitivity import FamilyCSensitivityEngine
 from athena.research.r001.session_builder import SessionBuilder
 from athena.research.r001.stats import (
     CochranQResult,
+    DirectionalContingencyResult,
     FriedmanResult,
     McNemarResult,
     WilcoxonResult,
     cochran_q_test,
+    directional_contingency_test,
     friedman_test,
     holm_bonferroni_adjust,
     kendalls_w,
     mcnemar_test,
     paired_wilcoxon_test,
 )
+from athena.research.r001.transitions import FamilyBTransitionEngine
 
 R001Exception = R001Error
 
@@ -77,9 +84,12 @@ __all__ = [
     "BCaResult",
     "CochranQResult",
     "DatasetReference",
+    "DirectionalContingencyResult",
     "FROZEN_R001_DATASET_SPECS",
+    "FamilyBTransitionEngine",
     "FamilyBTransitionSummary",
     "FamilyCResult",
+    "FamilyCSensitivityEngine",
     "FriedmanResult",
     "H1Engine",
     "H1Result",
@@ -91,6 +101,7 @@ __all__ = [
     "H4Result",
     "H5Engine",
     "H5Result",
+    "HypothesisRobustnessResult",
     "McNemarResult",
     "PBERObservation",
     "PairwiseResult",
@@ -114,6 +125,8 @@ __all__ = [
     "R001SessionBuilderError",
     "R001StudyAggregator",
     "R001StudyResult",
+    "RobustnessEngine",
+    "RobustnessGateResult",
     "RobustnessMatrix",
     "SessionBuilder",
     "SessionObservation",
@@ -129,6 +142,7 @@ __all__ = [
     "benjamini_hochberg_adjust",
     "cochran_q_test",
     "compute_session_pber",
+    "directional_contingency_test",
     "friedman_test",
     "get_expected_session_bars",
     "get_git_revision_hash",

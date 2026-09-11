@@ -373,7 +373,14 @@ class FamilyBTransitionSummary(BaseModel):
     p_value_raw: float = Field(default=1.0, ge=0.0, le=1.0, description="Raw unadjusted p-value")
     p_value_adjusted_bh: float | None = Field(default=None, ge=0.0, le=1.0, description="Benjamini-Hochberg FDR adjusted p-value")
     is_significant_bh: bool | None = Field(default=None, description="True if adjusted p <= q_star (0.05)")
-    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION, description="Execution status")
+    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.VALID, description="Execution status")
+    odds_ratio: float | None = Field(default=None, description="Sample odds ratio (with Haldane correction if cell is 0)")
+    odds_ratio_ci_lower: float | None = Field(default=None, description="95% CI lower bound for odds ratio")
+    odds_ratio_ci_upper: float | None = Field(default=None, description="95% CI upper bound for odds ratio")
+    phi_coefficient: float | None = Field(default=None, description="Phi association coefficient in [-1.0, 1.0]")
+    contingency_table: list[list[int]] | None = Field(default=None, description="2x2 contingency table [[Down->Down, Down->Up], [Up->Down, Up->Up]]")
+    n_zero_excluded: int = Field(default=0, ge=0, description="Count of excluded zero net-return sessions")
+    test_used: str | None = Field(default=None, description="Test used: PEARSON_YATES or FISHER_EXACT")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Supplemental metadata")
 
 
@@ -393,24 +400,53 @@ class FamilyCResult(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION, description="Methodology status")
+    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.VALID, description="Methodology status")
     pber_horizons: dict[str, Any] = Field(default_factory=dict, description="Multi-horizon PBER results (1h vs 4h)")
-    volatility_regimes: dict[str, Any] = Field(default_factory=dict, description="Volatility regime split results (top 33% vs bottom 33% ATR)")
-    sub_periods: dict[str, Any] = Field(default_factory=dict, description="Sub-period half-split results (2024 H1 vs 2025 H2)")
+    boundary_perturbations: dict[str, Any] = Field(default_factory=dict, description="Boundary perturbation sensitivity results (+/-15m, +/-30m, +/-60m)")
+    volatility_regimes: dict[str, Any] = Field(default_factory=dict, description="Descriptive volatility regime split results")
+    sub_periods: dict[str, Any] = Field(default_factory=dict, description="Descriptive sub-period half-split results")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Methodology status notes")
 
 
-class RobustnessMatrix(BaseModel):
-    """Immutable result model for 4-dimensional robustness evaluation."""
+class RobustnessGateResult(BaseModel):
+    """Result of a single discrete robustness gate evaluation for a hypothesis."""
 
     model_config = ConfigDict(frozen=True)
 
-    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION, description="Methodology status")
-    symbol_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across market symbols")
-    timeframe_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across intraday timeframes")
-    subperiod_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across sub-periods (2024 H1 vs 2025 H2)")
-    volatility_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across ATR volatility regimes")
-    verdict: str = Field(default="NOT_IMPLEMENTED_PENDING_METHOD_DECISION", description="Global empirical robustness verdict")
+    gate_name: str = Field(description="Name of the robustness gate (Gate 1, Gate 2, Gate 3, Gate 4)")
+    status: str = Field(description="Gate status: 'PASS', 'FAIL', or 'NOT_EVALUABLE'")
+    passed: bool = Field(default=False, description="True if gate status is PASS")
+    details: dict[str, Any] = Field(default_factory=dict, description="Detailed quantitative evidence for gate")
+    evidence_summary: str = Field(default="", description="Human-readable summary of evidence")
+
+
+class HypothesisRobustnessResult(BaseModel):
+    """Evaluation of 4 discrete robustness gates for one primary hypothesis."""
+
+    model_config = ConfigDict(frozen=True)
+
+    hypothesis_name: str = Field(description="Target hypothesis identifier (H1..H5)")
+    gate_1_symbol: RobustnessGateResult = Field(description="Gate 1: Cross-Symbol Generalization")
+    gate_2_timeframe: RobustnessGateResult = Field(description="Gate 2: Timeframe Scale Stability")
+    gate_3_temporal: RobustnessGateResult = Field(description="Gate 3: Temporal Stability (Sub-Period Half-Split)")
+    gate_4_volatility: RobustnessGateResult = Field(description="Gate 4: Volatility Regime Stability (ATR-14 Terciles)")
+    passed_gate_count: int = Field(ge=0, le=4, description="Number of gates that passed (0..4)")
+    decision_verdict: str = Field(description="Section 10 verdict category: STRONG EVIDENCE, MODERATE EVIDENCE, WEAK / EXPLORATORY, NO EVIDENCE, CONTRADICTED, NON-ROBUST")
+    verdict_rationale: str = Field(default="", description="Scientific justification for verdict")
+
+
+class RobustnessMatrix(BaseModel):
+    """Immutable result model for 4-dimensional discrete robustness evaluation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.VALID, description="Methodology status")
+    hypothesis_evaluations: dict[str, HypothesisRobustnessResult] = Field(default_factory=dict, description="Robustness evaluation per hypothesis H1..H5")
+    symbol_robustness: dict[str, Any] = Field(default_factory=dict, description="Aggregated cross-symbol evidence")
+    timeframe_robustness: dict[str, Any] = Field(default_factory=dict, description="Aggregated timeframe scale evidence")
+    subperiod_robustness: dict[str, Any] = Field(default_factory=dict, description="Aggregated temporal half-split evidence")
+    volatility_robustness: dict[str, Any] = Field(default_factory=dict, description="Aggregated volatility regime evidence")
+    verdict: str = Field(default="EVALUATED", description="Global empirical robustness verdict")
 
 
 class R001LocalFamilyAResult(BaseModel):

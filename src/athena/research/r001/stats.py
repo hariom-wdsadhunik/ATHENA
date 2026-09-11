@@ -349,3 +349,136 @@ def mcnemar_test(x: np.ndarray, y: np.ndarray, exact_threshold: int = 25) -> McN
         method=method_str,
     )
 
+
+@dataclass(frozen=True)
+class DirectionalContingencyResult:
+    """Immutable result container for 2x2 directional contingency analysis (Family B)."""
+
+    table: tuple[tuple[int, int], tuple[int, int]]
+    statistic: float
+    p_value: float
+    test_used: str  # 'PEARSON_YATES' or 'FISHER_EXACT'
+    odds_ratio: float
+    odds_ratio_ci_lower: float
+    odds_ratio_ci_upper: float
+    phi_coefficient: float
+    sample_size_n: int
+    n_zero_excluded: int
+
+
+def directional_contingency_test(
+    x_deltas: Sequence[float],
+    y_deltas: Sequence[float],
+) -> DirectionalContingencyResult:
+    """Execute 2x2 directional contingency test on paired session returns.
+
+    Enforces ratified Family B decisions:
+      - Exclude zero net-return sessions (delta == 0.0) pairwise.
+      - Record n_zero_excluded.
+      - Use Pearson Chi-Square with Yates correction (df=1) if all expected counts >= 5.
+      - Fall back to two-tailed Fisher's Exact Test if ANY expected count < 5.
+      - Exactly one primary p-value.
+      - Calculate Odds Ratio with Haldane-Anscombe (+0.5) correction if any cell is 0.
+      - Calculate 95% CI for Odds Ratio using Woolf's formula.
+      - Calculate Phi coefficient.
+    """
+    if len(x_deltas) != len(y_deltas):
+        raise ValueError(f"Mismatched pair lengths: len(x)={len(x_deltas)} != len(y)={len(y_deltas)}")
+
+    n_zero = 0
+    o00 = 0  # Down -> Down
+    o01 = 0  # Down -> Up
+    o10 = 0  # Up -> Down
+    o11 = 0  # Up -> Up
+
+    for x, y in zip(x_deltas, y_deltas, strict=True):
+        if not math.isfinite(x) or not math.isfinite(y):
+            raise ValueError(f"Non-finite price delta detected: x={x}, y={y}")
+
+        if x == 0.0 or y == 0.0:
+            n_zero += 1
+            continue
+
+        if x < 0.0 and y < 0.0:
+            o00 += 1
+        elif x < 0.0 and y > 0.0:
+            o01 += 1
+        elif x > 0.0 and y < 0.0:
+            o10 += 1
+        else:
+            o11 += 1
+
+    n_valid = o00 + o01 + o10 + o11
+    r0 = o00 + o01
+    r1 = o10 + o11
+    c0 = o00 + o10
+    c1 = o01 + o11
+
+    if n_valid == 0 or r0 == 0 or r1 == 0 or c0 == 0 or c1 == 0:
+        raise ValueError(
+            f"Insufficient data or degenerate contingency margins: N={n_valid}, "
+            f"rows=({r0}, {r1}), cols=({c0}, {c1}), zero_excluded={n_zero}"
+        )
+
+    # Expected cell counts under H0
+    e00 = (r0 * c0) / n_valid
+    e01 = (r0 * c1) / n_valid
+    e10 = (r1 * c0) / n_valid
+    e11 = (r1 * c1) / n_valid
+
+    min_expected = min(e00, e01, e10, e11)
+
+    table_tuple = ((o00, o01), (o10, o11))
+
+    if min_expected < 5.0:
+        fisher_res = ss.fisher_exact([[o00, o01], [o10, o11]], alternative="two-sided")
+        p_val = float(fisher_res.pvalue)
+        stat_val = float(fisher_res.statistic)
+        test_used = "FISHER_EXACT"
+    else:
+        chi2_res = ss.chi2_contingency([[o00, o01], [o10, o11]], correction=True)
+        stat_val = float(chi2_res.statistic)
+        p_val = float(chi2_res.pvalue)
+        test_used = "PEARSON_YATES"
+
+    if math.isnan(stat_val) or math.isnan(p_val):
+        stat_val = 0.0
+        p_val = 1.0
+
+    p_val = max(0.0, min(1.0, p_val))
+
+    # Odds Ratio calculation
+    has_zero_cell = (o00 == 0 or o01 == 0 or o10 == 0 or o11 == 0)
+    if has_zero_cell:
+        # Haldane-Anscombe +0.5 correction
+        or_val = float((o00 + 0.5) * (o11 + 0.5)) / float((o01 + 0.5) * (o10 + 0.5))
+        se_ln_or = math.sqrt(
+            1.0 / (o00 + 0.5) + 1.0 / (o01 + 0.5) + 1.0 / (o10 + 0.5) + 1.0 / (o11 + 0.5)
+        )
+    else:
+        or_val = float(o00 * o11) / float(o01 * o10)
+        se_ln_or = math.sqrt(1.0 / o00 + 1.0 / o01 + 1.0 / o10 + 1.0 / o11)
+
+    ln_or = math.log(max(1e-12, or_val))
+    ci_lower = float(math.exp(ln_or - 1.96 * se_ln_or))
+    ci_upper = float(math.exp(ln_or + 1.96 * se_ln_or))
+
+    # Phi coefficient
+    denom = math.sqrt(float(r0 * r1 * c0 * c1))
+    phi = float((o00 * o11 - o01 * o10) / denom) if denom > 0.0 else 0.0
+    phi = max(-1.0, min(1.0, phi))
+
+    return DirectionalContingencyResult(
+        table=table_tuple,
+        statistic=stat_val,
+        p_value=p_val,
+        test_used=test_used,
+        odds_ratio=or_val,
+        odds_ratio_ci_lower=ci_lower,
+        odds_ratio_ci_upper=ci_upper,
+        phi_coefficient=phi,
+        sample_size_n=n_valid,
+        n_zero_excluded=n_zero,
+    )
+
+

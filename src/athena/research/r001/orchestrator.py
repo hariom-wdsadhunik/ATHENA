@@ -279,37 +279,26 @@ class R001Orchestrator:
         dataset_results: list[R001DatasetResult],
         blocks_map: dict[str, list[TradingDayBlock]],
     ) -> R001FamilyBResult:
-        """Generate Family B secondary transition structure across 42 units.
+        """Generate Family B secondary transition structure across exactly 42 units.
 
-        Pending human methodology governance approval of transition definitions,
-        all 42 units are explicitly set to NOT_IMPLEMENTED_PENDING_METHOD_DECISION
-        and processed through the fixed M=42 FDR adjustment infrastructure.
+        Evaluates 2x2 directional contingency analysis under ratified B-DEC-01 / B-DEC-02:
+          - Asia->London, London->NY, NY->Asia
+          - Excludes zero net-return sessions pairwise (records n_zero_excluded)
+          - Excludes weekend (Friday NY -> Monday Asia) and non-consecutive days
+          - Pearson Chi-Square with Yates correction (df=1) with Fisher fallback
+          - Odds Ratio + Woolf 95% CI + Phi coefficient
+          - Fixed M=42 FDR adjustment under Benjamini-Hochberg (q*=0.05)
         """
+        from athena.research.r001.transitions import FamilyBTransitionEngine
+
         transitions_raw: list[FamilyBTransitionSummary] = []
 
         sorted_datasets = sorted(dataset_results, key=lambda ds: ds.dataset_ref.dataset_id)
         for ds in sorted_datasets:
             d_id = ds.dataset_ref.dataset_id
             blocks = blocks_map.get(d_id, [])
-            valid_blocks = [b for b in blocks if b.has_all_sessions]
-            n = len(valid_blocks)
-
-            for trans_name in ("Asia->London", "London->NY", "NY->Asia"):
-                transitions_raw.append(
-                    FamilyBTransitionSummary(
-                        dataset_id=d_id,
-                        transition_name=trans_name,
-                        sample_size_n=n,
-                        statistic_value=0.0,
-                        p_value_raw=1.0,
-                        status=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION,
-                        metadata={
-                            "pending_reason": (
-                                "Family B transition definitions are not approved in frozen specification v3.1.0"
-                            )
-                        },
-                    )
-                )
+            ds_transitions = FamilyBTransitionEngine.evaluate_all_transitions(d_id, blocks)
+            transitions_raw.extend(ds_transitions)
 
         return adjust_family_b_bh(transitions_raw, q_star=self.q_star_family_b, expected_m=42)
 
@@ -317,33 +306,16 @@ class R001Orchestrator:
         self,
         study_result: R001StudyResult,
         family_b: R001FamilyBResult,
+        blocks_map: dict[str, list[TradingDayBlock]] | None = None,
+        raw_bars_map: dict[str, list[dict[str, Any]]] | None = None,
     ) -> tuple[FamilyCResult, RobustnessMatrix]:
-        """Compute Family C exploratory checks and 4D robustness evaluation matrix.
+        """Compute Family C exploratory checks and discrete 4-gate robustness evaluation matrix."""
+        from athena.research.r001.robustness import RobustnessEngine
+        from athena.research.r001.sensitivity import FamilyCSensitivityEngine
 
-        Because empirical sensitivity and multi-horizon robustness methodologies
-        are pending human scientific governance decisions, returns typed
-        NOT_IMPLEMENTED_PENDING_METHOD_DECISION without fabricated metrics.
-        """
-        family_c = FamilyCResult(
-            status=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION,
-            pber_horizons={},
-            volatility_regimes={},
-            sub_periods={},
-            metadata={
-                "pending_reason": (
-                    "Family C multi-horizon PBER and volatility regime splits are not approved in frozen specification v3.1.0"
-                )
-            },
-        )
-
-        robustness = RobustnessMatrix(
-            status=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION,
-            symbol_robustness={},
-            timeframe_robustness={},
-            subperiod_robustness={},
-            volatility_robustness={},
-            verdict="NOT_IMPLEMENTED_PENDING_METHOD_DECISION",
-        )
+        blocks = blocks_map or {}
+        family_c = FamilyCSensitivityEngine.evaluate_family_c(blocks, raw_bars_map=raw_bars_map)
+        robustness = RobustnessEngine.evaluate_study_robustness(study_result, blocks)
 
         return family_c, robustness
 
@@ -351,6 +323,7 @@ class R001Orchestrator:
         """Execute R001 Orchestrator in Mode A (Controlled In-Memory Synthetic Fixtures)."""
         dataset_results: list[R001DatasetResult] = []
         blocks_map: dict[str, list[TradingDayBlock]] = {}
+        raw_bars_map: dict[str, list[dict[str, Any]]] = {}
 
         for idx, spec in enumerate(FROZEN_R001_DATASET_SPECS):
             d_id = spec["dataset_id"]
@@ -358,6 +331,7 @@ class R001Orchestrator:
             tf = spec["timeframe"]
 
             bars = generate_synthetic_bars_for_specs(sym, tf, num_days=num_days_per_dataset, seed=self.random_seed + idx)
+            raw_bars_map[d_id] = bars
 
             ref = DatasetReference(
                 dataset_id=d_id,
@@ -410,7 +384,9 @@ class R001Orchestrator:
         study_res = study_res.model_copy(update={"provenance": provenance})
 
         family_b_res = self.compute_family_b(dataset_results, blocks_map)
-        family_c_res, robustness_res = self.compute_family_c_and_robustness(study_res, family_b_res)
+        family_c_res, robustness_res = self.compute_family_c_and_robustness(
+            study_res, family_b_res, blocks_map=blocks_map, raw_bars_map=raw_bars_map
+        )
 
         return study_res, family_b_res, family_c_res, robustness_res
 
@@ -576,6 +552,9 @@ class R001Orchestrator:
         study_res = study_res.model_copy(update={"provenance": provenance})
 
         family_b_res = self.compute_family_b(dataset_results, blocks_map)
-        family_c_res, robustness_res = self.compute_family_c_and_robustness(study_res, family_b_res)
+        family_c_res, robustness_res = self.compute_family_c_and_robustness(
+            study_res, family_b_res, blocks_map=blocks_map
+        )
 
         return study_res, family_b_res, family_c_res, robustness_res
+

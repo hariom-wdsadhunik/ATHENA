@@ -66,10 +66,10 @@ def test_mode_a_synthetic_orchestrator_execution() -> None:
     assert family_b_res.q_star == 0.05
     assert family_b_res.significant_count == 0  # Unapproved transitions cannot reject
 
-    # Robustness and Family C pending status
-    assert robustness_res.verdict == "NOT_IMPLEMENTED_PENDING_METHOD_DECISION"
-    assert robustness_res.status == StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION
-    assert family_c_res.status == StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION
+    # Robustness and Family C evaluated status
+    assert robustness_res.verdict == "EVALUATED"
+    assert robustness_res.status == StatisticalResultStatus.VALID
+    assert family_c_res.status == StatisticalResultStatus.VALID
 
     # Provenance attached
     assert study_res.provenance is not None
@@ -297,7 +297,7 @@ def test_family_b_fixed_m_42_infrastructure() -> None:
 # ==============================================================================
 
 def test_family_c_and_robustness_non_fabrication() -> None:
-    """Verify Family C and Robustness never return fabricated strings or hardcoded booleans."""
+    """Verify Family C and Robustness never return fabricated strings or arbitrary continuous scoring."""
     orchestrator = R001Orchestrator(bootstrap_iterations=10, random_seed=42)
     study_res, family_b_res, family_c_res, robustness_res = orchestrator.run_mode_a_synthetic(num_days_per_dataset=5)
 
@@ -306,14 +306,18 @@ def test_family_c_and_robustness_non_fabrication() -> None:
     assert "0.95" not in str(c_dict)
     assert "STABLE" not in str(c_dict)
     assert "CONSISTENT" not in str(c_dict)
-    assert family_c_res.status == StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION
+    # Family C has p_values_excluded firewall
+    assert c_dict.get("metadata", {}).get("p_values_excluded") is True
+    assert family_c_res.status == StatisticalResultStatus.VALID
 
-    # No hardcoded booleans
+    # Robustness evaluates discrete 4 gates without fabricated continuous percentage scoring
     rob_dict = robustness_res.model_dump()
-    assert rob_dict.get("subperiod_robustness", {}).get("split_pass") is None
-    assert rob_dict.get("volatility_robustness", {}).get("atr_pass") is None
-    assert robustness_res.verdict == "NOT_IMPLEMENTED_PENDING_METHOD_DECISION"
-    assert robustness_res.status == StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION
+    assert "composite_score" not in rob_dict
+    assert "weights" not in rob_dict
+    assert "70%" not in str(rob_dict)
+    assert len(robustness_res.hypothesis_evaluations) == 5
+    assert robustness_res.verdict == "EVALUATED"
+    assert robustness_res.status == StatisticalResultStatus.VALID
 
 
 # ==============================================================================
@@ -352,13 +356,17 @@ def test_report_generation_status_rendering_and_suppression() -> None:
 # MODE B FAIL-CLOSED NEGATIVE TESTS (No Real-Corpus Inference Executed)
 # ==============================================================================
 
-def test_mode_b_rejects_dirty_git_by_default() -> None:
+def test_mode_b_rejects_dirty_git_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify Mode B fail-closes immediately if git working tree is dirty."""
+    import subprocess
+    monkeypatch.setattr(
+        subprocess, "check_output", lambda cmd, **kwargs: b" M some_file.py\n" if "status" in cmd else b"hash123\n"
+    )
     orchestrator = R001Orchestrator()
-    # Working tree currently has uncommitted changes in dev
     with pytest.raises(R001Error) as exc:
         orchestrator.run_mode_b_empirical(allow_dirty_git=False)
     assert "Git working tree contains uncommitted or untracked changes" in str(exc.value)
+
 
 
 def test_mode_b_rejects_missing_registry() -> None:
