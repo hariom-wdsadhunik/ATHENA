@@ -303,6 +303,45 @@ def get_git_revision_hash() -> str:
         return "unknown"
 
 
+class StatisticalResultStatus(StrEnum):
+    """Execution status for hypothesis evaluation."""
+
+    VALID = "Valid"
+    INSUFFICIENT_DATA = "InsufficientData"
+    DEGENERATE = "Degenerate"
+    INVALID_INPUT = "InvalidInput"
+    NOT_IMPLEMENTED_PENDING_METHOD_DECISION = "NotImplementedPendingMethodDecision"
+
+
+class ProvenanceMetadata(BaseModel):
+    """Immutable metadata container capturing system, dataset, and repository execution state."""
+
+    model_config = ConfigDict(frozen=True)
+
+    git_revision: str = Field(description="HEAD git commit hash")
+    is_git_clean: bool = Field(description="True if git working copy has 0 uncommitted changes")
+    registry_hash: str | None = Field(default=None, description="SHA-256 hash of dataset registry file")
+    dataset_ids: list[str] = Field(default_factory=list, description="Verified dataset identifiers")
+    dataset_hashes: dict[str, str] = Field(default_factory=dict, description="Verified raw dataset file SHA-256 hashes")
+    dataset_paths: dict[str, str] = Field(default_factory=dict, description="Resolved dataset file paths")
+    symbols: list[str] = Field(default_factory=list, description="Unique symbols in dataset scope")
+    timeframes: list[str] = Field(default_factory=list, description="Unique timeframes in dataset scope")
+    python_version: str = Field(description="Executable Python runtime version")
+    platform_info: str = Field(description="Operating system and machine architecture")
+    cpu_count: int = Field(ge=1, description="Logical CPU core count")
+    dependencies: dict[str, str] = Field(default_factory=dict, description="Versions of core scientific libraries")
+    r001_spec_version: str = Field(default="3.1.0", description="R001 specification version")
+    r001_spec_hash: str = Field(default="", description="SHA-256 hash of frozen specification file")
+    research_revision: str = Field(default="R001", description="Research program revision tag")
+    execution_mode: str = Field(default="MODE_A", description="Execution mode: MODE_A or MODE_B")
+    timestamp_utc: str = Field(description="ISO-8601 UTC timestamp of verification")
+    verified_datasets_count: int = Field(ge=0, description="Number of verified raw data files")
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize metadata to dictionary."""
+        return self.model_dump()
+
+
 class PrimaryHypothesisSummary(BaseModel):
     """Immutable summary model for a primary hypothesis test on a dataset."""
 
@@ -318,7 +357,60 @@ class PrimaryHypothesisSummary(BaseModel):
     is_significant_local: bool | None = Field(default=None, description="True if local adjusted p < alpha (0.01)")
     is_significant_global: bool | None = Field(default=None, description="True if global adjusted p < alpha (0.01)")
     bca_ci: BCaResult | None = Field(default=None, description="Bias-corrected and accelerated bootstrap confidence interval")
+    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.VALID, description="Hypothesis calculation status")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Hypothesis-specific supplemental metadata")
+
+
+class FamilyBTransitionSummary(BaseModel):
+    """Immutable summary model for a secondary session transition hypothesis test (Family B)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    dataset_id: str = Field(min_length=1, description="Origin dataset identifier")
+    transition_name: str = Field(min_length=1, description="Transition identifier (e.g. Asia->London, London->NY, NY->Asia)")
+    sample_size_n: int = Field(default=0, ge=0, description="Number of complete trading days")
+    statistic_value: float = Field(default=0.0, description="Calculated sample test statistic")
+    p_value_raw: float = Field(default=1.0, ge=0.0, le=1.0, description="Raw unadjusted p-value")
+    p_value_adjusted_bh: float | None = Field(default=None, ge=0.0, le=1.0, description="Benjamini-Hochberg FDR adjusted p-value")
+    is_significant_bh: bool | None = Field(default=None, description="True if adjusted p <= q_star (0.05)")
+    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION, description="Execution status")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Supplemental metadata")
+
+
+class R001FamilyBResult(BaseModel):
+    """Immutable result model for global 42-unit Family B secondary transition BH-FDR adjustment."""
+
+    model_config = ConfigDict(frozen=True)
+
+    q_star: float = Field(default=0.05, gt=0.0, lt=1.0, description="Configured Family B FDR threshold")
+    total_tests: int = Field(default=42, ge=1, description="Total number of transition tests (14 datasets x 3 transitions)")
+    significant_count: int = Field(ge=0, description="Number of transition tests significant at q_star")
+    transitions: list[FamilyBTransitionSummary] = Field(description="All 42 transition test summaries with BH-adjusted p-values")
+
+
+class FamilyCResult(BaseModel):
+    """Immutable result model for Family C exploratory checks and sensitivity analysis."""
+
+    model_config = ConfigDict(frozen=True)
+
+    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION, description="Methodology status")
+    pber_horizons: dict[str, Any] = Field(default_factory=dict, description="Multi-horizon PBER results (1h vs 4h)")
+    volatility_regimes: dict[str, Any] = Field(default_factory=dict, description="Volatility regime split results (top 33% vs bottom 33% ATR)")
+    sub_periods: dict[str, Any] = Field(default_factory=dict, description="Sub-period half-split results (2024 H1 vs 2025 H2)")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Methodology status notes")
+
+
+class RobustnessMatrix(BaseModel):
+    """Immutable result model for 4-dimensional robustness evaluation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    status: StatisticalResultStatus = Field(default=StatisticalResultStatus.NOT_IMPLEMENTED_PENDING_METHOD_DECISION, description="Methodology status")
+    symbol_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across market symbols")
+    timeframe_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across intraday timeframes")
+    subperiod_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across sub-periods (2024 H1 vs 2025 H2)")
+    volatility_robustness: dict[str, Any] = Field(default_factory=dict, description="Robustness across ATR volatility regimes")
+    verdict: str = Field(default="NOT_IMPLEMENTED_PENDING_METHOD_DECISION", description="Global empirical robustness verdict")
 
 
 class R001LocalFamilyAResult(BaseModel):
@@ -340,7 +432,7 @@ class R001DatasetResult(BaseModel):
     dataset_ref: DatasetReference = Field(description="Dataset reference metadata")
     sample_size_trading_days: int = Field(ge=0, description="Total trading day blocks analyzed")
     h1: PrimaryHypothesisSummary = Field(description="H1 volatility ranking result")
-    h2: PrimaryHypothesisSummary = Field(description="H2 expansion ratio result")
+    h2: PrimaryHypothesisSummary = Field(description="H2 SDER result")
     h3: PrimaryHypothesisSummary = Field(description="H3 reversal frequency result")
     h4: PrimaryHypothesisSummary = Field(description="H4 breakout frequency result")
     h5: PrimaryHypothesisSummary = Field(description="H5 PBER result")
@@ -370,6 +462,7 @@ class R001StudyResult(BaseModel):
     dataset_results: list[R001DatasetResult] = Field(description="Per-dataset execution results across all 14 datasets")
     global_family_a: R001GlobalFamilyAResult = Field(description="Authoritative global 70-unit Family A FWER result")
     mc_validations: list[R001CategoricalMCResult] = Field(default_factory=list, description="Methodological Monte Carlo validation results")
+    provenance: ProvenanceMetadata | None = Field(default=None, description="Cryptographic provenance and execution environment metadata")
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize study result to dictionary."""
@@ -379,6 +472,8 @@ class R001StudyResult(BaseModel):
         """Serialize study result to dictionary excluding execution_timestamp_utc for bitwise determinism comparison."""
         data = self.model_dump()
         data.pop("execution_timestamp_utc", None)
+        if data.get("provenance"):
+            data["provenance"].pop("timestamp_utc", None)
         return data
 
 

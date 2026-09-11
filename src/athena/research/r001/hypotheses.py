@@ -8,7 +8,6 @@ Also provides R001PreflightAuditor for Dry Run B non-inferential dataset coverag
 """
 
 from datetime import datetime, timedelta
-from enum import StrEnum
 from typing import Any
 
 import numpy as np
@@ -22,6 +21,7 @@ from athena.research.r001.models import (
     R001CategoricalMCResult,
     SessionObservation,
     SessionType,
+    StatisticalResultStatus,
     TradingDayBlock,
 )
 from athena.research.r001.session_builder import SessionBuilder
@@ -32,15 +32,6 @@ from athena.research.r001.stats import (
     mcnemar_test,
     paired_wilcoxon_test,
 )
-
-
-class StatisticalResultStatus(StrEnum):
-    """Execution status for hypothesis evaluation."""
-
-    VALID = "Valid"
-    INSUFFICIENT_DATA = "InsufficientData"
-    DEGENERATE = "Degenerate"
-    INVALID_INPUT = "InvalidInput"
 
 
 class PairwiseResult(BaseModel):

@@ -4,6 +4,24 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
 
 ---
 
+### [2026-09-11] DL-0027: R001 Phase 6 Blocker Corrections — Fixed-M Multi-Family Architecture & Fail-Closed Provenance Gate
+
+- **Context**: Forensic acceptance audit of R001 Phase 6 returned a RED verdict due to 5 blockers: (1) dynamic shrinkage of Family A Holm FWER multiplier ($M < 70$) via `valid_indices` filtering, (2) fabricated mock values (`"0.95"`, `"STABLE"`, `"CONSISTENT"`, `split_pass=True`, `atr_pass=True`) and ungrounded 70/50/30 scoring in Family C/robustness, (3) ad-hoc/degenerate Family B transition logic (e.g. Asia $\to$ London breakout McNemar test on an incomplete reference range), (4) disconnected empirical provenance verifier and Mode B synthetic fallback, and (5) test file linter violations.
+- **Decision**:
+  - **Fixed Family A $M=70$ Holm-Bonferroni FWER Step-Down (`runner.py`)**: Implemented `adjust_family_a_holm` enforcing fixed $M=70$ (and $M=5$ for local Family A). All 70 units are preserved in canonical order. Valid units pass their raw asymptotic $p$-values. Non-valid units (`INSUFFICIENT_DATA`, `DEGENERATE`, `INVALID_INPUT`) use $p=1.0$ placeholders for sorting and rank denominators, strictly preserving their original status and preventing unavailable units from rejecting (`is_significant_global = False`). Non-finite or out-of-bounds p-values fail closed with `ValueError`.
+  - **Fixed Family B $M=42$ BH-FDR Infrastructure (`orchestrator.py`, `models.py`)**: Quarantined unapproved transition mathematics. All 42 secondary transition units are explicitly typed as `NOT_IMPLEMENTED_PENDING_METHOD_DECISION` with raw $p=1.0$ and pending reason metadata. Built `adjust_family_b_bh` enforcing fixed $M=42$ Benjamini-Hochberg step-up adjustment where non-valid units cannot reject.
+  - **Removal of Fabricated Family C & Robustness Values (`orchestrator.py`, `models.py`)**: Removed all hardcoded mock strings and booleans. Set status to `NOT_IMPLEMENTED_PENDING_METHOD_DECISION` and suppressed unauthorized 70%/50%/30% verdict scoring.
+  - **Real Mode B Execution Architecture (`orchestrator.py`, `provenance.py`)**: Replaced synthetic fallback with authoritative registry resolution of `FROZEN_R001_DATASET_SPECS` (14 datasets from Section 3 of frozen spec v3.1.0). Mode B dynamically verifies clean Git working tree (dirty working tree strictly prohibited), verifies frozen spec and registry SHA-256 hashes, validates exact dataset ID, symbol, and timeframe, strictly excludes D1/1D datasets, verifies physical file existence and SHA-256 checksums against registry, loads immutable Parquet, validates data contract schema/UTC timestamps/ordering/duplicates, constructs trading-day session blocks, executes hypothesis engines, and attaches complete provenance metadata.
+  - **Status-Aware Reporting (`reporting.py`)**: Added `Status` columns to Layer 2 and Layer 4 report tables. `INSUFFICIENT_DATA`, `DEGENERATE`, `INVALID_INPUT`, and `NOT_IMPLEMENTED_PENDING_METHOD_DECISION` are rendered visibly (e.g. `1.0000 [INSUFFICIENTDATA]`) and never masquerade as empirical null evidence. Global confirmatory synthesis is explicitly suppressed when non-valid units exist.
+- **Alternatives Considered**:
+  - *Dynamic $M = \text{len}(\text{valid})$ filtering*: Rejected because it dilutes the FWER penalty threshold ($\frac{\alpha}{m_{\text{valid}}} > \frac{\alpha}{70}$) and violates pre-registered confirmatory error control.
+  - *Inventing replacement Family B transition tests*: Rejected because scientific methodology must be approved by human governance in the frozen specification, not invented by the implementation agent.
+  - *Mode A synthetic fallback in Mode B*: Rejected because empirical research pipelines must fail closed rather than silently substituting synthetic data.
+- **Trade-offs**: Global confirmatory synthesis is suppressed until human governance resolves Family B, Family C, and robustness aggregation methodology.
+- **Approval Status**: Blocker corrections implemented under authorized correction mandate. Methodology decisions remain deferred to next governance phase.
+
+---
+
 ### [2026-09-09] DL-0017: R001 H4 Asian Range Breakout Statistical Engine Correction
 
 - **Context**: In Phase 3, Hypothesis H4 evaluates Asian reference range breakout frequency across session windows. Because the Asian session (`00:00–08:00 UTC`) defines the reference high/low range, bars inside the Asian window cannot break their own incomplete range (`Asian breakout ≡ 0.0`). Running a 3-treatment Cochran's Q test across `[Asian, London, NY]` when the Asian column is deterministically zero is statistically invalid (distorts variance structure, forces $df=2$ on a $k=2$ active evaluative system, and tests an invalid null hypothesis $p_{\text{Lon}}=p_{\text{NY}}=0$).

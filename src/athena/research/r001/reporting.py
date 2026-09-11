@@ -5,7 +5,7 @@ including the mandatory Scientific Claim Firewall disclaimer block.
 """
 
 
-from athena.research.r001.models import R001StudyResult
+from athena.research.r001.models import R001StudyResult, StatisticalResultStatus
 
 
 class R001ReportGenerator:
@@ -36,6 +36,11 @@ class R001ReportGenerator:
         lines.append(f"**Git Revision**: `{git_rev}`  ")
         lines.append(f"**Execution Timestamp (UTC)**: `{ts}`  ")
         lines.append(f"**Total Datasets Evaluated**: `{study_result.total_datasets}`  ")
+        if study_result.provenance:
+            lines.append(f"**Execution Mode**: `{study_result.provenance.execution_mode}`  ")
+            lines.append(f"**Git Clean State**: `{'CLEAN' if study_result.provenance.is_git_clean else 'DIRTY'}`  ")
+            if study_result.provenance.r001_spec_hash:
+                lines.append(f"**Specification SHA-256**: `{study_result.provenance.r001_spec_hash[:16]}...`  ")
         lines.append("")
 
         # Layer 1: Empirical Observations Summary
@@ -53,24 +58,35 @@ class R001ReportGenerator:
         # Layer 2: Primary Hypothesis Statistical Test Results
         lines.append("## LAYER 2: PRIMARY HYPOTHESIS STATISTICAL TEST RESULTS")
         lines.append("")
-        lines.append("| Dataset ID | Hypothesis | Sample Size N | Test Statistic | Raw p-value | Local Adj p-value | Local Sig (α=0.01) | 95% BCa CI |")
-        lines.append("|------------|------------|---------------|----------------|-------------|-------------------|-------------------|------------|")
+        lines.append("| Dataset ID | Hypothesis | Status | Sample Size N | Test Statistic | Raw p-value | Local Adj p-value | Local Sig (α=0.01) | 95% BCa CI |")
+        lines.append("|------------|------------|--------|---------------|----------------|-------------|-------------------|-------------------|------------|")
         for ds in study_result.dataset_results:
             d_id = ds.dataset_ref.dataset_id
             for h in [ds.h1, ds.h2, ds.h3, ds.h4, ds.h5]:
-                raw_p_str = f"{h.p_value_raw:.6e}" if h.p_value_raw < 1e-4 else f"{h.p_value_raw:.4f}"
-                loc_p_str = (
-                    (f"{h.p_value_adjusted_local:.6e}" if h.p_value_adjusted_local < 1e-4 else f"{h.p_value_adjusted_local:.4f}")
-                    if h.p_value_adjusted_local is not None
-                    else "N/A"
-                )
-                sig_str = "YES" if h.is_significant_local else "NO"
+                status_str = f"`{h.status.value}`"
+                if h.status == StatisticalResultStatus.VALID:
+                    raw_p_str = f"{h.p_value_raw:.6e}" if h.p_value_raw < 1e-4 else f"{h.p_value_raw:.4f}"
+                    loc_p_str = (
+                        (f"{h.p_value_adjusted_local:.6e}" if h.p_value_adjusted_local < 1e-4 else f"{h.p_value_adjusted_local:.4f}")
+                        if h.p_value_adjusted_local is not None
+                        else "N/A"
+                    )
+                    sig_str = "YES" if h.is_significant_local else "NO"
+                else:
+                    raw_p_str = f"{h.p_value_raw:.4f} [{h.status.value.upper()}]"
+                    loc_p_str = (
+                        f"{h.p_value_adjusted_local:.4f} [{h.status.value.upper()}]"
+                        if h.p_value_adjusted_local is not None
+                        else "N/A"
+                    )
+                    sig_str = "NO (UNAVAILABLE)"
+
                 if h.bca_ci and h.bca_ci.ci_lower is not None and h.bca_ci.ci_upper is not None:
                     ci_str = f"[{h.bca_ci.ci_lower:.4f}, {h.bca_ci.ci_upper:.4f}]"
                 else:
                     ci_str = "N/A"
                 lines.append(
-                    f"| `{d_id}` | `{h.hypothesis_name}` | {h.sample_size_n} | {h.statistic_value:.4f} | {raw_p_str} | {loc_p_str} | {sig_str} | {ci_str} |"
+                    f"| `{d_id}` | `{h.hypothesis_name}` | {status_str} | {h.sample_size_n} | {h.statistic_value:.4f} | {raw_p_str} | {loc_p_str} | {sig_str} | {ci_str} |"
                 )
         lines.append("")
 
@@ -97,19 +113,40 @@ class R001ReportGenerator:
         lines.append(f"**Total Primary Hypothesis Tests in Global Family**: `{g_fam.total_tests}` (14 Datasets × 5 Hypotheses)  ")
         lines.append(f"**Globally Significant Tests After Holm-Bonferroni Step-Down**: `{g_fam.significant_count}` / `{g_fam.total_tests}`  ")
         lines.append("")
+
+        # Check if any unit has non-valid status or pending methodology
+        has_non_valid = any(h.status != StatisticalResultStatus.VALID for h in g_fam.hypotheses)
+        if has_non_valid:
+            lines.append("> [!WARNING]")
+            lines.append(
+                "> **GLOBAL CONFIRMATORY SYNTHESIS SUPPRESSED**: Non-valid unit status (INSUFFICIENT_DATA, DEGENERATE, INVALID_INPUT, or pending methodology) detected in Family A test matrix. Confirmatory statistical claims cannot be made. Results must be interpreted strictly as non-confirmatory exploration."
+            )
+            lines.append("")
+
         lines.append("### Global Family A Holm-Bonferroni Summary")
         lines.append("")
-        lines.append("| Dataset ID | Hypothesis | Raw p-value | Global Adj p-value | Global Sig (α=0.01) |")
-        lines.append("|------------|------------|-------------|--------------------|---------------------|")
+        lines.append("| Dataset ID | Hypothesis | Status | Raw p-value | Global Adj p-value | Global Sig (α=0.01) |")
+        lines.append("|------------|------------|--------|-------------|--------------------|---------------------|")
         for h in g_fam.hypotheses:
-            raw_p_str = f"{h.p_value_raw:.6e}" if h.p_value_raw < 1e-4 else f"{h.p_value_raw:.4f}"
-            g_p_str = (
-                (f"{h.p_value_adjusted_global:.6e}" if h.p_value_adjusted_global < 1e-4 else f"{h.p_value_adjusted_global:.4f}")
-                if h.p_value_adjusted_global is not None
-                else "N/A"
-            )
-            g_sig_str = "**YES**" if h.is_significant_global else "NO"
-            lines.append(f"| `{h.dataset_id}` | `{h.hypothesis_name}` | {raw_p_str} | {g_p_str} | {g_sig_str} |")
+            status_str = f"`{h.status.value}`"
+            if h.status == StatisticalResultStatus.VALID:
+                raw_p_str = f"{h.p_value_raw:.6e}" if h.p_value_raw < 1e-4 else f"{h.p_value_raw:.4f}"
+                g_p_str = (
+                    (f"{h.p_value_adjusted_global:.6e}" if h.p_value_adjusted_global < 1e-4 else f"{h.p_value_adjusted_global:.4f}")
+                    if h.p_value_adjusted_global is not None
+                    else "N/A"
+                )
+                g_sig_str = "**YES**" if h.is_significant_global else "NO"
+            else:
+                raw_p_str = f"{h.p_value_raw:.4f} [{h.status.value.upper()}]"
+                g_p_str = (
+                    f"{h.p_value_adjusted_global:.4f} [{h.status.value.upper()}]"
+                    if h.p_value_adjusted_global is not None
+                    else "N/A"
+                )
+                g_sig_str = "NO (UNAVAILABLE)"
+
+            lines.append(f"| `{h.dataset_id}` | `{h.hypothesis_name}` | {status_str} | {raw_p_str} | {g_p_str} | {g_sig_str} |")
         lines.append("")
 
         # Mandatory Scientific Claim Firewall Disclaimer

@@ -5,6 +5,8 @@ interval estimation, local Family A Holm-Bonferroni FWER adjustment, and R001Stu
 for global 70-unit Family A confirmatory FWER step-down adjustment across 14 datasets.
 """
 
+import math
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Any
 
@@ -32,6 +34,7 @@ from athena.research.r001.models import (
     R001GlobalFamilyAResult,
     R001LocalFamilyAResult,
     R001StudyResult,
+    StatisticalResultStatus,
     TradingDayBlock,
     get_git_revision_hash,
 )
@@ -163,7 +166,7 @@ class R001DatasetRunner:
             return BCaResult(status="UNAVAILABLE", message=str(err))
 
     def execute(self) -> R001DatasetResult:
-        """Run H1..H5 engines and build R001DatasetResult."""
+        """Run H1..H5 hypothesis engines and build R001DatasetResult."""
         dataset_id = self.dataset_ref.dataset_id
 
         # 1. H1 Execution
@@ -259,6 +262,7 @@ class R001DatasetRunner:
                 statistic_value=float(h1_res.omnibus_statistic),
                 p_value_raw=float(h1_res.omnibus_p_value),
                 bca_ci=h1_bca,
+                status=h1_res.status,
                 metadata={"kendalls_w": h1_res.kendalls_w},
             ),
             PrimaryHypothesisSummary(
@@ -268,6 +272,7 @@ class R001DatasetRunner:
                 statistic_value=float(h2_res.omnibus_statistic),
                 p_value_raw=float(h2_res.omnibus_p_value),
                 bca_ci=h2_bca,
+                status=h2_res.status,
                 metadata={"kendalls_w": h2_res.kendalls_w},
             ),
             PrimaryHypothesisSummary(
@@ -277,6 +282,7 @@ class R001DatasetRunner:
                 statistic_value=float(h3_res.omnibus_statistic),
                 p_value_raw=float(h3_res.omnibus_p_value),
                 bca_ci=h3_bca,
+                status=h3_res.status,
                 metadata={"degrees_of_freedom": h3_res.degrees_of_freedom},
             ),
             PrimaryHypothesisSummary(
@@ -286,6 +292,7 @@ class R001DatasetRunner:
                 statistic_value=float(h4_res.omnibus_statistic),
                 p_value_raw=float(h4_res.omnibus_p_value),
                 bca_ci=h4_bca,
+                status=h4_res.status,
                 metadata={"degrees_of_freedom": h4_res.degrees_of_freedom},
             ),
             PrimaryHypothesisSummary(
@@ -295,20 +302,32 @@ class R001DatasetRunner:
                 statistic_value=float(h5_res.omnibus_statistic),
                 p_value_raw=float(h5_res.omnibus_p_value),
                 bca_ci=h5_bca,
+                status=h5_res.status,
                 metadata={"rank_biserial_r": h5_res.rank_biserial_correlation},
             ),
         ]
 
-        # Local Holm-Bonferroni adjustment across 5 hypotheses
-        raw_ps = [s.p_value_raw for s in raw_summaries]
-        adj_ps = holm_bonferroni_adjust(raw_ps)
+        # Local Holm-Bonferroni adjustment across 5 hypotheses with fixed M=5
+        for s in raw_summaries:
+            if not math.isfinite(s.p_value_raw) or s.p_value_raw < 0.0 or s.p_value_raw > 1.0:
+                raise ValueError(f"Hypothesis {s.hypothesis_name} has invalid raw p-value: {s.p_value_raw}")
+
+        local_placeholders = [
+            s.p_value_raw if s.status == StatisticalResultStatus.VALID else 1.0 for s in raw_summaries
+        ]
+        local_adj_ps = holm_bonferroni_adjust(local_placeholders)
 
         local_summaries: list[PrimaryHypothesisSummary] = []
         sig_count = 0
-        for s, adj_p in zip(raw_summaries, adj_ps, strict=True):
-            is_sig = bool(adj_p < self.alpha)
+        for s, adj_p in zip(raw_summaries, local_adj_ps, strict=True):
+            if s.status == StatisticalResultStatus.VALID:
+                is_sig = bool(adj_p < self.alpha)
+            else:
+                is_sig = False  # Unavailable units cannot reject
+
             if is_sig:
                 sig_count += 1
+
             local_summaries.append(
                 PrimaryHypothesisSummary(
                     hypothesis_name=s.hypothesis_name,
@@ -319,6 +338,7 @@ class R001DatasetRunner:
                     p_value_adjusted_local=adj_p,
                     is_significant_local=is_sig,
                     bca_ci=s.bca_ci,
+                    status=s.status,
                     metadata=s.metadata,
                 )
             )
@@ -345,11 +365,69 @@ class R001DatasetRunner:
         )
 
 
+def adjust_family_a_holm(
+    summaries: Sequence[PrimaryHypothesisSummary],
+    alpha: float = 0.01,
+    expected_m: int | None = 70,
+) -> list[PrimaryHypothesisSummary]:
+    """Apply fixed-M Holm-Bonferroni FWER step-down adjustment across PrimaryHypothesisSummary vector.
+
+    Enforces:
+      1. Fixed family size M (default 70 for global Family A, or configured expected_m).
+      2. Non-valid units (INSUFFICIENT_DATA, DEGENERATE, INVALID_INPUT, etc.) use p=1.0 placeholder
+         for ranking and multiplier denominator, while strictly preserving original unit status.
+      3. Unavailable/non-valid units cannot reject (is_significant_global = False).
+      4. Strict input validation: non-finite or out-of-bounds ([0.0, 1.0]) raw p-values raise ValueError.
+      5. Cumulative Holm monotonicity and exact remapping back to original input indices.
+    """
+    m = len(summaries)
+    if expected_m is not None and m != expected_m:
+        raise ValueError(f"Family A adjustment requires exactly M={expected_m} units, got {m}.")
+
+    if m == 0:
+        return []
+
+    placeholders: list[float] = []
+    for s in summaries:
+        raw_p = s.p_value_raw
+        if not math.isfinite(raw_p) or raw_p < 0.0 or raw_p > 1.0:
+            raise ValueError(f"Unit {s.dataset_id} {s.hypothesis_name} has invalid/non-finite raw p-value: {raw_p}")
+        if s.status == StatisticalResultStatus.VALID:
+            placeholders.append(raw_p)
+        else:
+            placeholders.append(1.0)
+
+    adj_ps = holm_bonferroni_adjust(placeholders)
+
+    updated: list[PrimaryHypothesisSummary] = []
+    for s, adj_p in zip(summaries, adj_ps, strict=True):
+        is_sig = bool(adj_p < alpha) if s.status == StatisticalResultStatus.VALID else False
+
+        updated.append(
+            PrimaryHypothesisSummary(
+                hypothesis_name=s.hypothesis_name,
+                dataset_id=s.dataset_id,
+                sample_size_n=s.sample_size_n,
+                statistic_value=s.statistic_value,
+                p_value_raw=s.p_value_raw,
+                p_value_adjusted_local=s.p_value_adjusted_local,
+                p_value_adjusted_global=adj_p,
+                is_significant_local=s.is_significant_local,
+                is_significant_global=is_sig,
+                bca_ci=s.bca_ci,
+                status=s.status,
+                metadata=s.metadata,
+            )
+        )
+    return updated
+
+
 class R001StudyAggregator:
     """Aggregates per-dataset results into authoritative global 70-unit Family A Holm-Bonferroni FWER step-down adjustment."""
 
-    def __init__(self, alpha: float = 0.01) -> None:
+    def __init__(self, alpha: float = 0.01, fixed_family_m: int | None = None) -> None:
         self.alpha = alpha
+        self.fixed_family_m = fixed_family_m
 
     def aggregate(
         self,
@@ -361,34 +439,14 @@ class R001StudyAggregator:
 
         and construct complete R001StudyResult.
         """
+        sorted_datasets = sorted(dataset_results, key=lambda ds: ds.dataset_ref.dataset_id)
         all_summaries: list[PrimaryHypothesisSummary] = []
-        for ds in dataset_results:
+        for ds in sorted_datasets:
             all_summaries.extend([ds.h1, ds.h2, ds.h3, ds.h4, ds.h5])
 
-        raw_ps = [s.p_value_raw for s in all_summaries]
-        global_adj_ps = holm_bonferroni_adjust(raw_ps)
-
-        updated_summaries: list[PrimaryHypothesisSummary] = []
-        global_sig_count = 0
-        for s, g_adj_p in zip(all_summaries, global_adj_ps, strict=True):
-            is_g_sig = bool(g_adj_p < self.alpha)
-            if is_g_sig:
-                global_sig_count += 1
-            updated_summaries.append(
-                PrimaryHypothesisSummary(
-                    hypothesis_name=s.hypothesis_name,
-                    dataset_id=s.dataset_id,
-                    sample_size_n=s.sample_size_n,
-                    statistic_value=s.statistic_value,
-                    p_value_raw=s.p_value_raw,
-                    p_value_adjusted_local=s.p_value_adjusted_local,
-                    p_value_adjusted_global=g_adj_p,
-                    is_significant_local=s.is_significant_local,
-                    is_significant_global=is_g_sig,
-                    bca_ci=s.bca_ci,
-                    metadata=s.metadata,
-                )
-            )
+        expected_m = self.fixed_family_m if self.fixed_family_m is not None else len(all_summaries)
+        updated_summaries = adjust_family_a_holm(all_summaries, alpha=self.alpha, expected_m=expected_m)
+        global_sig_count = sum(1 for s in updated_summaries if s.is_significant_global)
 
         lookup: dict[tuple[str, str], PrimaryHypothesisSummary] = {
             (s.dataset_id, s.hypothesis_name): s for s in updated_summaries
