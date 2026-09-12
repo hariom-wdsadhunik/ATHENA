@@ -21,8 +21,10 @@ from athena.research.r001.models import (
     R001CategoricalMCResult,
     SessionObservation,
     SessionType,
-    StatisticalResultStatus,
     TradingDayBlock,
+)
+from athena.research.r001.models import (
+    StatisticalResultStatus as StatisticalResultStatus,
 )
 from athena.research.r001.session_builder import SessionBuilder
 from athena.research.r001.stats import (

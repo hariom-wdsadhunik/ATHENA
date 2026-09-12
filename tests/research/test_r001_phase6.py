@@ -96,9 +96,11 @@ def test_family_a_fixed_m_70_all_valid() -> None:
 
     # Check monotonicity
     for i in range(len(adjusted) - 1):
-        assert adjusted[i].p_value_adjusted_global is not None
-        assert adjusted[i + 1].p_value_adjusted_global is not None
-        assert adjusted[i].p_value_adjusted_global <= adjusted[i + 1].p_value_adjusted_global
+        p_i = adjusted[i].p_value_adjusted_global
+        p_next = adjusted[i + 1].p_value_adjusted_global
+        assert p_i is not None
+        assert p_next is not None
+        assert p_i <= p_next
 
 
 def test_family_a_one_unavailable_unit() -> None:
@@ -158,7 +160,11 @@ def test_family_a_tied_p_values() -> None:
 
     adjusted = adjust_family_a_holm(units, alpha=0.01, expected_m=70)
     for i in range(69):
-        assert adjusted[i].p_value_adjusted_global <= adjusted[i + 1].p_value_adjusted_global
+        p_i = adjusted[i].p_value_adjusted_global
+        p_next = adjusted[i + 1].p_value_adjusted_global
+        assert p_i is not None
+        assert p_next is not None
+        assert p_i <= p_next
 
 
 def test_family_a_boundary_alpha_values() -> None:

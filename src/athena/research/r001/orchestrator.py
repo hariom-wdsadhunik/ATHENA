@@ -197,16 +197,11 @@ def adjust_family_b_bh(
             sig_count += 1
 
         updated.append(
-            FamilyBTransitionSummary(
-                dataset_id=t.dataset_id,
-                transition_name=t.transition_name,
-                sample_size_n=t.sample_size_n,
-                statistic_value=t.statistic_value,
-                p_value_raw=t.p_value_raw,
-                p_value_adjusted_bh=adj_p,
-                is_significant_bh=is_sig,
-                status=t.status,
-                metadata=t.metadata,
+            t.model_copy(
+                update={
+                    "p_value_adjusted_bh": adj_p,
+                    "is_significant_bh": is_sig,
+                }
             )
         )
 

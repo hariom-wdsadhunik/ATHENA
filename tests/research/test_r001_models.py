@@ -53,7 +53,7 @@ def test_dataset_reference_model() -> None:
 
     # Immutability check
     with pytest.raises(ValidationError):
-        ref.rows = 2000  # type: ignore[misc]
+        ref.rows = 2000
 
 
 def test_session_window_model() -> None:

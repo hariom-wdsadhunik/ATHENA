@@ -1,8 +1,8 @@
 # ATHENA Research Program R001 — Methodology Annex
 ## Operational Specification for Family B, Family C, and Robustness
-**Document Version**: 1.0.0  
-**Ratification Date**: 2026-09-11  
-**Authority Reference**: Human Ratification Decisions (B-DEC-01, B-DEC-02, C-DEC-01, R-DEC-01, R-DEC-02, B-GAP-01, B-GAP-02, C-GAP-01, C-GAP-02, C-GAP-03)  
+**Document Version**: 1.1.0  
+**Ratification Date**: 2026-09-12  
+**Authority Reference**: Human Ratification Decisions (B-DEC-01, B-DEC-02, C-DEC-01, R-DEC-01, R-DEC-02, B-GAP-01, B-GAP-02, B-GAP-03, C-GAP-01, C-GAP-02, C-GAP-03, R-GATE-01, R-GATE-02, R-GATE-03, R-GATE-04)  
 **Parent Specification**: `docs/research/R001_MARKET_SESSION_STRUCTURE.md` (Frozen Baseline)  
 **Governance State**: RATIFIED FOR IMPLEMENTATION SPECIFICATION — REAL-CORPUS INFERENCE REMAINS LOCKED (REAL INFERENCE = 0)
 
@@ -46,10 +46,10 @@ To ensure complete transparency and prevent retrospective alteration of the scie
 ### 2.2 Boundary Conditions & Data Exclusion Rules
 - **Zero-Return Handling [HUMAN-RATIFIED INTERPRETATION: B-DEC-02 = A]**:
   Sessions where $\text{Close} == \text{Open}$ (net return = 0.0) are excluded **pairwise** from the $2 \times 2$ contingency table. The count of excluded flat observations ($N_{\text{zero}}$) MUST be recorded in the result metadata. Zero sessions must never be assigned to Up/Down based on previous tick or arbitrary threshold.
-- **Weekend Exclusion Rule [HUMAN-RATIFIED INTERPRETATION: B-DEC-02 = A]**:
+- **Weekend Exclusion Rule [HUMAN-RATIFIED INTERPRETATION: B-DEC-02 = A & B-GAP-03]**:
   Friday New York $\to$ Monday Asia transitions are strictly **EXCLUDED**. Weekend non-trading intervals span ~48 hours of macro and geopolitical drift, violating the stationary adjacent session timing contract.
-- **Non-Consecutive Session Exclusion [HUMAN-RATIFIED INTERPRETATION: B-DEC-02 = A]**:
-  Any session transition with a non-consecutive trading gap (e.g. midweek holiday closure where Tuesday NY is followed by Thursday Asia) is strictly **EXCLUDED**. Only transitions where $D_{i+1} - D_i = 1 \text{ day}$ are admitted for Transition 3.
+- **Non-Consecutive Session Exclusion [HUMAN-RATIFIED INTERPRETATION: B-DEC-02 = A & B-GAP-03]**:
+  Exclude ALL non-consecutive trading-session transitions. Any session transition with a non-consecutive trading gap (e.g. midweek holiday closure where Tuesday NY is followed by Thursday Asia) is strictly **EXCLUDED**. Only transitions where $D_{i+1} - D_i = 1 \text{ day}$ are admitted for Transition 3.
 - **Missing Bar Threshold [ENGINEERING IMPLEMENTATION DETAIL]**:
   If either session in a candidate pair contains fewer bars than the minimum required threshold for that timeframe ($N_{\text{bars}} < N_{\text{min\_required}}$), the pair is excluded pairwise. No forward-filling, backward-filling, or zero-imputation is permitted.
 - **Absolute PBER Prohibition [HUMAN-RATIFIED INTERPRETATION: B-DEC-02 = A]**:
@@ -57,7 +57,23 @@ To ensure complete transparency and prevent retrospective alteration of the scie
 
 ### 2.3 Statistical Test & Multiplicity Architecture
 - **Sample Size Threshold [HUMAN-RATIFIED INTERPRETATION: B-GAP-01]**:
-  No arbitrary minimum sample size (e.g. $N \ge 30$) is imposed. The test is executed whenever mathematically valid (i.e. table sum $N > 0$ and all row/column marginal totals $> 0$). If marginal totals are zero or data is missing, the engine returns `status = StatisticalResultStatus.INSUFFICIENT_DATA`, $p_{\text{raw}} = 1.0$, and does not fabricate empirical evidence.
+  No arbitrary minimum sample size (e.g. $N \ge 30$) is imposed. Execute the contingency test whenever mathematically valid. If invalid/insufficient: `status = INSUFFICIENT_DATA`, preserve status explicitly, do not fabricate empirical evidence.
+- **Primary Statistical Test [HUMAN-RATIFIED INTERPRETATION: B-GAP-02]**:
+  - Default: **Pearson's Chi-Square Test with Yates' continuity correction** ($df = 1$).
+  - Exact Fallback: If **ANY** expected cell count $E_{ij} = (R_i \cdot C_j) / N < 5.0$, the **two-tailed Fisher's Exact Test** is used as the sole primary test.
+- **Effect Size & Association Metrics [HUMAN-RATIFIED INTERPRETATION: B-GAP-02]**:
+  - Primary Effect Size: **Odds Ratio ($\text{OR}$)**:
+    $$\text{OR} = \frac{O_{11} \cdot O_{-1,-1}}{O_{1,-1} \cdot O_{-1,1}}$$
+  - Zero-Cell Correction: If any cell in the $2 \times 2$ table is zero, apply the **Haldane-Anscombe correction** ($+0.5$ added to all 4 cells) for calculating $\text{OR}$ and its standard error. This is descriptive only and does NOT alter the primary $p$-value.
+  - Confidence Interval: **Woolf 95% CI** for $\ln(\text{OR})$, exponentiated back to the odds ratio scale.
+  - Secondary Association Metric: **$\phi$ (Phi) Coefficient**:
+    $$\phi = \frac{O_{11} O_{-1,-1} - O_{1,-1} O_{-1,1}}{\sqrt{(O_{11}+O_{1,-1})(O_{-1,1}+O_{-1,-1})(O_{11}+O_{-1,1})(O_{1,-1}+O_{-1,-1})}} \in [-1.0, 1.0]$$
+- **Multiplicity Accounting [FROZEN SPECIFICATION §7 & B-GAP-02]**:
+  - Scope: 14 Datasets $\times$ 3 Transition Pairs = exactly **42 Secondary Experiment Units**.
+  - Exactly **ONE** primary raw $p$-value per transition pair per dataset.
+  - Control Method: **Benjamini-Hochberg (BH) False Discovery Rate (FDR)** at target significance threshold $q^* = 0.05$ across fixed $M = 42$.
+  - Preservation Invariant: When adjusting p-values under BH, ALL original fields (`odds_ratio`, CIs, `phi_coefficient`, `contingency_table`, `n_zero_excluded`, `test_used`, `status`, `metadata`) are preserved without metadata loss.
+  - Non-valid units (`INSUFFICIENT_DATA`) participate in ranking with placeholder $p = 1.0$ and are strictly prohibited from rejecting $H_0$.
 - **Primary Statistical Test [HUMAN-RATIFIED INTERPRETATION: B-GAP-02]**:
   - Default: **Pearson's Chi-Square Test with Yates' continuity correction** ($df = 1$).
   - Exact Fallback: If **ANY** expected cell count $E_{ij} = (R_i \cdot C_j) / N < 5.0$, the **two-tailed Fisher's Exact Test** is used as the sole primary test.
@@ -144,47 +160,43 @@ Robustness is evaluated via a **Discrete 4-Gate Architecture** independently for
 ### 4.2 Gate 1: Symbol Generalization
 - **Candidate Symbols [FROZEN SPECIFICATION §8.1]**:  
   `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`.
-- **Pass Criterion [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
-  The primary effect direction must be concordant across **$\ge 3$ of the 4 symbols**.
-- **Missing Data Rule [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
-  If fewer than 4 symbols are evaluable for a hypothesis, report `NOT_EVALUABLE`.
+- **Pass Criterion [HUMAN-RATIFIED: R-GATE-01]**:  
+  Gate 1 passes when effect direction is concordant across **$\ge 3$ of the 4 candidate symbols**, evaluated using the underlying signed effect metric. Do not lower this threshold because data is missing.
+- **Missing Data Rule [HUMAN-RATIFIED: R-GATE-01]**:  
+  If fewer than 4 symbols are evaluable with valid signed effect for a hypothesis, report `NOT_EVALUABLE`.
 
 ### 4.3 Gate 2: Timeframe Scale Stability
 - **Candidate Timeframes [FROZEN SPECIFICATION §8.2]**:  
   Available native timeframes represented in the corpus (`1M`, `5M`, `15M`, `1H`, `4H`).
-- **Pass Criterion [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
-  The rank order or direction of the session effect must be preserved across available native timeframes for each symbol (e.g. for $H_1$: London range $>$ Asian range across all available timeframes).
-- **Missing Data Rule [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
-  If multi-timeframe data is unavailable for evaluation, report `NOT_EVALUABLE`.
+- **Pass Criterion [HUMAN-RATIFIED: R-GATE-02]**:  
+  Gate 2 MUST NOT use $\text{sign}(\text{statistic\_value})$. Test statistics such as Friedman chi-square, Cochran Q, and Wilcoxon W do not encode effect direction. Gate 2 must instead use the underlying **SIGNED EFFECT / hypothesis metric** relevant to the hypothesis. Evaluate preservation of the relevant effect/rank structure across applicable native timeframes for each multi-timeframe symbol.
+- **Interface Gap & Missing Metric Rule [HUMAN-RATIFIED: R-GATE-02]**:  
+  If the underlying signed metric cannot be defined consistently or is not exposed by a hypothesis result interface (e.g. omnibus tests H1–H4 exposing only non-negative test statistics), return `NOT_EVALUABLE` and report the interface gap. Do not invent an unratified metric.
 
 ### 4.4 Gate 3: Temporal Stability (Sub-Period Half-Split)
 - **Frozen Baseline Wording [FROZEN SPECIFICATION §8.3]**:  
   `"Sub-Period Half-Split: 2024 H1 vs 2025 H2. Effect size must preserve sign and remain within ±25% magnitude."`
-- **Ratified Implementation Interpretation [HUMAN-RATIFIED INTERPRETATION: R-DEC-01 = B]**:  
-  For each dataset, sorted unique trading days $D_1 \dots D_N$ are partitioned into:
-  - **Sub-Period 1**: First 50% of trading days ($D_1 \dots D_{\lfloor N/2 \rfloor}$)
-  - **Sub-Period 2**: Second 50% of trading days ($D_{\lfloor N/2 \rfloor + 1} \dots D_N$)
-- **Scientific Rationale [HUMAN-RATIFIED INTERPRETATION: R-DEC-01 = B]**:  
-  `XAUUSD` spans 2016–2026 (~10 years, ~3.6M bars). Applying literal 2024 H1 vs 2025 H2 would discard ~80% of historical gold data (~2,000 trading days). The dataset-relative split evaluates temporal persistence across the full empirical lifecycle of every dataset.
-- **Dataset Stability Criterion [FROZEN SPECIFICATION §8.3]**:  
-  Effect size $\theta$ must preserve sign ($\text{Sign}(\theta_{\text{sub1}}) == \text{Sign}(\theta_{\text{sub2}})$) and magnitude change must satisfy:
+- **Ratified Temporal Split [HUMAN-RATIFIED: R-DEC-01 = B & R-GATE-03]**:  
+  First 50% vs second 50% of sorted unique trading days for each dataset ($D_1 \dots D_{\lfloor N/2 \rfloor}$ vs $D_{\lfloor N/2 \rfloor + 1} \dots D_N$).
+- **Per-Dataset Pass Criterion [HUMAN-RATIFIED: R-GATE-03 & FROZEN SPECIFICATION §8.3]**:  
+  Effect sign preserved ($\text{Sign}(\theta_{\text{sub1}}) == \text{Sign}(\theta_{\text{sub2}})$) and magnitude change $\le 25\%$:
   $$\frac{|\theta_{\text{sub2}} - \theta_{\text{sub1}}|}{|\theta_{\text{sub1}}|} \le 0.25$$
-- **Gate Aggregation Threshold [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
-  Gate 3 passes for a hypothesis if **$\ge 75\%$ of applicable datasets** satisfy the stability criterion.
+- **Aggregate Pass Threshold [HUMAN-RATIFIED: R-GATE-03]**:  
+  Gate 3 passes when $\ge 75\%$ of applicable datasets satisfy the stability criterion. Do not lower the threshold for missing datasets.
 
 ### 4.5 Gate 4: Volatility Regime Stability
-- **Metric Formulation [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
+- **Volatility Methodology [HUMAN-RATIFIED: R-GATE-04]**:  
   **Wilder's 14-day Average True Range ($\text{ATR}_{14}$)** calculated on completed UTC daily bars.
-- **Warmup Period [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
+- **Warmup Period [HUMAN-RATIFIED: R-GATE-04]**:  
   The first 14 trading days of each dataset are excluded from regime segmentation to allow ATR initialization.
-- **Mandatory Lag-1 Protection [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
-  Trading day $D_i$ is classified using $\text{ATR}_{14}(D_{i-1})$. Using current-day ATR is strictly prohibited to prevent lookahead leakage of intraday volatility into session regime classification.
-- **Tercile Partition [FROZEN SPECIFICATION §8.4]**:  
-  Days are partitioned into empirical terciles computed **independently per dataset**:
+- **Mandatory Lag-1 Protection [HUMAN-RATIFIED: R-GATE-04]**:  
+  Trading day $D_i$ is classified using $\text{ATR}_{14}(D_{i-1})$. Using current-day ATR is strictly prohibited (no future-looking ATR).
+- **Tercile Partition [FROZEN SPECIFICATION §8.4 & R-GATE-04]**:  
+  Days are partitioned into empirical terciles computed independently per dataset:
   - Low Volatility: Bottom 33.3% of $\text{ATR}_{14}$ days
   - High Volatility: Top 33.3% of $\text{ATR}_{14}$ days
-- **Pass Criterion [HUMAN-RATIFIED INTERPRETATION: R-DEC-02 = A]**:  
-  The primary effect direction must be preserved between Low and High volatility regimes (e.g. Asian compression does not invert to Asian expansion).
+- **Pass Criterion [HUMAN-RATIFIED: R-GATE-04]**:  
+  Effect direction must be preserved between Low and High volatility regimes in **$\ge 75\%$ of applicable datasets**. Do not lower the threshold for missing datasets.
 
 ### 4.6 Section 10 Decision Framework Synthesis
 The frozen decision framework table from Section 10 is applied directly to each primary hypothesis:

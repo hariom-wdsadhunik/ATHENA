@@ -11,13 +11,16 @@ Implements ratified Robustness methodology:
   - Section 10 Decision Framework synthesis (STRONG, MODERATE, WEAK/EXPLORATORY, NO EVIDENCE, CONTRADICTED, NON-ROBUST).
 """
 
+import math
 from collections.abc import Sequence
+from datetime import date
 from typing import Any
 
 import numpy as np
 
 from athena.research.r001.models import (
     HypothesisRobustnessResult,
+    PrimaryHypothesisSummary,
     R001StudyResult,
     RobustnessGateResult,
     RobustnessMatrix,
@@ -33,6 +36,37 @@ class RobustnessEngine:
     HYPOTHESIS_NAMES = ("H1", "H2", "H3", "H4", "H5")
 
     @classmethod
+    def _extract_signed_effect(
+        cls,
+        h_summary: PrimaryHypothesisSummary | None,
+    ) -> float | None:
+        """Extract underlying signed effect metric from PrimaryHypothesisSummary.
+
+        Rules:
+        - NEVER use omnibus test statistics (Friedman chi-square, Cochran Q, Wilcoxon W)
+          as effect direction, because they are non-negative (>= 0) and non-directional.
+        - Check metadata for ratified signed effect metrics:
+          * rank_biserial_r (for H5: [-1.0, 1.0])
+          * signed_effect (if explicit signed effect exposed)
+        - If no valid signed effect metric is exposed, return None.
+        """
+        if h_summary is None or h_summary.status != StatisticalResultStatus.VALID:
+            return None
+
+        # H5: Rank-biserial correlation is a ratified signed effect metric in [-1.0, 1.0]
+        if "rank_biserial_r" in h_summary.metadata:
+            val = float(h_summary.metadata["rank_biserial_r"])
+            if math.isfinite(val):
+                return val
+
+        if "signed_effect" in h_summary.metadata:
+            val = float(h_summary.metadata["signed_effect"])
+            if math.isfinite(val):
+                return val
+
+        return None
+
+    @classmethod
     def evaluate_gate_1_symbol(
         cls,
         hypothesis_name: str,
@@ -40,8 +74,9 @@ class RobustnessEngine:
     ) -> RobustnessGateResult:
         """Gate 1: Symbol Generalization across XAUUSD, EURUSD, GBPUSD, USDJPY.
 
-        Pass criterion: effect direction concordant across >= 3 of 4 symbols.
-        If fewer than 4 symbols are available in study_result, returns NOT_EVALUABLE.
+        Pass criterion: effect direction concordant across >= 3 of 4 symbols (R-GATE-01).
+        Uses underlying signed effect metric. Never uses non-directional omnibus test statistics.
+        If fewer than 4 symbols are evaluable with a valid signed effect, returns NOT_EVALUABLE.
         """
         symbol_effects: dict[str, list[float]] = {s: [] for s in cls.CANDIDATE_SYMBOLS}
 
@@ -54,11 +89,9 @@ class RobustnessEngine:
             if h_summary is None or h_summary.status != StatisticalResultStatus.VALID:
                 continue
 
-            # Directional effect extracted from statistic or metadata
-            # For H1: statistic_value (Friedman stat or London - Asia range difference)
-            # Positive indicates London > Asia
-            stat_val = float(h_summary.statistic_value)
-            symbol_effects[sym].append(stat_val)
+            effect = cls._extract_signed_effect(h_summary)
+            if effect is not None:
+                symbol_effects[sym].append(effect)
 
         available_symbols = [s for s, vals in symbol_effects.items() if len(vals) > 0]
 
@@ -68,7 +101,7 @@ class RobustnessEngine:
                 status="NOT_EVALUABLE",
                 passed=False,
                 details={"available_symbols": available_symbols, "required_symbols": list(cls.CANDIDATE_SYMBOLS)},
-                evidence_summary=f"Fewer than 4 candidate symbols evaluable (found {len(available_symbols)}/4).",
+                evidence_summary=f"Fewer than 4 candidate symbols evaluable with signed effect for {hypothesis_name} (found {len(available_symbols)}/4).",
             )
 
         # Determine dominant direction per symbol
@@ -104,7 +137,10 @@ class RobustnessEngine:
     ) -> RobustnessGateResult:
         """Gate 2: Timeframe Scale Stability across available native timeframes.
 
-        Pass criterion: rank/order or direction of effect preserved across applicable timeframes.
+        Pass criterion: direction of underlying signed effect preserved across applicable timeframes (R-GATE-02).
+        Test statistics such as Friedman chi-square, Cochran Q, and Wilcoxon W do not encode
+        direction and MUST NOT be used.
+        If the underlying signed metric is not exposed for a hypothesis, returns NOT_EVALUABLE.
         """
         # Group dataset results by symbol
         datasets_by_symbol: dict[str, list[Any]] = {}
@@ -126,28 +162,47 @@ class RobustnessEngine:
         # Check directional preservation across timeframes for each multi-tf symbol
         preserved_symbols = 0
         total_evaluable_symbols = 0
+        unsupported_count = 0
+        symbol_details: dict[str, Any] = {}
 
         for sym in symbols_with_multi_tf:
             d_list = datasets_by_symbol[sym]
-            stats: list[float] = []
+            signed_effects: list[float] = []
             for ds in d_list:
                 h_summary = getattr(ds, hypothesis_name.lower(), None)
-                if h_summary and h_summary.status == StatisticalResultStatus.VALID:
-                    stats.append(float(h_summary.statistic_value))
+                effect = cls._extract_signed_effect(h_summary)
+                if effect is not None:
+                    signed_effects.append(effect)
+                elif h_summary and h_summary.status == StatisticalResultStatus.VALID:
+                    unsupported_count += 1
 
-            if len(stats) > 1:
+            if len(signed_effects) > 1:
                 total_evaluable_symbols += 1
-                signs = [1 if s > 0 else (-1 if s < 0 else 0) for s in stats]
-                if all(s == signs[0] for s in signs) and signs[0] != 0:
+                signs = [1 if s > 0 else (-1 if s < 0 else 0) for s in signed_effects]
+                is_concordant = all(s == signs[0] for s in signs) and signs[0] != 0
+                if is_concordant:
                     preserved_symbols += 1
+                symbol_details[sym] = {
+                    "signed_effects": signed_effects,
+                    "signs": signs,
+                    "concordant": is_concordant,
+                }
 
         if total_evaluable_symbols == 0:
             return RobustnessGateResult(
                 gate_name="Gate 2: Timeframe Scale Stability",
                 status="NOT_EVALUABLE",
                 passed=False,
-                details={"evaluable_symbols": 0},
-                evidence_summary="No valid multi-timeframe hypothesis results available.",
+                details={
+                    "evaluable_symbols": 0,
+                    "hypothesis_name": hypothesis_name,
+                    "unsupported_datasets": unsupported_count,
+                    "reason": "MISSING_SIGNED_EFFECT_METRIC",
+                },
+                evidence_summary=(
+                    f"Hypothesis {hypothesis_name} result interface does not expose a valid signed "
+                    f"effect metric. Omnibus test statistics are non-directional and cannot be used."
+                ),
             )
 
         passed = preserved_symbols == total_evaluable_symbols
@@ -160,6 +215,7 @@ class RobustnessEngine:
             details={
                 "preserved_symbols": preserved_symbols,
                 "total_evaluable_symbols": total_evaluable_symbols,
+                "symbol_details": symbol_details,
             },
             evidence_summary=f"Effect scale/direction preserved across timeframes for {preserved_symbols}/{total_evaluable_symbols} symbols.",
         )
@@ -212,17 +268,18 @@ class RobustnessEngine:
                 "passed": ds_passed,
             }
 
-        if evaluable_datasets == 0:
+        total_applicable = len(blocks_map)
+        if total_applicable == 0 or evaluable_datasets == 0:
             return RobustnessGateResult(
                 gate_name="Gate 3: Temporal Stability",
                 status="NOT_EVALUABLE",
                 passed=False,
-                details={"evaluable_datasets": 0},
+                details={"evaluable_datasets": 0, "applicable_datasets": total_applicable},
                 evidence_summary="Insufficient trading days to evaluate dataset-relative temporal half-splits.",
             )
 
-        pass_rate = passing_datasets / evaluable_datasets
-        passed = pass_rate >= 0.75
+        pass_rate = passing_datasets / total_applicable
+        passed = pass_rate >= 0.75 and passing_datasets > 0
         status = "PASS" if passed else "FAIL"
 
         return RobustnessGateResult(
@@ -232,11 +289,63 @@ class RobustnessEngine:
             details={
                 "passing_datasets": passing_datasets,
                 "evaluable_datasets": evaluable_datasets,
+                "applicable_datasets": total_applicable,
                 "pass_rate": pass_rate,
                 "dataset_details": dataset_details,
             },
-            evidence_summary=f"Sub-period sign and magnitude (+/-25%) preserved on {passing_datasets}/{evaluable_datasets} ({pass_rate:.1%}) datasets (threshold >= 75%).",
+            evidence_summary=f"Sub-period sign and magnitude (+/-25%) preserved on {passing_datasets}/{total_applicable} ({pass_rate:.1%}) applicable datasets (threshold >= 75%).",
         )
+
+    @classmethod
+    def compute_daily_atr_series(
+        cls,
+        sorted_blocks: Sequence[TradingDayBlock],
+        period: int = 14,
+    ) -> list[tuple[date, float]]:
+        """Compute Wilder ATR daily series from sorted TradingDayBlock list.
+
+        - Daily True Range: max(H - L, |H - prev_C|, |L - prev_C|)
+        - Warmup: first period days excluded from regime segmentation
+        - ATR_14 initial value: mean of first period TRs
+        - Subsequent: ATR_t = (ATR_{t-1} * (period - 1) + TR_t) / period
+        """
+        if len(sorted_blocks) < period:
+            return []
+
+        daily_trs: list[float] = []
+        trading_dates: list[date] = []
+
+        for i, b in enumerate(sorted_blocks):
+            if not b.asian or not b.london or not b.new_york:
+                continue
+            day_high = max(float(b.asian.high_price), float(b.london.high_price), float(b.new_york.high_price))
+            day_low = min(float(b.asian.low_price), float(b.london.low_price), float(b.new_york.low_price))
+
+            if i == 0:
+                tr = day_high - day_low
+            else:
+                prev_b = sorted_blocks[i - 1]
+                if prev_b.new_york:
+                    prev_close = float(prev_b.new_york.close_price)
+                    tr = max(day_high - day_low, abs(day_high - prev_close), abs(day_low - prev_close))
+                else:
+                    tr = day_high - day_low
+
+            daily_trs.append(tr)
+            trading_dates.append(b.trading_date)
+
+        if len(daily_trs) < period:
+            return []
+
+        atr_series: list[tuple[date, float]] = []
+        curr_atr = float(np.mean(daily_trs[:period]))
+        atr_series.append((trading_dates[period - 1], curr_atr))
+
+        for k in range(period, len(daily_trs)):
+            curr_atr = (curr_atr * (period - 1) + daily_trs[k]) / float(period)
+            atr_series.append((trading_dates[k], curr_atr))
+
+        return atr_series
 
     @classmethod
     def evaluate_gate_4_volatility(
@@ -246,7 +355,7 @@ class RobustnessEngine:
     ) -> RobustnessGateResult:
         """Gate 4: Volatility Regime Stability via ATR(14) Lag-1 Terciles.
 
-        Pass criterion: Effect sign preserved between Bottom 33% and Top 33% volatility regimes across >= 75% of datasets.
+        Pass criterion: Effect sign preserved between Bottom 33% and Top 33% volatility regimes across >= 75% of applicable datasets.
         """
         passing_datasets = 0
         evaluable_datasets = 0
@@ -254,43 +363,27 @@ class RobustnessEngine:
 
         for d_id, blocks in blocks_map.items():
             valid_blocks = [b for b in blocks if b.has_all_sessions]
-            # Need at least 14 warmup days + 6 evaluable days = 20 days
             if len(valid_blocks) < 20:
                 continue
 
             sorted_blocks = sorted(valid_blocks, key=lambda b: b.trading_date)
+            trading_dates = [b.trading_date for b in sorted_blocks]
 
-            # Compute daily true range for each trading day
-            daily_trs: list[float] = []
-            for i, b in enumerate(sorted_blocks):
-                # Day high and low across all 3 sessions
-                assert b.asian and b.london and b.new_york
-                day_high = max(float(b.asian.high_price), float(b.london.high_price), float(b.new_york.high_price))
-                day_low = min(float(b.asian.low_price), float(b.london.low_price), float(b.new_york.low_price))
+            # Compute daily ATR series on sorted blocks
+            atr_series = cls.compute_daily_atr_series(sorted_blocks, period=14)
+            if len(atr_series) < 6:
+                continue
 
-                if i == 0:
-                    tr = day_high - day_low
-                else:
-                    prev_b = sorted_blocks[i - 1]
-                    assert prev_b.new_york
-                    prev_close = float(prev_b.new_york.close_price)
-                    tr = max(day_high - day_low, abs(day_high - prev_close), abs(day_low - prev_close))
-                daily_trs.append(tr)
+            atr_by_date = dict(atr_series)
 
-            # Compute Wilder ATR(14)
-            atr14_series: list[float] = [0.0] * len(daily_trs)
-            if len(daily_trs) >= 14:
-                atr14_series[13] = float(np.mean(daily_trs[:14]))
-                for k in range(14, len(daily_trs)):
-                    atr14_series[k] = (atr14_series[k - 1] * 13.0 + daily_trs[k]) / 14.0
-
-            # Assign regime to day D_i using ATR(D_{i-1}) (lag-1 protection)
-            evaluable_indices: list[int] = []
+            # Map day D to ATR(D-1)
             lagged_atrs: list[float] = []
-
-            for i in range(14, len(sorted_blocks)):
-                evaluable_indices.append(i)
-                lagged_atrs.append(atr14_series[i - 1])
+            evaluable_indices: list[int] = []
+            for idx in range(1, len(trading_dates)):
+                d_prev = trading_dates[idx - 1]
+                if d_prev in atr_by_date:
+                    lagged_atrs.append(atr_by_date[d_prev])
+                    evaluable_indices.append(idx)
 
             if len(lagged_atrs) < 6:
                 continue
@@ -322,17 +415,18 @@ class RobustnessEngine:
                 "same_sign": same_sign,
             }
 
-        if evaluable_datasets == 0:
+        total_applicable = len(blocks_map)
+        if total_applicable == 0 or evaluable_datasets == 0:
             return RobustnessGateResult(
                 gate_name="Gate 4: Volatility Regime Stability",
                 status="NOT_EVALUABLE",
                 passed=False,
-                details={"evaluable_datasets": 0},
+                details={"evaluable_datasets": 0, "applicable_datasets": total_applicable},
                 evidence_summary="Insufficient trading days with 14-day warmup to evaluate ATR tercile regimes.",
             )
 
-        pass_rate = passing_datasets / evaluable_datasets
-        passed = pass_rate >= 0.75
+        pass_rate = passing_datasets / total_applicable
+        passed = pass_rate >= 0.75 and passing_datasets > 0
         status = "PASS" if passed else "FAIL"
 
         return RobustnessGateResult(
@@ -342,10 +436,11 @@ class RobustnessEngine:
             details={
                 "passing_datasets": passing_datasets,
                 "evaluable_datasets": evaluable_datasets,
+                "applicable_datasets": total_applicable,
                 "pass_rate": pass_rate,
                 "dataset_details": dataset_details,
             },
-            evidence_summary=f"Effect sign preserved between Low and High volatility regimes on {passing_datasets}/{evaluable_datasets} ({pass_rate:.1%}) datasets (threshold >= 75%).",
+            evidence_summary=f"Effect sign preserved between Low and High volatility regimes on {passing_datasets}/{total_applicable} ({pass_rate:.1%}) applicable datasets (threshold >= 75%).",
         )
 
     @classmethod
@@ -383,11 +478,13 @@ class RobustnessEngine:
 
         elif hypothesis_name == "H3":
             # Reversal frequency comparison: London vs Asian
+            from athena.research.r001.hypotheses import compute_session_reversal
+
             diffs = []
             for b in blocks:
                 if b.asian and b.london:
-                    a_rev = 1.0 if (b.asian.close_price - b.asian.open_price) < 0 else 0.0
-                    l_rev = 1.0 if (b.london.close_price - b.london.open_price) < 0 else 0.0
+                    a_rev = 1.0 if compute_session_reversal(b.asian) else 0.0
+                    l_rev = 1.0 if compute_session_reversal(b.london) else 0.0
                     diffs.append(l_rev - a_rev)
             return float(np.mean(diffs)) if diffs else None
 
