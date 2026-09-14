@@ -4,6 +4,26 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
 
 ---
 
+### [2026-09-14] DL-0029: R001 Empirical Study Closure & Scientific Audit Ratification
+
+- **Context**: The first real-corpus empirical execution of ATHENA Research Program R001 (Market Session Structure) was completed in Mode B on authorized commit `95f8425724f42efebb449e83b7d10d499b6508e0` across all 14 eligible intraday datasets. A comprehensive independent scientific audit was performed to verify cryptographic provenance, test mathematics, multiple-testing adjustments, and inferential claim boundaries.
+- **Decision**:
+  - **Empirical Execution Completed**: All 14 eligible intraday Parquet datasets (5 XAUUSD, 2 EURUSD, 4 GBPUSD, 3 USDJPY) were processed with 100% data integrity (14/14 Parquet SHA-256 matches verified, zero synthetic fallback, zero external API calls).
+  - **Family A ($M=70$) Independent Holm Verification**: Confirmed fixed $M=70$ Holm-Bonferroni FWER step-down at $\alpha=0.01$. Independent recomputation verified 19 / 70 globally significant units (14 H1, 5 H4). 37 units were non-significant, and 14 units were classified as `INSUFFICIENT_DATA` (H5).
+  - **Family B ($M=42$) Independent BH Verification**: Confirmed fixed $M=42$ Benjamini-Hochberg FDR step-up at $q^*=0.05$ across all 42 session transitions. 0 / 42 units were statistically significant (lowest raw $p=0.008033$, BH-adjusted $p=0.0675 > 0.05$).
+  - **Hypothesis Verdicts**:
+    - *H1 (Session Volatility Rank Heterogeneity)*: Supported with limitation (`MODERATE EVIDENCE`). Rejects null across 14/14 datasets, passes Gates 3 & 4; Gates 1 & 2 returned `NOT_EVALUABLE` due to non-directional omnibus statistics.
+    - *H2 (SDER)*: Failure to reject null across 14/14 datasets (`NO EVIDENCE`).
+    - *H3 (Reversal Frequency)*: Failure to reject null across 14/14 datasets (`NO EVIDENCE`).
+    - *H4 (Breakout Frequency)*: Supported with limitation (Gold-specific). Rejects null in 5/5 XAUUSD datasets, but fails global FWER in Forex and fails temporal/volatility robustness (`NO EVIDENCE` under overall 4-gate framework).
+    - *H5 (PBER Follow-Through)*: Preserved as `INSUFFICIENT_DATA` (14/14 datasets) under pre-registered strict 2-hour window definition without zero imputation or synthetic data generation.
+  - **Family B Narrative Overclaim Corrected**: Corrected the narrative over-extension claiming that 0/42 non-significant tests "confirms efficient market random walk dynamics". Replaced with the scientifically qualified statement that data fail to reject directional independence, which does not prove EMH, random walk, or absence of nonlinear dependencies.
+  - **Audit Verdict**: Formally accepted independent scientific audit verdict: **`PASS WITH SCIENTIFIC QUALIFICATIONS`** (`docs/research/R001_FINAL_SCIENTIFIC_AUDIT.md`) and published final scientific summary (`docs/research/R001_FINAL_SCIENTIFIC_SUMMARY.md`).
+  - **Program Milestone**: Tagged `r001-empirical-complete` and formally closed Research Program R001.
+- **Approval Status**: Ratified and closed under human authorization.
+
+---
+
 ### [2026-09-11] DL-0028: R001 Final Methodology Closure & Multi-Family Engine Implementation
 
 - **Context**: Following human scientific ratification of methodology choices (B-DEC-01=A, B-DEC-02=A, C-DEC-01=A, R-DEC-01=B, R-DEC-02=A) and closure of associated gaps (B-GAP-01/02, C-GAP-01/02/03), the quarantined Family B, Family C, and Robustness components of the ATHENA R001 Market Session Structure research program were formally implemented under strict scientific governance without modifying the frozen specification file `docs/research/R001_MARKET_SESSION_STRUCTURE.md`.
