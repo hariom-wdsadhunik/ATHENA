@@ -527,6 +527,32 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **Strict Inferential Boundary**: Operated 100% on controlled synthetic in-memory fixtures. `REAL-CORPUS INFERENCE = 0`.
 - **Impact**: Establishes complete Phase 5 program orchestrator and report generator infrastructure with 83/83 passing research unit tests, 577/577 passing repository-wide unit tests, 0 mypy strict errors across 204 source files, and 0 ruff linter violations.
 
+---
+
+### [2026-09-14] DL-0030: Formal Ratification of ATHENA R002 Methodology (D-R002-01 to D-R002-14) and Implementation of Phases 1 & 2
+
+- **Context**: Following the successful scientific closure and archiving of Research Program R001 (`r001-empirical-complete`), the ATHENA research program commenced R002: *Intraday Session Volatility Hierarchy, Directional Pairwise Contrasts, and Scale Invariance Across Asset Classes*. A rigorous methodology dossier (`docs/research/R002_METHODOLOGY_DOSSIER.md`) was constructed and subjected to pre-ratification forensic auditing. The human reviewer formally ratified Decisions D-R002-01 through D-R002-14, authorizing Phase 1 (Architecture & Testing) and Phase 2 (Synthetic Validation). Real empirical execution remains strictly unauthorized.
+- **Ratified Methodology Decisions**:
+  1. **D-R002-01 (Research Question Framing)**: Pre-specified directional research question testing London > Asian and NY > Asian, and evaluating London vs NY empirically.
+  2. **D-R002-02 (Primary Volatility Estimator)**: Normalized Session Range $\text{NSR} = (H - L) / O$. Non-parametric and scale-free.
+  3. **D-R002-03 (Wilcoxon Directionality)**: One-sided (greater) for $L > A$ and $NY > A$; two-sided for $L \text{ vs } NY$.
+  4. **D-R002-04 (Statistical Unit & Aggregation)**: Indivisible matched daily block triplet $D_i = \langle \text{Asian}_i, \text{London}_i, \text{NY}_i \rangle$. Zero unpaired session pooling.
+  5. **D-R002-05 (Multiple Testing Governance)**: Unified Holm-Bonferroni step-down FWER control across the primary confirmatory family ($M = 33$, 11 datasets $\times$ 3 contrasts) at $\alpha = 0.01$. Secondary 4H datasets ($M=9$) isolated from the primary family.
+  6. **D-R002-06 (Effect Size Standard)**: Rank-biserial correlation $r_{\text{rb}} \in [-1.0, +1.0]$ with dual reporting of median difference and median ratio.
+  7. **D-R002-07 (4H Dataset Relegation)**: 3 4H datasets relegated to secondary exploratory status due to marginal range resolution (2 bars/session).
+  8. **D-R002-08 (Temporal Split Definition)**: 50/50 chronological daily block split post-filtering ($N_1 = N_2$).
+  9. **D-R002-09 (Hierarchy Acceptance Rule)**: Pattern 3 (Dual Peak Parity over Asia) as confirmatory acceptance standard. Failure to reject $L - NY$ is phrased strictly as no detected difference, not proof of mathematical equality.
+  10. **D-R002-10 (Robustness Gate 1)**: Strict cross-asset symbol generalization requiring 100% concordance across all 4 symbols ($S=4$). Fail-closed on missing symbols.
+  11. **D-R002-11 (Robustness Gate 2)**: Multi-resolution timeframe stability evaluated per-symbol against native timeframes ($K_s \in \{2, 3, 4\}$) with $\ge 80\%$ threshold (requiring 100% concordance for EUR, GBP, JPY).
+  12. **D-R002-12 (Sample Size Floor Policy)**: Operational validity floor $N_r \ge 100$. Insufficient sample units yield `INSUFFICIENT_DATA` / `NOT_EVALUABLE` without fabricated $p$-values.
+  13. **D-R002-13 (Bootstrap Architecture & Degeneracy)**: 5-day stationary block BCa bootstrap ($B = 2,000$). Degenerate jackknife acceleration yields `DEGENERATE` / `NOT_AVAILABLE`. Percentile bootstrap retained strictly as an auxiliary diagnostic and never substituted into confirmatory gates.
+  14. **D-R002-14 (Session Completeness Rule)**: 80% expected bar coverage rule per session; any session missing $>20\%$ bars results in dropping the entire daily triplet block. Zero imputation or interpolation.
+- **ADR Validation**:
+  - *Why*: Eliminates data snooping, pseudo-replication, and post-hoc rationalization. Enforces mathematical consistency across statistical units, multiplicity control, and non-parametric effect sizes.
+  - *Alternatives Considered*: Unpaired pooling (rejected: violates session dependency within day), universal FDR across exploratory and confirmatory tests (rejected: fails FWER control for primary claims), percentile CI fallback for degenerate BCa (rejected: creates false confidence in uninvertible empirical pivots).
+  - *Trade-offs*: Strict 4/4 symbol concordance in Gate 1 increases risk of rejecting the omnibus hypothesis if a single asset diverges, but guarantees uncompromised generalization. 80% completeness threshold discards edge days but guarantees high-fidelity session extremes.
+- **Impact**: Full implementation of `src/athena/research/r002/` and comprehensive verification test suite in `tests/research/r002/` with 32/32 R002 tests passing, 155/155 repository research tests passing in 24.5s, 0 mypy strict errors across 22 source files, and 0 ruff linter violations. Mode B real-corpus execution remains strictly unauthorized.
+
 
 
 
