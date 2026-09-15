@@ -1,4 +1,5 @@
 {
+  "version": "3.0",
   "datasets": {
     "DS_000001": {
       "dataset_id": "DS_000001",
@@ -30,7 +31,9 @@
         "XAUUSD",
         "1m"
       ],
-      "notes": "MT5 Historical Corpus Export (XAUUSD 1M)"
+      "notes": "MT5 Historical Corpus Export (XAUUSD 1M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000002": {
       "dataset_id": "DS_000002",
@@ -62,7 +65,9 @@
         "XAUUSD",
         "5m"
       ],
-      "notes": "MT5 Historical Corpus Export (XAUUSD 5M)"
+      "notes": "MT5 Historical Corpus Export (XAUUSD 5M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000003": {
       "dataset_id": "DS_000003",
@@ -94,7 +99,9 @@
         "XAUUSD",
         "15m"
       ],
-      "notes": "MT5 Historical Corpus Export (XAUUSD 15M)"
+      "notes": "MT5 Historical Corpus Export (XAUUSD 15M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000004": {
       "dataset_id": "DS_000004",
@@ -126,7 +133,9 @@
         "XAUUSD",
         "1h"
       ],
-      "notes": "MT5 Historical Corpus Export (XAUUSD 1H)"
+      "notes": "MT5 Historical Corpus Export (XAUUSD 1H)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000005": {
       "dataset_id": "DS_000005",
@@ -158,7 +167,9 @@
         "XAUUSD",
         "4h"
       ],
-      "notes": "MT5 Historical Corpus Export (XAUUSD 4H)"
+      "notes": "MT5 Historical Corpus Export (XAUUSD 4H)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000006": {
       "dataset_id": "DS_000006",
@@ -190,7 +201,9 @@
         "XAUUSD",
         "1d"
       ],
-      "notes": "MT5 Historical Corpus Export (XAUUSD 1D)"
+      "notes": "MT5 Historical Corpus Export (XAUUSD 1D)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000007": {
       "dataset_id": "DS_000007",
@@ -222,7 +235,9 @@
         "EURUSD",
         "1m"
       ],
-      "notes": "MT5 Historical Corpus Export (EURUSD 1M)"
+      "notes": "MT5 Historical Corpus Export (EURUSD 1M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000008": {
       "dataset_id": "DS_000008",
@@ -254,7 +269,9 @@
         "EURUSD",
         "5m"
       ],
-      "notes": "MT5 Historical Corpus Export (EURUSD 5M)"
+      "notes": "MT5 Historical Corpus Export (EURUSD 5M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000009": {
       "dataset_id": "DS_000009",
@@ -286,7 +303,9 @@
         "EURUSD",
         "1d"
       ],
-      "notes": "MT5 Historical Corpus Export (EURUSD 1D)"
+      "notes": "MT5 Historical Corpus Export (EURUSD 1D)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000010": {
       "dataset_id": "DS_000010",
@@ -318,7 +337,9 @@
         "GBPUSD",
         "5m"
       ],
-      "notes": "MT5 Historical Corpus Export (GBPUSD 5M)"
+      "notes": "MT5 Historical Corpus Export (GBPUSD 5M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000011": {
       "dataset_id": "DS_000011",
@@ -350,7 +371,9 @@
         "GBPUSD",
         "15m"
       ],
-      "notes": "MT5 Historical Corpus Export (GBPUSD 15M)"
+      "notes": "MT5 Historical Corpus Export (GBPUSD 15M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000012": {
       "dataset_id": "DS_000012",
@@ -382,7 +405,9 @@
         "GBPUSD",
         "1h"
       ],
-      "notes": "MT5 Historical Corpus Export (GBPUSD 1H)"
+      "notes": "MT5 Historical Corpus Export (GBPUSD 1H)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000013": {
       "dataset_id": "DS_000013",
@@ -414,7 +439,9 @@
         "GBPUSD",
         "4h"
       ],
-      "notes": "MT5 Historical Corpus Export (GBPUSD 4H)"
+      "notes": "MT5 Historical Corpus Export (GBPUSD 4H)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000014": {
       "dataset_id": "DS_000014",
@@ -446,7 +473,9 @@
         "GBPUSD",
         "1d"
       ],
-      "notes": "MT5 Historical Corpus Export (GBPUSD 1D)"
+      "notes": "MT5 Historical Corpus Export (GBPUSD 1D)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000015": {
       "dataset_id": "DS_000015",
@@ -478,7 +507,9 @@
         "USDJPY",
         "15m"
       ],
-      "notes": "MT5 Historical Corpus Export (USDJPY 15M)"
+      "notes": "MT5 Historical Corpus Export (USDJPY 15M)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000016": {
       "dataset_id": "DS_000016",
@@ -510,7 +541,9 @@
         "USDJPY",
         "1h"
       ],
-      "notes": "MT5 Historical Corpus Export (USDJPY 1H)"
+      "notes": "MT5 Historical Corpus Export (USDJPY 1H)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000017": {
       "dataset_id": "DS_000017",
@@ -542,7 +575,9 @@
         "USDJPY",
         "4h"
       ],
-      "notes": "MT5 Historical Corpus Export (USDJPY 4H)"
+      "notes": "MT5 Historical Corpus Export (USDJPY 4H)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     },
     "DS_000018": {
       "dataset_id": "DS_000018",
@@ -574,7 +609,394 @@
         "USDJPY",
         "1d"
       ],
-      "notes": "MT5 Historical Corpus Export (USDJPY 1D)"
+      "notes": "MT5 Historical Corpus Export (USDJPY 1D)",
+      "status": "AVAILABLE",
+      "research_eligible": true
     }
+  },
+  "corpus_manifest": {
+    "version": "1.0",
+    "target_symbols": [
+      "XAUUSD",
+      "EURUSD",
+      "GBPUSD",
+      "USDJPY"
+    ],
+    "target_timeframes": [
+      "1m",
+      "5m",
+      "15m",
+      "1h",
+      "4h",
+      "1d"
+    ],
+    "total_intended": 24,
+    "available_count": 18,
+    "unavailable_count": 6,
+    "invalid_count": 0,
+    "deferred_count": 0,
+    "research_eligible_count": 18,
+    "cells": [
+      {
+        "symbol": "XAUUSD",
+        "timeframe": "1m",
+        "asset_class": "metals",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000001",
+        "source_file": "raw\\DS_000001.csv",
+        "parquet_file": "parquet\\DS_000001.parquet",
+        "sha256": "3fa9462c55eae67b0559bde04fcd93cbcbd673e3b4db4204d0494156e89beb45",
+        "rows": 3489299,
+        "validation_score": 98.51
+      },
+      {
+        "symbol": "XAUUSD",
+        "timeframe": "5m",
+        "asset_class": "metals",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000002",
+        "source_file": "raw\\DS_000002.csv",
+        "parquet_file": "parquet\\DS_000002.parquet",
+        "sha256": "7bbcb2c2bf9280e0fb6dab13dbb8e7e703160a2865c80382b9de9882eb678f5b",
+        "rows": 698442,
+        "validation_score": 98.53
+      },
+      {
+        "symbol": "XAUUSD",
+        "timeframe": "15m",
+        "asset_class": "metals",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000003",
+        "source_file": "raw\\DS_000003.csv",
+        "parquet_file": "parquet\\DS_000003.parquet",
+        "sha256": "34b790cb5d52aab24d3befb220842f47926d89240bc2f634e381ac569c1c37cd",
+        "rows": 233875,
+        "validation_score": 98.65
+      },
+      {
+        "symbol": "XAUUSD",
+        "timeframe": "1h",
+        "asset_class": "metals",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000004",
+        "source_file": "raw\\DS_000004.csv",
+        "parquet_file": "parquet\\DS_000004.parquet",
+        "sha256": "f6dc8b85b74fa3798f0ebf8ab4318ac2119564cd0f283f51eafb21bb469098b7",
+        "rows": 58508,
+        "validation_score": 98.67
+      },
+      {
+        "symbol": "XAUUSD",
+        "timeframe": "4h",
+        "asset_class": "metals",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000005",
+        "source_file": "raw\\DS_000005.csv",
+        "parquet_file": "parquet\\DS_000005.parquet",
+        "sha256": "ccbc642f59f9c9337326a889d9a7019cb0ce2de6b906f0c0b3d4179b2f2ae9a9",
+        "rows": 15339,
+        "validation_score": 99.83
+      },
+      {
+        "symbol": "XAUUSD",
+        "timeframe": "1d",
+        "asset_class": "metals",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000006",
+        "source_file": "raw\\DS_000006.csv",
+        "parquet_file": "parquet\\DS_000006.parquet",
+        "sha256": "f6c14be816fcf0cedab659592d69a210f94acce788b1baaba2d94633ae9ba9a1",
+        "rows": 2564,
+        "validation_score": 100.0
+      },
+      {
+        "symbol": "EURUSD",
+        "timeframe": "1m",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000007",
+        "source_file": "raw\\DS_000007.csv",
+        "parquet_file": "parquet\\DS_000007.parquet",
+        "sha256": "cdea99d2ea4ec75fb47334bc7f7782aeff309204c01362683a6091102de19a3f",
+        "rows": 874893,
+        "validation_score": 99.69
+      },
+      {
+        "symbol": "EURUSD",
+        "timeframe": "5m",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000008",
+        "source_file": "raw\\DS_000008.csv",
+        "parquet_file": "parquet\\DS_000008.parquet",
+        "sha256": "d15ec0b544740a5b895057e76d0ad15d1952be338718ddcd439fb73000fd6229",
+        "rows": 175111,
+        "validation_score": 99.71
+      },
+      {
+        "symbol": "EURUSD",
+        "timeframe": "15m",
+        "asset_class": "forex",
+        "status": "UNAVAILABLE",
+        "reason": "SOURCE_EXPORT_MISSING",
+        "research_eligible": false,
+        "ingestion_eligible": true,
+        "dataset_id": null,
+        "source_file": null,
+        "parquet_file": null,
+        "sha256": null,
+        "rows": 0,
+        "validation_score": null
+      },
+      {
+        "symbol": "EURUSD",
+        "timeframe": "1h",
+        "asset_class": "forex",
+        "status": "UNAVAILABLE",
+        "reason": "SOURCE_EXPORT_MISSING",
+        "research_eligible": false,
+        "ingestion_eligible": true,
+        "dataset_id": null,
+        "source_file": null,
+        "parquet_file": null,
+        "sha256": null,
+        "rows": 0,
+        "validation_score": null
+      },
+      {
+        "symbol": "EURUSD",
+        "timeframe": "4h",
+        "asset_class": "forex",
+        "status": "UNAVAILABLE",
+        "reason": "SOURCE_EXPORT_MISSING",
+        "research_eligible": false,
+        "ingestion_eligible": true,
+        "dataset_id": null,
+        "source_file": null,
+        "parquet_file": null,
+        "sha256": null,
+        "rows": 0,
+        "validation_score": null
+      },
+      {
+        "symbol": "EURUSD",
+        "timeframe": "1d",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000009",
+        "source_file": "raw\\DS_000009.csv",
+        "parquet_file": "parquet\\DS_000009.parquet",
+        "sha256": "51405c25317e1cc52508e294c51ae073e91a666a51e2b9aa10f3e52829225e9f",
+        "rows": 612,
+        "validation_score": 100.0
+      },
+      {
+        "symbol": "GBPUSD",
+        "timeframe": "1m",
+        "asset_class": "forex",
+        "status": "UNAVAILABLE",
+        "reason": "SOURCE_EXPORT_MISSING",
+        "research_eligible": false,
+        "ingestion_eligible": true,
+        "dataset_id": null,
+        "source_file": null,
+        "parquet_file": null,
+        "sha256": null,
+        "rows": 0,
+        "validation_score": null
+      },
+      {
+        "symbol": "GBPUSD",
+        "timeframe": "5m",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000010",
+        "source_file": "raw\\DS_000010.csv",
+        "parquet_file": "parquet\\DS_000010.parquet",
+        "sha256": "3334c89dc797b8117f520f660528e1605d7d56b8f6a76d8535a802b9bfaabcd1",
+        "rows": 166378,
+        "validation_score": 99.7
+      },
+      {
+        "symbol": "GBPUSD",
+        "timeframe": "15m",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000011",
+        "source_file": "raw\\DS_000011.csv",
+        "parquet_file": "parquet\\DS_000011.parquet",
+        "sha256": "f2e1b49ed6b490a990bd61cc6b41f6d9aee1d1a2c1f96ba55aa2a890f24d9185",
+        "rows": 55475,
+        "validation_score": 99.71
+      },
+      {
+        "symbol": "GBPUSD",
+        "timeframe": "1h",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000012",
+        "source_file": "raw\\DS_000012.csv",
+        "parquet_file": "parquet\\DS_000012.parquet",
+        "sha256": "be2bbc21dea9f7d48ac84c7ee1861cb9d98c22fdfeca28f03c014602249b1041",
+        "rows": 13877,
+        "validation_score": 99.72
+      },
+      {
+        "symbol": "GBPUSD",
+        "timeframe": "4h",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000013",
+        "source_file": "raw\\DS_000013.csv",
+        "parquet_file": "parquet\\DS_000013.parquet",
+        "sha256": "35f1fa52337757ac3e11528d1e6114c15438111c4b0291d6af65b937a2a2aaf0",
+        "rows": 3477,
+        "validation_score": 99.77
+      },
+      {
+        "symbol": "GBPUSD",
+        "timeframe": "1d",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000014",
+        "source_file": "raw\\DS_000014.csv",
+        "parquet_file": "parquet\\DS_000014.parquet",
+        "sha256": "e9d2ff4217a30b88e90b3c199afe8f0aa96b2be002c2c655546b4659cdbf48e1",
+        "rows": 581,
+        "validation_score": 100.0
+      },
+      {
+        "symbol": "USDJPY",
+        "timeframe": "1m",
+        "asset_class": "forex",
+        "status": "UNAVAILABLE",
+        "reason": "SOURCE_EXPORT_MISSING",
+        "research_eligible": false,
+        "ingestion_eligible": true,
+        "dataset_id": null,
+        "source_file": null,
+        "parquet_file": null,
+        "sha256": null,
+        "rows": 0,
+        "validation_score": null
+      },
+      {
+        "symbol": "USDJPY",
+        "timeframe": "5m",
+        "asset_class": "forex",
+        "status": "UNAVAILABLE",
+        "reason": "SOURCE_EXPORT_MISSING",
+        "research_eligible": false,
+        "ingestion_eligible": true,
+        "dataset_id": null,
+        "source_file": null,
+        "parquet_file": null,
+        "sha256": null,
+        "rows": 0,
+        "validation_score": null
+      },
+      {
+        "symbol": "USDJPY",
+        "timeframe": "15m",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000015",
+        "source_file": "raw\\DS_000015.csv",
+        "parquet_file": "parquet\\DS_000015.parquet",
+        "sha256": "a8e9feb8bee58677d0d76a8936c275a827b898262285ac67c757fc6a40384cb0",
+        "rows": 58398,
+        "validation_score": 99.72
+      },
+      {
+        "symbol": "USDJPY",
+        "timeframe": "1h",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000016",
+        "source_file": "raw\\DS_000016.csv",
+        "parquet_file": "parquet\\DS_000016.parquet",
+        "sha256": "bdc958ee8cc64d47541063538144e2c901c35c0296573f8149ca68b08b1a2546",
+        "rows": 14608,
+        "validation_score": 99.74
+      },
+      {
+        "symbol": "USDJPY",
+        "timeframe": "4h",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000017",
+        "source_file": "raw\\DS_000017.csv",
+        "parquet_file": "parquet\\DS_000017.parquet",
+        "sha256": "51bbc67e6a9eee2df191b6f703af0fa092d8b03f379de67d6dc18f2f0c7674ef",
+        "rows": 3661,
+        "validation_score": 99.79
+      },
+      {
+        "symbol": "USDJPY",
+        "timeframe": "1d",
+        "asset_class": "forex",
+        "status": "AVAILABLE",
+        "reason": null,
+        "research_eligible": true,
+        "ingestion_eligible": true,
+        "dataset_id": "DS_000018",
+        "source_file": "raw\\DS_000018.csv",
+        "parquet_file": "parquet\\DS_000018.parquet",
+        "sha256": "6932cf0ab97acc9dd7d9ad6f3ec0a3ece97fa491a1c5ad80c76c85937f264fb6",
+        "rows": 613,
+        "validation_score": 100.0
+      }
+    ]
   }
 }

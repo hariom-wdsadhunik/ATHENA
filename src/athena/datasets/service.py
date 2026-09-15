@@ -7,10 +7,16 @@ Orchestrates full dataset ingestion pipeline:
 from datetime import UTC, datetime
 from pathlib import Path
 
-from athena.core.exceptions import DataIngestionError
+from athena.core.exceptions import DataIngestionError, DatasetUnavailableError
 from athena.datasets.converter import DatasetConverter
 from athena.datasets.fingerprint import FingerprintEngine
-from athena.datasets.models import DatasetMetadata, DatasetValidationResult
+from athena.datasets.models import (
+    CorpusCellStatus,
+    CorpusManifest,
+    DatasetAvailabilityStatus,
+    DatasetMetadata,
+    DatasetValidationResult,
+)
 from athena.datasets.registry import DatasetRegistryV3
 from athena.datasets.storage import StorageEngine
 from athena.datasets.validator import DatasetValidator
@@ -42,6 +48,12 @@ class DatasetService:
         src_path = Path(source_path)
         if not src_path.is_file():
             raise DataIngestionError(f"Raw source CSV dataset file not found: {src_path}", context={"source_path": str(src_path)})
+
+        if src_path.stat().st_size == 0:
+            raise DataIngestionError(
+                f"Raw source CSV dataset file is empty (0 bytes): {src_path}",
+                context={"source_path": str(src_path), "symbol": symbol, "timeframe": timeframe},
+            )
 
         # 1. Convert CSV to PyArrow Table
         table = self.converter.csv_to_table(source_path=src_path, symbol=symbol, timeframe=timeframe, broker=broker)
@@ -86,6 +98,8 @@ class DatasetService:
             validation_score=validation_result.health_score,
             tags=tags or [asset_class, symbol, timeframe],
             notes=notes,
+            status=DatasetAvailabilityStatus.AVAILABLE,
+            research_eligible=True,
         )
 
         # 5. Store Metadata & Validation Artifacts
@@ -112,3 +126,74 @@ class DatasetService:
         deleted_reg = self.registry.delete_dataset(dataset_id)
         self.storage.delete_dataset_files(dataset_id)
         return deleted_reg
+
+    def get_corpus_manifest(self) -> CorpusManifest:
+        """Retrieve the authoritative 24-cell Target Quantitative Research Corpus Manifest."""
+        return self.registry.get_corpus_manifest()
+
+    def get_corpus_cell(self, symbol: str, timeframe: str) -> CorpusCellStatus | None:
+        """Retrieve corpus status for a specific symbol and timeframe combination."""
+        return self.registry.get_corpus_cell(symbol=symbol, timeframe=timeframe)
+
+    def validate_for_research(self, dataset_id: str) -> DatasetMetadata:
+        """Validate that a dataset is registered, available, research-eligible, and physically intact.
+
+        Raises:
+            DatasetUnavailableError: If the dataset is unavailable, missing, 0-byte, or not research-eligible.
+        """
+        clean_id = dataset_id.strip()
+        meta = self.get_dataset(clean_id)
+
+        if not meta:
+            # Check if this query corresponds to an unavailable or missing target corpus cell
+            cell = self.registry.get_corpus_cell_by_query(clean_id)
+            if cell is not None and not cell.research_eligible:
+                raise DatasetUnavailableError(
+                    f"Dataset for {cell.symbol} {cell.timeframe} is unavailable: {cell.reason}.",
+                    context={
+                        "dataset_id": clean_id,
+                        "symbol": cell.symbol,
+                        "timeframe": cell.timeframe,
+                        "status": cell.status.value,
+                        "reason": cell.reason or "UNAVAILABLE",
+                        "remediation": "Obtain valid, non-zero MT5 historical export and import via DatasetService.",
+                    },
+                )
+            raise DatasetUnavailableError(
+                f"Dataset '{clean_id}' not found in registry catalog.",
+                context={
+                    "dataset_id": clean_id,
+                    "status": DatasetAvailabilityStatus.MISSING.value,
+                    "reason": "DATASET_NOT_REGISTERED",
+                    "remediation": "Verify dataset ID or import valid dataset before initiating research execution.",
+                },
+            )
+
+        if not meta.research_eligible or meta.status != DatasetAvailabilityStatus.AVAILABLE:
+            raise DatasetUnavailableError(
+                f"Dataset '{clean_id}' ({meta.symbol} {meta.timeframe}) is marked as {meta.status.value} and is not eligible for research.",
+                context={
+                    "dataset_id": clean_id,
+                    "symbol": meta.symbol,
+                    "timeframe": meta.timeframe,
+                    "status": meta.status.value,
+                    "reason": "NOT_RESEARCH_ELIGIBLE",
+                    "remediation": "Ensure dataset satisfies quality validation requirements before initiating research.",
+                },
+            )
+
+        parquet_path = self.storage.base_dir / meta.parquet_file
+        if not parquet_path.is_file() or parquet_path.stat().st_size == 0:
+            raise DatasetUnavailableError(
+                f"Dataset '{clean_id}' Parquet storage file is missing or empty (0 bytes): {parquet_path}.",
+                context={
+                    "dataset_id": clean_id,
+                    "symbol": meta.symbol,
+                    "timeframe": meta.timeframe,
+                    "status": DatasetAvailabilityStatus.CORRUPT.value,
+                    "reason": "STORAGE_FILE_EMPTY_OR_MISSING",
+                    "remediation": "Re-convert and re-import raw source file.",
+                },
+            )
+
+        return meta

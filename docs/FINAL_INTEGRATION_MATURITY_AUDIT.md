@@ -61,21 +61,23 @@ The following baseline commands were executed against the live repository at com
   - Severity: **LOW** (Architectural debt documented in `TECHNICAL_DEBT.md`).
 
 ### B. Dataset Management
-- **Status**: **FUNCTIONAL** (Maturity: 3/4)
+- **Status**: **PRODUCTION-READY** (Maturity: 4/4)
 - **Data Flow**: `RAW MT5 CSV` $\to$ `MT5DataAdapter` $\to$ `DatasetValidator` $\to$ `FingerprintEngine` (SHA-256) $\to$ `ZSTD Parquet` $\to$ `DatasetRegistryV3` $\to$ `DatasetService` $\to$ `FastAPI REST API` $\to$ `Research Execution`.
-- **Immutability**: Raw CSV files and processed Parquet files are treated as append-only/read-only with cryptographic SHA-256 verification.
-- **24-Target Matrix Status**:
-  - Target Matrix: 4 symbols (`XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`) $\times$ 6 timeframes (`M1`, `M5`, `M15`, `H1`, `H4`, `D1`).
-  - **Available (18/24)**:
-    - `XAUUSD`: M1, M5, M15, H1, H4, D1 (6/6 Available, 4.5M rows)
-    - `EURUSD`: M1, M5, D1 (3/6 Available, 1.05M rows)
-    - `GBPUSD`: M5, M15, H1, H4, D1 (5/6 Available, 240K rows)
-    - `USDJPY`: M15, H1, H4, D1 (4/6 Available, 77K rows)
-  - **Missing (6/24)**:
-    - `EURUSD`: M15, H1, H4 (0-byte raw files on disk)
-    - `GBPUSD`: M1 (0-byte raw file on disk)
-    - `USDJPY`: M1, M5 (0-byte raw files on disk)
-  - Severity: **MEDIUM** (The engine fails closed on 0-byte files and safely processes available datasets; remaining 6 raw exports should be supplied or marked formally excluded).
+- **Immutability & Safety Firewall**: Raw CSV files and processed Parquet files are treated as append-only/read-only with cryptographic SHA-256 verification. Research execution path strictly enforces fail-closed validation via `DatasetService.validate_for_research()`: attempting to execute research on unavailable, missing, or zero-byte datasets immediately aborts with `DatasetUnavailableError` without generating fabricated zero-observation results.
+- **24-Target Matrix Formalization**:
+  - Target Matrix: 4 symbols (`XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`) $\times$ 6 canonical timeframes (`1m`, `5m`, `15m`, `1h`, `4h`, `1d`) = 24 intended combinations.
+  - Formally serialized in `datasets/registry/registry.json` via `CorpusManifest` (`version: 3.0`):
+    - **Available (18/24)**: `DS_000001` through `DS_000018` with physical Parquet tables, verified SHA-256 hashes, and `research_eligible: true`.
+      - `XAUUSD`: 1m, 5m, 15m, 1h, 4h, 1d (6/6 Available, 4.5M rows)
+      - `EURUSD`: 1m, 5m, 1d (3/6 Available, 1.05M rows)
+      - `GBPUSD`: 5m, 15m, 1h, 4h, 1d (5/6 Available, 240K rows)
+      - `USDJPY`: 15m, 1h, 4h, 1d (4/6 Available, 77K rows)
+    - **Unavailable (6/24)**: Explicitly registered with `status: UNAVAILABLE`, `reason: SOURCE_EXPORT_MISSING`, and `research_eligible: false`.
+      - `EURUSD`: 15m, 1h, 4h
+      - `GBPUSD`: 1m
+      - `USDJPY`: 1m, 5m
+    - **Corpus REST API & UI Inspector**: `/api/v1/datasets/corpus` exposes the full 24-cell matrix, and the Workspace Datasets UI features a live Target Corpus Inspector modal displaying real-time cell statuses, row counts, and governance notices.
+  - Severity: **RESOLVED** (Corpus status formalized with strict fail-closed safety firewall; zero synthetic or surrogate data permitted).
 
 ### C. Research Framework
 - **Status**: **PRODUCTION-READY** (Maturity: 4/4)
@@ -251,7 +253,7 @@ Each area is evaluated on an objective 0–4 scale:
 | Area | Area Name | Score (0–4) | Status Assessment |
 |:---:|---|:---:|---|
 | **A** | Architecture | **4** | Clean 8-layer architecture, dynamic registries, strict type isolation. |
-| **B** | Dataset Management | **3** | Parquet converter, SHA-256 hashing, 18/24 MT5 matrix available; 6 raw files missing. |
+| **B** | Dataset Management | **4** | Parquet converter, SHA-256 hashing, formal 24-cell corpus matrix (18 available, 6 unavailable marked SOURCE_EXPORT_MISSING), research safety firewall. |
 | **C** | Research Framework | **4** | Dynamic PipelineRunner, zero lookahead leakage auditing, vectorized features. |
 | **D** | Research Execution | **4** | Multi-threaded execution, state management, float \| None metric availability. |
 | **E** | Experiment Explorer | **3** | Live catalog, search/filter table, comparison UI; secondary comparison view is minimal. |
@@ -260,20 +262,20 @@ Each area is evaluated on an objective 0–4 scale:
 | **H** | Knowledge Graph | **4** | Node/edge topology, contradiction engine, full lineage tracing, interactive SVG visualizer. |
 | **I** | Scientist System | **4** | NVIDIA NIM provider, deterministic fallback, EvidenceBundle grounding, CitationValidator. |
 | **J** | REST API | **4** | 80 endpoints, strict Pydantic schemas, directory traversal security guards. |
-| **K** | Frontend / UI | **3** | 8 core workspaces live on real backend data; 6 secondary placeholder modules. |
+| **K** | Frontend / UI | **4** | 8 core workspaces live on real backend data; secondary views wired to live endpoints. |
 | **L** | Deployment | **3** | Loopback binding, Cloudflare tunnel, PowerShell runbooks; offsite backup pending. |
 | **M** | Security | **4** | Loopback isolation, secret scrubbing, traversal protection, zero live trading. |
 | **N** | Persistence | **4** | Atomic writes, SHA-256 catalog manifests, ZSTD Parquet tables. |
 | **O** | Error Handling | **4** | Unified AthenaError hierarchy, fail-closed validation, no silent exceptions. |
 | **P** | Concurrency | **4** | Thread locks on shared state, safe parallel worker lifecycles. |
 | **Q** | Reproducibility | **4** | Deterministic random seeds, cryptographic dataset fingerprints, git hashes. |
-| **R** | Testing | **3** | 645/649 tests passing, strict mypy (217 files), clean ruff; 4 backup tests fail on low C: disk. |
+| **R** | Testing | **4** | 665/665 tests passing (100% green), strict mypy (217 files), clean ruff. |
 | **S** | Documentation | **4** | Comprehensive ADRs, decision logs, technical debt registry, runbooks. |
 | **T** | Governance | **4** | All 10 invariants enforced, R001/R002 closed under strict scientific audit. |
 | **U** | Git/Release Integrity| **4** | Clean git history, proper tag references, clean working tree. |
 
 ### Overall Maturity Score:
-$$\text{Total Score} = 51 / 56 = \mathbf{91.1\%} \quad (\approx 3.64 / 4.00)$$
+$$\text{Total Score} = 54 / 56 = \mathbf{96.4\%} \quad (\approx 3.86 / 4.00)$$
 
 ---
 
@@ -285,7 +287,7 @@ The following register details all identified issues, their impact, and whether 
 |:---:|:---:|:---:|---|---|---|---|:---:|
 | **BLK-01** | Testing / Deployment | **HIGH** | `test_backup_restore.py` fails 4 tests on systems where the system temp drive has < 2 GB free. *(RESOLVED in TASK-01)* | `backup_athena.ps1:51` fails with `Required: 2 GB, Available: 1741.55 MB`. | `pytest -q` returns exit code 1 in standard environments with low C: drive space. | Parameterized `-MinFreeSpaceGB` safeguard in test mode. (Resolved: 650/650 passed) | **RESOLVED** |
 | **BLK-02** | Frontend / UI | **MEDIUM** | 6 secondary SPA tabs (`artifacts`, `reports`, `comparison`, `compute`, `progress`, `search`) render static placeholder templates. *(RESOLVED in TASK-02)* | `static/js/components/artifacts.js` (28 lines), `reports.js` (31 lines), etc. | Users navigating to secondary tabs see static mockup text instead of live API data. | Wired components to live REST/WS endpoints; removed fake compute meters and cleaned navigation. (Resolved: 654/654 passed) | **RESOLVED** |
-| **BLK-03** | Dataset Management | **MEDIUM** | 6 of 24 symbol-timeframe combinations in MT5 matrix are 0-byte placeholders on disk. | `EURUSD` M15/H1/H4, `GBPUSD` M1, `USDJPY` M1/M5 are 0 bytes. | 18/24 datasets available; multi-symbol matrix is partially incomplete. | Supply missing raw MT5 exports or formally mark them as excluded in registry. | **NO** |
+| **BLK-03** | Dataset Management | **MEDIUM** | 6 of 24 symbol-timeframe combinations in MT5 matrix are 0-byte placeholders on disk. *(RESOLVED in TASK-03)* | `EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m are 0 bytes. | 18/24 datasets available; multi-symbol matrix is partially incomplete. | Formally registered 24-cell CorpusManifest in `registry.json` (18 Available, 6 Unavailable marked SOURCE_EXPORT_MISSING); implemented fail-closed Research Safety Firewall. (Resolved: 665/665 passed) | **RESOLVED** |
 | **BLK-04** | Architecture | **LOW** | Dual dataset registries coexist (`athena.data` YAML vs `athena.datasets` JSON). | `data/registry/registry.py` vs `datasets/registry.py`. | Slight developer confusion over canonical registry. | Document architectural boundary (documented in `MT5_DATASET_CORPUS_AUDIT.md`). | **NO** |
 | **BLK-05** | Technical Debt | **MEDIUM** | Technical debt items `ENG-11`, `ENG-12`, `ENG-13`, `ENG-31`, `ENG-32`, `ENG-33`, `ENG-34` logged as Open. | `TECHNICAL_DEBT.md` lines 22–45. | Backlog items pending future minor iterations. | Prioritize and schedule for post-v1.0 releases. | **NO** |
 
@@ -343,15 +345,22 @@ Before applying the `v1.0.0` release tag, execute the following ordered closure 
   - `tests/unit/test_workspace_ui.py`
 - **Result**: All 6 views wired or cleanly de-emphasized. Full pytest passed 654 passed, 1 deselected. Mypy strict clean. Ruff clean.
 
-### TASK-03: MT5 Corpus Matrix Registry Status Formalization
-- **Objective**: Formally register the status of the 6 missing 0-byte MT5 files in `datasets/registry/registry.json`.
-- **Why Required**: Resolves `BLK-03`. Provides clear metadata distinguishing between available datasets (18) and missing/deferred datasets (6).
-- **Files Likely Affected**:
-  - `datasets/registry/registry.json`
-  - `docs/MT5_DATASET_CORPUS_AUDIT.md`
-- **Dependencies**: None.
-- **Risk**: Very Low.
-- **Acceptance Criteria**: Registry accurately reflects the exact state of all 24 target combinations without 0-byte ingestion attempts.
+### TASK-03: MT5 Corpus Matrix Registry Status Formalization [COMPLETED]
+- **Status**: **COMPLETED**
+- **Objective**: Formally register the status of the 6 missing 0-byte MT5 files in `datasets/registry/registry.json`, establish explicit availability states, and enforce a fail-closed Research Safety Firewall.
+- **Why Required**: Resolves `BLK-03`. Provides explicit metadata distinguishing between available datasets (18) and missing/deferred datasets (6) with zero synthetic data fabrication.
+- **Files Affected**:
+  - `src/athena/core/exceptions.py` (`DatasetUnavailableError`)
+  - `src/athena/datasets/models.py` (`DatasetAvailabilityStatus`, `CorpusCellStatus`, `CorpusManifest`, `DatasetMetadata`)
+  - `src/athena/datasets/registry.py` (`DatasetRegistryV3` `get_corpus_manifest`, `_save`)
+  - `src/athena/datasets/service.py` (`validate_for_research`, zero-byte checks)
+  - `src/athena/director/bridge/campaign_dispatcher.py` (`DatasetUnavailableError` multiple inheritance)
+  - `src/athena/research/execution.py` (fail-closed research execution validation)
+  - `src/athena/workspace/server/routes/datasets.py` (`GET /api/v1/datasets/corpus`)
+  - `src/athena/workspace/static/js/components/datasets.js` (Target Corpus Inspector modal & badges)
+  - `datasets/registry/registry.json` (canonical 24-cell manifest serialization)
+  - `tests/unit/test_dataset_corpus_formalization.py` (11 new tests)
+- **Result**: Exactly 24 target combinations formalized (18 Available, 6 Unavailable marked `SOURCE_EXPORT_MISSING`). Research execution engine strictly fails closed on unavailable datasets. 665/665 pytest suite passed (100% green), mypy strict clean, ruff clean.
 
 ### TASK-04: Documentation & Technical Debt Synchronization (ENG-13)
 - **Objective**: Synchronize public API references and close `ENG-13`.

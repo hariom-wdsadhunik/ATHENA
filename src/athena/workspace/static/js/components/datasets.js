@@ -127,9 +127,14 @@ export function renderDatasetsView(container, state) {
               <span>📋 Registered Datasets</span>
               <span id="filtered-count-badge" class="px-2 py-0.5 rounded-full bg-athena-700 text-gray-400 text-xs font-mono">0</span>
             </h3>
-            <button id="btn-show-comparison" class="text-xs text-blue-400 hover:text-blue-300 font-medium transition flex items-center space-x-1">
-              <span>⚖️ Multi-Dataset Comparison</span>
-            </button>
+            <div class="flex items-center space-x-3">
+              <button id="btn-show-corpus" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition flex items-center space-x-1">
+                <span>🏛️ Target Corpus Matrix (18/24)</span>
+              </button>
+              <button id="btn-show-comparison" class="text-xs text-blue-400 hover:text-blue-300 font-medium transition flex items-center space-x-1">
+                <span>⚖️ Multi-Dataset Comparison</span>
+              </button>
+            </div>
           </div>
 
           <div id="dataset-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -414,6 +419,13 @@ export function renderDatasetsView(container, state) {
     }
   });
 
+  // Target Corpus Button Listener
+  container.querySelector("#btn-show-corpus")?.addEventListener("click", () => {
+    activeDetailId = null;
+    detailTab = 'corpus';
+    renderCorpusInspector();
+  });
+
   // Comparison Button Listener
   container.querySelector("#btn-show-comparison")?.addEventListener("click", () => {
     activeDetailId = null;
@@ -526,9 +538,10 @@ export function renderDatasetsView(container, state) {
             <div>
               <div class="flex items-center space-x-2">
                 <span class="font-mono font-bold text-gray-100 text-xs">${d.dataset_id}</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 font-bold border border-emerald-700/50">AVAILABLE</span>
                 ${
                   isActive
-                    ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 font-bold border border-emerald-700/50">ACTIVE</span>'
+                    ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 font-bold border border-blue-700/50">ACTIVE</span>'
                     : ""
                 }
               </div>
@@ -934,6 +947,93 @@ export function renderDatasetsView(container, state) {
         </div>
       </div>
     `;
+  }
+
+  async function renderCorpusInspector() {
+    const inspectorPanel = container.querySelector("#dataset-inspector-panel");
+    const activeBadge = container.querySelector("#inspector-active-badge");
+    if (!inspectorPanel) return;
+
+    if (activeBadge) activeBadge.textContent = "Target Corpus (24-Cell Matrix)";
+
+    try {
+      const res = await fetch("/api/v1/datasets/corpus");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const manifest = await res.json();
+
+      let tableRows = "";
+      const timeframes = manifest.target_timeframes || ["1m", "5m", "15m", "1h", "4h", "1d"];
+      const symbols = manifest.target_symbols || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"];
+
+      for (const sym of symbols) {
+        let cellsHtml = `<td class="px-2 py-2 font-bold text-gray-200 border-r border-athena-700/60">${sym}</td>`;
+        for (const tf of timeframes) {
+          const cell = (manifest.cells || []).find((c) => c.symbol === sym && c.timeframe === tf);
+          if (cell && cell.status === "AVAILABLE") {
+            cellsHtml += `
+              <td class="px-2 py-2 text-center">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-950 text-emerald-300 border border-emerald-700/60" title="${cell.dataset_id} (${(cell.rows || 0).toLocaleString()} rows)">
+                  AVAIL (${cell.dataset_id})
+                </span>
+              </td>
+            `;
+          } else {
+            const reason = cell ? cell.reason : "SOURCE_EXPORT_MISSING";
+            cellsHtml += `
+              <td class="px-2 py-2 text-center">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-950 text-amber-300 border border-amber-700/60" title="${reason}">
+                  UNAVAIL
+                </span>
+              </td>
+            `;
+          }
+        }
+        tableRows += `<tr class="border-b border-athena-800/60 hover:bg-athena-700/30">${cellsHtml}</tr>`;
+      }
+
+      inspectorPanel.innerHTML = `
+        <div class="space-y-4 text-xs">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-gray-100 text-sm">Target Quantitative Research Corpus</h4>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-700/60">
+              ${manifest.available_count} / ${manifest.total_intended} Available
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-[11px] bg-athena-900/60 p-3 rounded-lg border border-athena-700/60">
+            <div>Available (Real MT5): <span class="font-bold text-emerald-400 font-mono">${manifest.available_count}</span></div>
+            <div>Unavailable (Missing Export): <span class="font-bold text-amber-400 font-mono">${manifest.unavailable_count}</span></div>
+            <div>Research Eligible: <span class="font-bold text-cyan-400 font-mono">${manifest.research_eligible_count}</span></div>
+            <div>Total Target Cells: <span class="font-bold text-gray-300 font-mono">${manifest.total_intended}</span></div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-athena-900/80 text-[10px] uppercase text-gray-400 border-b border-athena-700">
+                  <th class="px-2 py-2">Symbol</th>
+                  <th class="px-2 py-2 text-center">1m</th>
+                  <th class="px-2 py-2 text-center">5m</th>
+                  <th class="px-2 py-2 text-center">15m</th>
+                  <th class="px-2 py-2 text-center">1h</th>
+                  <th class="px-2 py-2 text-center">4h</th>
+                  <th class="px-2 py-2 text-center">1d</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRows}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="p-2.5 rounded bg-athena-900/50 border border-athena-700/50 text-[10px] text-gray-400 leading-relaxed">
+            <span class="font-bold text-amber-400">Scientific Governance Notice:</span> Research execution is strictly restricted to the 18 verified available MT5 datasets. The 6 unavailable combinations (EURUSD 15m/1h/4h, GBPUSD 1m, USDJPY 1m/5m) are fail-closed protected against accidental execution.
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      inspectorPanel.innerHTML = `<div class="p-4 text-center text-red-400">Failed to load corpus manifest: ${err.message}</div>`;
+    }
   }
 
   function updateHeaderActiveBadge() {

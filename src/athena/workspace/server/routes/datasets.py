@@ -18,7 +18,12 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Response, Uploa
 from pydantic import BaseModel, ConfigDict, Field
 
 from athena.core.exceptions import AthenaError
-from athena.datasets.models import DatasetMetadata, DatasetValidationResult
+from athena.datasets.models import (
+    CorpusManifest,
+    DatasetAvailabilityStatus,
+    DatasetMetadata,
+    DatasetValidationResult,
+)
 from athena.datasets.service import DatasetService
 
 router = APIRouter(prefix="/api/v1/datasets", tags=["datasets"])
@@ -38,6 +43,8 @@ class DatasetSummaryResponse(BaseModel):
     rows: int = Field(description="Total number of market rows")
     health_score: float = Field(description="Dataset health score (0-100)")
     imported_at: str = Field(description="ISO-8601 UTC timestamp of dataset import")
+    status: DatasetAvailabilityStatus = Field(default=DatasetAvailabilityStatus.AVAILABLE, description="Corpus availability status")
+    research_eligible: bool = Field(default=True, description="Scientific eligibility for quantitative research")
 
 
 class DatasetStatisticsResponse(BaseModel):
@@ -142,9 +149,39 @@ def list_datasets(
             rows=r.rows,
             health_score=r.validation_score,
             imported_at=r.imported_at,
+            status=r.status,
+            research_eligible=r.research_eligible,
         )
         for r in records
     ]
+
+
+@router.get(
+    "/corpus",
+    response_model=CorpusManifest,
+    summary="Get 24-cell quantitative research corpus manifest",
+    description="Returns the authoritative target corpus status matrix across 4 symbols and 6 timeframes.",
+    responses={
+        200: {
+            "description": "Authoritative 24-cell corpus manifest",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "version": "1.0",
+                        "total_intended": 24,
+                        "available_count": 18,
+                        "unavailable_count": 6,
+                        "invalid_count": 0,
+                        "research_eligible_count": 18,
+                    }
+                }
+            },
+        }
+    },
+)
+def get_corpus_manifest() -> CorpusManifest:
+    """Retrieve the authoritative 24-cell corpus availability manifest."""
+    return service.get_corpus_manifest()
 
 
 @router.get(

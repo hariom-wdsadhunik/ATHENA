@@ -42,8 +42,68 @@ def test_research_job_model_serialization() -> None:
     assert d["progress"]["current_stage"] == "QUEUED"
 
 
+def _register_dummy_dataset(base_dir: Path, dataset_id: str = "DS_000001") -> None:
+    """Helper to populate a valid dummy dataset for execution tests."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from athena.datasets.models import (
+        DatasetAvailabilityStatus,
+        DatasetMetadata,
+        DatasetValidationResult,
+    )
+    from athena.datasets.service import DatasetService
+
+    ds_dir = base_dir / "datasets"
+    p_file = ds_dir / "parquet" / f"{dataset_id}.parquet"
+    r_file = ds_dir / "raw" / f"{dataset_id}.csv"
+    p_file.parent.mkdir(parents=True, exist_ok=True)
+    r_file.parent.mkdir(parents=True, exist_ok=True)
+
+    tbl = pa.table({
+        "timestamp": pa.array(["2026-01-01T10:00:00Z"] * 20),
+        "open": pa.array([1.0] * 20),
+        "high": pa.array([1.1] * 20),
+        "low": pa.array([0.9] * 20),
+        "close": pa.array([1.0] * 20),
+        "volume": pa.array([100.0] * 20),
+    })
+    pq.write_table(tbl, p_file)
+    r_file.write_text("timestamp,open,high,low,close,volume\n2026-01-01,1,1.1,0.9,1,100\n")
+
+    ds = DatasetService(base_dir=ds_dir)
+    meta = DatasetMetadata(
+        dataset_id=dataset_id,
+        dataset_name=f"TEST_{dataset_id}",
+        asset_class="forex",
+        symbol="EURUSD",
+        timeframe="1h",
+        status=DatasetAvailabilityStatus.AVAILABLE,
+        research_eligible=True,
+        source_file=f"raw/{dataset_id}.csv",
+        parquet_file=f"parquet/{dataset_id}.parquet",
+        sha256="a" * 64,
+        rows=20,
+        columns=["timestamp", "open", "high", "low", "close", "volume"],
+        start_timestamp="2026-01-01T10:00:00Z",
+        end_timestamp="2026-01-01T10:20:00Z",
+        imported_at="2026-01-01T10:20:00Z",
+        validation_score=100.0,
+    )
+    val = DatasetValidationResult(
+        duplicate_rows=0,
+        missing_rows=0,
+        invalid_ohlc=0,
+        unordered_rows=0,
+        missing_values=0,
+        health_score=100.0,
+    )
+    ds.registry.register_dataset(meta, val)
+
+
 def test_research_execution_engine_submit_and_run(tmp_path: Path) -> None:
     """Verify ResearchExecutionEngine executes a real research job in background thread."""
+    _register_dummy_dataset(tmp_path, "DS_000001")
     engine = ResearchExecutionEngine(root_dir=tmp_path)
     req = {
         "question": "Testing ATR Breakout hypothesis",
@@ -78,6 +138,7 @@ def test_research_execution_engine_submit_and_run(tmp_path: Path) -> None:
 
 def test_research_execution_engine_cancellation(tmp_path: Path) -> None:
     """Verify ResearchExecutionEngine job cancellation."""
+    _register_dummy_dataset(tmp_path, "DS_000001")
     engine = ResearchExecutionEngine(root_dir=tmp_path)
     req = {
         "question": "Long running experiment for cancellation test",

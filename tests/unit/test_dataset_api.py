@@ -1,5 +1,6 @@
 """Unit Tests for Dataset Management REST API Routes (tests/unit/test_dataset_api.py)."""
 
+from collections.abc import Generator
 from io import BytesIO
 from pathlib import Path
 
@@ -11,16 +12,20 @@ from athena.workspace.server.routes import datasets as datasets_route_module
 
 
 @pytest.fixture
-def api_client(tmp_path: Path) -> TestClient:
+def api_client(tmp_path: Path) -> Generator[TestClient, None, None]:
     """Fixture providing FastAPI TestClient isolated in a temporary directory."""
     temp_datasets_dir = tmp_path / "api_test_datasets"
     temp_datasets_dir.mkdir(parents=True, exist_ok=True)
 
     # Re-initialize DatasetService in datasets route module with isolated directory
+    orig_service = datasets_route_module.service
     datasets_route_module.service = datasets_route_module.DatasetService(base_dir=temp_datasets_dir)
 
     app = create_workspace_app(root_dir=tmp_path)
-    return TestClient(app)
+    try:
+        yield TestClient(app)
+    finally:
+        datasets_route_module.service = orig_service
 
 
 @pytest.fixture

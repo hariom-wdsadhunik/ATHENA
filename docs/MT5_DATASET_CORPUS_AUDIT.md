@@ -221,3 +221,13 @@ The ATHENA v3 Dataset Management Workspace (`/api/v1/datasets` and static SPA `s
 - **Production Source Changes**: **0 lines modified** in `src/athena/`.
 - **Quality Gates**: All 319 pytest unit/property tests, `mypy --strict`, and `ruff` checks are **100% GREEN**.
 - **Ready for Phase 2**: Ready to begin staged bulk ingestion of 18 available datasets upon user approval.
+
+---
+
+## 15. Addendum — TASK-03 Target Corpus Matrix & Firewall Formalization (2026-09-15)
+
+- **Corpus State Formalized**: The 24-cell matrix is officially represented in `datasets/registry/registry.json` via `CorpusManifest`:
+  - **18 Available**: Verified with physical ZSTD Parquet tables, cryptographic SHA-256 hashes, and `research_eligible: true`.
+  - **6 Unavailable**: Explicitly marked `status: UNAVAILABLE`, `reason: SOURCE_EXPORT_MISSING`, and `research_eligible: false`.
+- **Research Safety Firewall**: Implemented in `DatasetService.validate_for_research()` and enforced at Stage 1 in `ResearchExecutionEngine`.
+- **Governance Invariant**: Zero synthetic data, zero timeframe/symbol substitutions, zero data download. Missing files remain awaiting genuine institutional MT5 exports.

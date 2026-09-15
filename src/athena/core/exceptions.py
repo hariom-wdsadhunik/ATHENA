@@ -69,6 +69,10 @@ class DateRangeBoundsError(DataError):
     """Raised when requested date boundaries contain no overlapping records."""
 
 
+class DatasetUnavailableError(DataError):
+    """Raised when a requested dataset is missing, unavailable, invalid, or deferred from research."""
+
+
 # =============================================================================
 # Level 3: Feature Exceptions
 # =============================================================================

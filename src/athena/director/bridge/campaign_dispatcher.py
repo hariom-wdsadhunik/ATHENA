@@ -11,6 +11,7 @@ import threading
 from typing import Any
 
 from athena.core.exceptions import AthenaError
+from athena.core.exceptions import DatasetUnavailableError as CoreDatasetUnavailableError
 from athena.datasets.service import DatasetService
 from athena.director.approval.human_gate import HumanApprovalGate
 from athena.director.approval.models import ApprovalStatus
@@ -41,7 +42,7 @@ class ProposalMutationError(DispatcherBridgeError):
     """Raised when a proposal provided for dispatch differs from the approved proposal snapshot."""
 
 
-class DatasetUnavailableError(DispatcherBridgeError):
+class DatasetUnavailableError(DispatcherBridgeError, CoreDatasetUnavailableError):
     """Raised when a proposal's dataset is missing from DatasetService or symbol/timeframe mismatches."""
 
 

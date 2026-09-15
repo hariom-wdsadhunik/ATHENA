@@ -336,13 +336,15 @@ class ResearchExecutionEngine:
             with self._lock:
                 job = self._jobs[job_id]
 
-            # Load dataset via DatasetService
-            ds_meta = self.dataset_service.get_dataset(job.dataset_id)
-            data_table = None
-            if ds_meta:
-                parquet_path = self.dataset_service.storage.parquet_dir / f"{ds_meta.dataset_id}.parquet"
-                if parquet_path.is_file():
-                    data_table = pq.read_table(parquet_path)
+            # Load and validate dataset via Research Safety Firewall
+            try:
+                ds_meta = self.dataset_service.validate_for_research(job.dataset_id)
+                parquet_path = self.dataset_service.storage.base_dir / ds_meta.parquet_file
+                data_table = pq.read_table(parquet_path)
+            except Exception as ds_err:
+                err_msg = f"Research dataset safety firewall rejected '{job.dataset_id}': {ds_err}"
+                update_job_state(ResearchJobStatus.FAILED, "FAILED", 0, 1, err=err_msg)
+                return
 
             # Transition Director FSM
             self.director_fsm.reset()

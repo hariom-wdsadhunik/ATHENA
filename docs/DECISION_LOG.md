@@ -615,15 +615,43 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - *Trade-offs*: The dual $p < 0.01$ requirement in Gate 3 raises the bar for temporal stability, requiring datasets to exhibit sufficiently robust volume expansion across both historical and contemporary periods. The $N_{\text{tercile}} \ge 30$ floor ensures validity while requiring at least 90 valid trading days per dataset for Gate 4 evaluation.
 - **Impact**: Resolves the governance gap identified by the independent audit. Methodology dossier `docs/research/R002_METHODOLOGY_DOSSIER.md` updated and ratified across all 16 decisions (`D-R002-01` through `D-R002-16`). All 155 research unit tests pass cleanly. Real-corpus empirical execution remains strictly unauthorized.
 
+---
 
+### [2026-09-15] DL-0032: R002 Final Empirical Closure & Independent Scientific Audit
 
+- **Context**: ATHENA Research Program R002 (*Intraday Session Volatility Hierarchy, Directional Pairwise Contrasts, and Scale Invariance Across Asset Classes*) completed real-corpus empirical study in Mode B across all 14 registered institutional Parquet datasets (11 confirmatory, 3 secondary 4H) under explicit human authorization on commit `1619a6452af1d854eb2fe09b3f327408f305c1e9` (`Execution ID: R002_MODE_B_1789443213`).
+- **Decision**:
+  - Independent forensic scientific audit (`docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md`) returned verdict `PASS WITH SCIENTIFIC QUALIFICATIONS`.
+  - Re-computed and confirmed 100% mathematical replication of all 33 confirmatory hypothesis tests, all 9 secondary 4H tests, Holm-Bonferroni FWER adjustments ($M=33, \alpha=0.01$), 5-day stationary block BCa bootstrap, and all 4 robustness gates.
+  - Confirmed 22/33 significant rejections (11/11 London > Asian, 9/11 NY > Asian, 6/11 London vs NY).
+  - Formally recorded scientific qualifications: reclassified Gate 2 from physical "timeframe scale invariance" to a non-independent computational diagnostic of extremum consistency under candle discretization; softened 4H narrative to directionally consistent secondary exploratory evidence; logged DEF-R002-04 (Day-0 ATR boundary condition) as future pre-sample warm-up improvement; maintained strict firewall excluding trading alpha, profitability, and market efficiency claims.
+- **Impact**: Concluded Research Program R002 scientifically. Published `docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md`.
 
+---
 
+### [2026-09-15] DL-0033: UI Placeholder View Cleanup & Live API Wiring (TASK-02 / BLK-02)
 
+- **Context**: The Final Integration & Maturity Audit identified that 6 auxiliary UI views (`artifacts`, `reports`, `comparison`, `compute`, `progress`, `search`) rendered static placeholder mockups or simulated meters, creating a misleading unfinished appearance.
+- **Decision**:
+  - Wired `comparison.js` to `/api/v1/experiments/compare` with dynamic multi-experiment evaluation.
+  - Removed simulated trial meters from `compute.js` and cleanly removed it from sidebar navigation.
+  - Wired `reports.js` to markdown and HTML tearsheet endpoints with export capabilities.
+  - Wired `artifacts.js` to storage and checksum reproducibility verification endpoints.
+  - Wired `progress.js` to live WebSocket event streams (`/ws/events`).
+  - Wired `search.js` to debounced catalog queries.
+- **Impact**: Resolves BLK-02. Eliminates dead routes and static mockups from the production workspace SPA. All workspace views are backed by real backend data.
 
+---
 
+### [2026-09-15] DL-0034: Formalization of Dataset Corpus Availability States and Research Firewall (TASK-03 / BLK-03)
 
-
-
-
-
+- **Context**: ATHENA targets 24 Symbol $\times$ Timeframe combinations (4 symbols $\times$ 6 canonical timeframes: 1m, 5m, 15m, 1h, 4h, 1d). While 18 combinations have valid real MT5 data and Parquet tables, 6 combinations (EURUSD 15m/1h/4h; GBPUSD 1m; USDJPY 1m/5m) are currently unavailable and represented by 0-byte unpopulated placeholder files on disk. The system required explicit machine-readable states, prevention of empty dataset ingestion, and a strict fail-closed research safety firewall to prevent accidental use or zero-result fabrication.
+- **Decision**:
+  - **Dataset State Model**: Added `DatasetAvailabilityStatus` enum (`AVAILABLE`, `UNAVAILABLE`, `MISSING`, `INVALID`, `CORRUPT`, `DEFERRED`) in `athena.datasets.models`.
+  - **Corpus Manifest Serialization**: Defined `CorpusCellStatus` and `CorpusManifest` in `athena.datasets.models` and implemented `get_corpus_manifest()`, `get_corpus_cell()`, and `normalize_timeframe()` in `DatasetRegistryV3`. Canonical `datasets/registry/registry.json` now formally serializes the complete 24-cell matrix (18 Available with Parquet files and SHA-256 hashes; 6 Unavailable explicitly marked `status: UNAVAILABLE`, `reason: SOURCE_EXPORT_MISSING`, and `research_eligible: false`).
+  - **Single Source of Truth**: Preserved `athena.datasets` as the sole canonical dataset platform for ATHENA v3, avoiding any third registry.
+  - **Zero-Byte Ingestion Protection**: `DatasetService.import_dataset()` immediately rejects empty (0-byte) source files with `DataIngestionError`.
+  - **Research Safety Firewall**: Implemented `DatasetService.validate_for_research(query)` which checks registration, availability status, `research_eligible == True`, and physical Parquet existence (>0 bytes). `ResearchExecutionEngine` enforces this firewall at Stage 1 before generating any experiments: any unavailable or invalid dataset fails closed with `ResearchJobStatus.FAILED` and an explicit error message, preventing empty experiment generation.
+  - **REST API & UI Workspace**: Added `GET /api/v1/datasets/corpus` returning the full `CorpusManifest`. Added interactive "Target Corpus Matrix (18/24)" inspector modal and status badges in `datasets.js`.
+  - **Zero Data Fabrication**: Zero synthetic data generated, zero external downloads, zero timeframe/symbol substitutions, and zero alteration of raw or Parquet data. R001 and R002 specifications and empirical results remain strictly immutable.
+- **Impact**: Resolves BLK-03. Upgrades Area B (Dataset Management) to Production-Ready (4/4). Full test suite passes 665/665 tests (100% green), mypy strict clean (217 files), ruff clean.

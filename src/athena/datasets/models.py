@@ -3,9 +3,21 @@
 Provides immutable Pydantic models for DatasetMetadata and DatasetValidationResult.
 """
 
+from enum import Enum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class DatasetAvailabilityStatus(str, Enum):
+    """Authoritative dataset corpus availability state."""
+
+    AVAILABLE = "AVAILABLE"
+    UNAVAILABLE = "UNAVAILABLE"
+    MISSING = "MISSING"
+    INVALID = "INVALID"
+    CORRUPT = "CORRUPT"
+    DEFERRED = "DEFERRED"
 
 
 class DatasetValidationResult(BaseModel):
@@ -50,7 +62,54 @@ class DatasetMetadata(BaseModel):
     validation_score: float = Field(ge=0.0, le=100.0, description="Dataset health validation score (0-100)")
     tags: list[str] = Field(default_factory=list, description="Categorical metadata tags")
     notes: str = Field(default="", description="Additional researcher notes")
+    status: DatasetAvailabilityStatus = Field(default=DatasetAvailabilityStatus.AVAILABLE, description="Corpus availability status")
+    research_eligible: bool = Field(default=True, description="Whether dataset is eligible for research")
 
     def to_dict(self) -> dict[str, Any]:
         """Convert metadata to dictionary."""
+        return self.model_dump()
+
+
+class CorpusCellStatus(BaseModel):
+    """Immutable status entry for a specific Symbol x Timeframe cell in the target research corpus."""
+
+    model_config = ConfigDict(frozen=True)
+
+    symbol: str = Field(min_length=1, description="Market symbol (e.g. EURUSD, XAUUSD)")
+    timeframe: str = Field(min_length=1, description="Timeframe resolution (e.g. 1m, 5m, 15m, 1h, 4h, 1d)")
+    asset_class: str = Field(min_length=1, description="Asset class (forex, metals, crypto, indices)")
+    status: DatasetAvailabilityStatus = Field(description="Corpus availability status")
+    reason: str | None = Field(default=None, description="Diagnostic explanation if unavailable, invalid, or deferred")
+    research_eligible: bool = Field(description="Scientific eligibility for quantitative research campaigns")
+    ingestion_eligible: bool = Field(default=True, description="Eligibility for automated or manual MT5 ingestion")
+    dataset_id: str | None = Field(default=None, description="Canonical registered dataset ID if available (e.g. DS_000001)")
+    source_file: str | None = Field(default=None, description="Relative path to raw source CSV file if present")
+    parquet_file: str | None = Field(default=None, description="Relative path to Parquet file if present")
+    sha256: str | None = Field(default=None, description="Cryptographic SHA-256 fingerprint if present")
+    rows: int = Field(default=0, ge=0, description="Total market rows (0 if unavailable)")
+    validation_score: float | None = Field(default=None, ge=0.0, le=100.0, description="Validation health score (0-100)")
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert corpus cell status to dictionary."""
+        return self.model_dump()
+
+
+class CorpusManifest(BaseModel):
+    """Authoritative container tracking all 24 target Symbol x Timeframe research combinations."""
+
+    model_config = ConfigDict(frozen=True)
+
+    version: str = Field(default="1.0", description="Corpus manifest schema version")
+    target_symbols: list[str] = Field(default_factory=lambda: ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"])
+    target_timeframes: list[str] = Field(default_factory=lambda: ["1m", "5m", "15m", "1h", "4h", "1d"])
+    total_intended: int = Field(default=24, description="Total target combinations in research matrix")
+    available_count: int = Field(description="Count of verified available datasets")
+    unavailable_count: int = Field(description="Count of currently unavailable combinations")
+    invalid_count: int = Field(default=0, description="Count of invalid/corrupt datasets")
+    deferred_count: int = Field(default=0, description="Count of deferred datasets")
+    research_eligible_count: int = Field(description="Count of datasets eligible for research execution")
+    cells: list[CorpusCellStatus] = Field(description="Complete list of 24 matrix cells")
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert corpus manifest to dictionary."""
         return self.model_dump()
