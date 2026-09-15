@@ -20,17 +20,17 @@ This section records the final governance closure audit conducted to ensure that
 1. **Sample Size Floor ($N_r$) Governance**:
    - Explicitly clarified that $N_r \ge 100$ is an **OPERATIONAL VALIDITY FLOOR**, not a mathematical requirement of the Wilcoxon signed-rank test.
    - Documented the mathematical baseline: The asymptotic normal approximation with continuity and tie correction requires $N_r \ge 20$, while exact permutation tests are mathematically defined for $N_r \ge 1$.
-   - The operational floor of $N_r \ge 100$ is proposed to ensure robust statistical power and guard against asymptotic instability in heavy-tailed financial returns. If $N_r < 100$, the unit is classified as `INSUFFICIENT_DATA` / `NOT_EVALUABLE`. No $p$-values are fabricated.
+   - The operational floor of $N_r \ge 100$ was designed to ensure robust statistical power and guard against asymptotic instability in heavy-tailed financial returns (ratified in `D-R002-12`). If $N_r < 100$, the unit is classified as `INSUFFICIENT_DATA` / `NOT_EVALUABLE`. No $p$-values are fabricated.
 2. **Session Completeness Threshold Provenance (D-R002-14)**:
    - Audited the origin of the rule: *"A day missing $\ge 20\%$ of expected bars in any session results in the entire trading day block being dropped."*
    - Confirmed that R001 domain models (`SessionObservation` and `TradingDayBlock`) tracked `coverage_ratio` but only required `has_all_sessions` (i.e., observed bar count $> 0$ in all 3 sessions) without a percentage cutoff.
-   - Because the 20% missing / 80% coverage cutoff is a newly introduced operational filter, it is **not silently embedded**. It is formally codified as **`D-R002-14 — Trading-Day Session Completeness Rule`** and marked `PROPOSED — REQUIRES HUMAN RATIFICATION`.
+   - Because the 20% missing / 80% coverage cutoff is a newly introduced operational filter, it is **not silently embedded**. It was formally codified as **`D-R002-14 — Trading-Day Session Completeness Rule`** and formally RATIFIED by the human reviewer.
 3. **Intentional Strictness of Robustness Gate 1**:
    - Formally confirmed that Gate 1 is intentionally designed as a **STRICT GENERALIZATION GATE**.
    - Requires that directional dominance is concordant across **100% of evaluable confirmatory native timeframes within all 4 symbols** ($S = 4$). It does not use a majority rule or lower threshold. If any symbol is `NOT_EVALUABLE`, Gate 1 becomes `NOT_EVALUABLE (INCOMPLETE_SYMBOL_COVERAGE)`.
 4. **Per-Symbol Denominator Governance for Gate 2**:
    - Confirmed that the denominator of Gate 2 is strictly the number of available and evaluable confirmatory native timeframes **for that specific symbol** ($K_s \in \{2, 3, 4\}$). Universal denominators and synthetic timeframes are prohibited.
-   - Documented that a proposed $\ge 80\%$ threshold mathematically requires **100% concordance** across EURUSD ($2/2$), GBPUSD ($3/3$), USDJPY ($2/2$), and XAUUSD ($4/4$).
+   - Documented that the ratified $\ge 80\%$ threshold (`D-R002-11`) mathematically requires **100% concordance** across EURUSD ($2/2$), GBPUSD ($3/3$), USDJPY ($2/2$), and XAUUSD ($4/4$).
 5. **Bootstrap Degenerate-Variance Protocol**:
    - Specified exact fail-closed behavior: If BCa acceleration/jackknife estimation is degenerate or non-finite, the primary BCa CI is recorded as `DEGENERATE` / `NOT_AVAILABLE`.
    - Percentile bootstrap is computed **strictly as an auxiliary diagnostic**; it is **never silently substituted into confirmatory gates**.
@@ -161,7 +161,7 @@ For each confirmatory dataset $k$, R002 evaluates three matched within-day pairw
 - **Alternative Hypothesis ($H1_3$)**: London and New York session volatilities differ in median:
   $$H1_3: \text{Median}(\Delta_{L-NY}) \ne 0$$
 
-*Governance Note on Directionality*: Contrasts 1 and 2 are proposed as directional (one-sided) based on strong theoretical priors regarding global liquidity distribution. Contrast 3 is proposed as two-sided (non-directional) because European vs. American discovery dominance varies by asset. (Subject to `D-R002-03`).
+*Governance Note on Directionality*: Contrasts 1 and 2 are directional (one-sided) based on strong theoretical priors regarding global liquidity distribution. Contrast 3 is two-sided (non-directional) because European vs. American discovery dominance varies by asset. (Formally ratified in `D-R002-03`).
 
 ---
 
@@ -216,7 +216,7 @@ $$\Delta_{L-NY, i} = \text{NSR}_{\text{London}, i} - \text{NSR}_{\text{NY}, i}$$
 ### Trading Day Inclusion / Exclusion Criteria (Fail-Closed)
 A trading day block $D_i$ is included in the test sample if and only if:
 1. **Completeness Protocol (`D-R002-14`)**:
-   - *Proposed Operational Standard*: All three constituent sessions contain $\ge 80\%$ of expected bars for that timeframe (missing $< 20\%$).
+   - *Ratified Operational Standard*: All three constituent sessions contain $\ge 80\%$ of expected bars for that timeframe (missing $< 20\%$).
    - *Alternative Standard*: Sessions exist with $\ge 1$ bar ($bars\_count > 0$, strictly inheriting R001 `has_all_sessions`).
 2. **Calendar Validity**: Standard trading days (Monday 00:00 UTC through Friday 23:59 UTC). Weekends and exchange holidays are dropped.
 3. **Data Sanity**: $\text{Open}_{s, i} > 0$ and $\text{High}_{s, i} \ge \text{Low}_{s, i} > 0$ across all three sessions.
@@ -312,7 +312,7 @@ For a paired difference vector $\mathbf{\Delta} = \{\Delta_1, \Delta_2, \dots, \
    where $g$ is the number of tied groups and $t_j$ is the size of tied group $j$.
 5. **Sample Size Floor Policy (`D-R002-12`)**:
    - *Mathematical Requirement*: $N_r \ge 20$ for valid asymptotic normal approximation with continuity correction; $N_r \ge 1$ for exact permutation calculation.
-   - *Proposed Operational Validity Floor*: $N_r \ge 100$ valid trading days. If $N_r < 100$, the unit is marked `INSUFFICIENT_DATA` / `NOT_EVALUABLE`. No $p$-values are fabricated. (Classified as `PROPOSED — REQUIRES HUMAN RATIFICATION`).
+   - *Ratified Operational Validity Floor*: $N_r \ge 100$ valid trading days. If $N_r < 100$, the unit is marked `INSUFFICIENT_DATA` / `NOT_EVALUABLE`. No $p$-values are fabricated. (Formally ratified in `D-R002-12`).
 
 ---
 
@@ -421,37 +421,67 @@ To prevent conflation between statistical testing and qualitative interpretation
 
 ## 17. DISCRETE 4-GATE ROBUSTNESS FRAMEWORK
 
-R002 adapts the 4-gate framework using signed effect sizes ($r_{\text{rb}}$) with strict denominator governance:
+R002 evaluates a discrete 4-gate robustness framework using standardized rank-biserial correlations ($r_{\text{rb}}$) and non-parametric hypothesis tests with strict denominator and sample floor governance. Robustness gates are secondary inferential filters designed to challenge the confirmatory findings across cross-asset generalization, temporal stationarity, scale invariance, and macro volatility stress.
 
-### Gate 1: Symbol Generalization Concordance (Strict Generalization Gate)
-- **Intentional Strictness**: Gate 1 is intentionally stringent: it tests whether the directional effect is concordant across every evaluable confirmatory timeframe within every symbol ($4/4$ symbols, 100%). This is a robustness criterion, not a primary hypothesis.
-- **Unit**: Asset Symbol ($s \in \{\text{XAUUSD}, \text{EURUSD}, \text{GBPUSD}, \text{USDJPY}\}$).
-- **Denominator**: Total number of evaluable symbols ($S_{\text{eval}} \le 4$).
-- **Symbol Concordance Criterion**: A symbol is concordant for a contrast if 100% of its evaluable confirmatory timeframes exhibit $r_{\text{rb}} > 0$ with $p_{\text{adj}} < 0.01$.
-- **Passing Threshold**: Concordant across $S_{\text{concordant}} / S_{\text{eval}} = 4/4$ (100%), with $S_{\text{eval}} = 4$.
-- **Critical Fail-Closed Rule**: If any symbol is `NOT_EVALUABLE` (e.g. data corrupt), Gate 1 is reported as `NOT_EVALUABLE (INCOMPLETE_COVERAGE)`. It **never** defaults to PASS or FAIL.
+### Gate 1: Cross-Asset Symbol Generalization Concordance (`D-R002-10`)
+- **Scientific Purpose**: Evaluates cross-asset generalizability to verify that directional session volatility heterogeneity is an intrinsic structural property of global macro markets, rather than an asset-specific idiosyncrasy confined to precious metals or specific currency pairs.
+- **Mathematical Criterion**: For each registered asset symbol $s \in \{\text{XAUUSD}, \text{EURUSD}, \text{GBPUSD}, \text{USDJPY}\}$, symbol concordance requires that 100% of its evaluable confirmatory native timeframes exhibit positive rank-biserial correlation and statistical significance under unified Holm-Bonferroni FWER control:
+  $$\forall k \in K_s: \quad r_{\text{rb}, s, k} > 0 \quad \text{AND} \quad p_{\text{adj}, s, k} < \alpha \quad (\alpha = 0.01)$$
+  The primary evaluation focuses on the pre-specified directional contrasts $L > A$ and $NY > A$.
+- **Sample / Evaluability Floor**: Requires all $S = 4$ registered symbols to be fully evaluable ($S_{\text{eval}} = 4$). Each symbol must contain $\ge 1$ evaluable confirmatory timeframe meeting the operational validity floor ($N_r \ge 100$ valid daily blocks).
+- **PASS Condition**: Passed if and only if $S_{\text{concordant}} / S_{\text{eval}} = 4/4$ (100% concordance across all four symbols).
+- **FAIL Condition**: Failed if $S_{\text{eval}} = 4$ but one or more symbols fail concordance ($S_{\text{concordant}} < 4$).
+- **NOT_EVALUABLE Condition**: Marked `NOT_EVALUABLE (INCOMPLETE_COVERAGE)` if any registered symbol has zero evaluable timeframes (e.g. data corruption, missing files, or $N_r < 100$). Gate 1 fail-closed policy strictly prohibits defaulting to PASS or FAIL when symbol coverage is incomplete.
 
-### Gate 2: Timeframe Stability (Scale Invariance)
-- **Unit**: Confirmatory Native Timeframes for symbol $s$ ($K_s \in \{2, 3, 4\}$).
-- **Denominator**: Available and evaluable confirmatory native timeframes for symbol $s$. Universal denominators are strictly prohibited.
-- **Available Evaluables per Symbol (Option A)**:
-  - XAUUSD: 4 timeframes (1M, 5M, 15M, 1H) $\implies$ Possible %: $\{0\%, 25\%, 50\%, 75\%, 100\%\}$
-  - EURUSD: 2 timeframes (1M, 5M) $\implies$ Possible %: $\{0\%, 50\%, 100\%\}$
-  - GBPUSD: 3 timeframes (5M, 15M, 1H) $\implies$ Possible %: $\{0\%, 33.3\%, 66.7\%, 100\%\}$
-  - USDJPY: 2 timeframes (15M, 1H) $\implies$ Possible %: $\{0\%, 50\%, 100\%\}$
-- **Mathematical Reality of Thresholds**:
-  - Proposed $\ge 80\%$ threshold mathematically requires **100% concordance** for EURUSD ($2/2$), GBPUSD ($3/3$), USDJPY ($2/2$), and XAUUSD ($4/4$). A single dissenting timeframe in any symbol causes failure.
-  - Alternative $\ge 66\%$ threshold requires $100\%$ for EURUSD/USDJPY ($2/2$), $\ge 2/3$ for GBPUSD, and $\ge 3/4$ for XAUUSD.
-- **Status if Denominator Insufficient**: If a symbol has $< 2$ evaluable timeframes, Gate 2 for that symbol is `NOT_EVALUABLE`.
+### Gate 2: Timeframe Stability & Scale Invariance (`D-R002-11`)
+- **Scientific Purpose**: Evaluates scale invariance across temporal aggregation resolutions (M1 to H1) to ensure the observed session range differentials reflect genuine macro session volume and volatility dynamics rather than discrete bar sampling granularity artifacts.
+- **Mathematical Criterion**: Evaluated on strictly per-symbol native denominators ($K_s \in \{2, 3, 4\}$). For each symbol $s$, stability requires:
+  $$\frac{K_{s, \text{concordant}}}{K_{s, \text{eval}}} \ge 0.80 \quad \text{where concordant timeframe requires } r_{\text{rb}, s, k} > 0 \text{ and } p_{\text{adj}, s, k} < \alpha$$
+  Given the native timeframe counts in the registry, the mathematical reality of the $\ge 80\%$ threshold enforces:
+  - XAUUSD ($K_{\text{XAU}} = 4$): requires $4/4$ (100%, since $3/4 = 75\% < 80\%$)
+  - EURUSD ($K_{\text{EUR}} = 2$): requires $2/2$ (100%, since $1/2 = 50\% < 80\%$)
+  - GBPUSD ($K_{\text{GBP}} = 3$): requires $3/3$ (100%, since $2/3 = 66.7\% < 80\%$)
+  - USDJPY ($K_{\text{JPY}} = 2$): requires $2/2$ (100%, since $1/2 = 50\% < 80\%$)
+  Thus, Gate 2 requires 100% concordance across all 11 confirmatory datasets without allowing a single dissenting native resolution. Universal pooled denominators are strictly prohibited.
+- **Sample / Evaluability Floor**: A symbol requires $K_{s, \text{eval}} \ge 2$ evaluable confirmatory timeframes. Each timeframe must have $N_r \ge 100$ valid daily blocks.
+- **PASS Condition**: Passed if all 4 symbols achieve stability ratio $\ge 0.80$.
+- **FAIL Condition**: Failed if any evaluable symbol achieves stability ratio $< 0.80$.
+- **NOT_EVALUABLE Condition**: Marked `NOT_EVALUABLE` for a symbol if $K_{s, \text{eval}} < 2$, or globally if any symbol cannot be evaluated.
 
-| Robustness Gate | Target Dimension | Metric / Criterion | Proposed Passing Threshold | Status in R002 |
+### Gate 3: Temporal Stability & Historical Sub-Period Stationarity (`D-R002-08`, `D-R002-15`)
+- **Scientific Purpose**: Tests historical stationarity and structural persistence over market cycles, verifying that the session volatility expansion is durable across distinct multi-year eras and not driven by transient geopolitical, regulatory, or macroeconomic shocks.
+- **Mathematical Criterion**: Partitions valid post-filter daily blocks chronologically into two equal eras:
+  $$\text{Era 1 (Historical)} = \{D_1, \dots, D_{\lfloor N/2 \rfloor}\}, \quad \text{Era 2 (Contemporary)} = \{D_{\lfloor N/2 \rfloor + 1}, \dots, D_N\}$$
+  The primary contrast (London > Asian NSR) is evaluated independently in Era 1 and Era 2 using one-sided Wilcoxon signed-rank tests. Gate 3 PASS requires BOTH eras to satisfy:
+  $$r_{\text{rb}, \text{Era 1}} > 0 \quad \text{AND} \quad p_{\text{raw}, \text{Era 1}} < 0.01$$
+  $$\text{AND} \quad r_{\text{rb}, \text{Era 2}} > 0 \quad \text{AND} \quad p_{\text{raw}, \text{Era 2}} < 0.01$$
+- **Sample / Evaluability Floor**: Minimum-era sample floor of $N_{\text{era}} \ge 50$ valid non-zero paired daily blocks in EACH era ($N_{\text{total}} \ge 100$). P-values and effect sizes must never be fabricated or imputed when $N_{\text{era}} < 50$.
+- **PASS Condition**: Passed for a dataset if both Era 1 and Era 2 independently satisfy $r_{\text{rb}} > 0$ and raw $p < 0.01$. Gate 3 aggregates across datasets to PASS if all evaluable confirmatory datasets pass Gate 3.
+- **FAIL Condition**: Failed for a dataset if either era exhibits $r_{\text{rb}} \le 0$ or raw $p \ge 0.01$. Gate 3 aggregates across datasets to FAIL if any evaluable confirmatory dataset fails.
+- **NOT_EVALUABLE Condition**: Marked `NOT_EVALUABLE` with reason `INSUFFICIENT_ERA_SAMPLE` if either era has $N_{\text{era}} < 50$. Aggregates to `NOT_EVALUABLE` across the study if any confirmatory dataset is unevaluable.
+
+### Gate 4: Macro Volatility Regime Invariance (`D-R002-16`)
+- **Scientific Purpose**: Tests invariance to ambient market volatility conditions, demonstrating that session volatility heterogeneity persists during quiet (compression), normal, and stressed (crisis/expansion) market environments.
+- **Mathematical Criterion**: Classifies each trading day $i$ using the strictly causal Lag-1 14-day Average True Range computed on daily bars:
+  $$\text{ATR}_{14, i-1} = \frac{1}{14} \sum_{k=1}^{14} \text{TR}_{i-k} \quad (\text{zero lookahead})$$
+  Valid post-filter daily blocks are partitioned into three empirical terciles based on sample percentiles:
+  - Low Volatility Tercile ($T_1$): $\text{ATR}_{14, i-1} \le 33.333\text{rd percentile}$
+  - Medium Volatility Tercile ($T_2$): $33.333\text{rd percentile} < \text{ATR}_{14, i-1} \le 66.667\text{th percentile}$
+  - High Volatility Tercile ($T_3$): $\text{ATR}_{14, i-1} > 66.667\text{th percentile}$
+  The London > Asian contrast is evaluated independently within each tercile. Gate 4 PASS requires:
+  $$r_{\text{rb}, T_1} > 0 \quad \text{AND} \quad r_{\text{rb}, T_2} > 0 \quad \text{AND} \quad r_{\text{rb}, T_3} > 0$$
+  As secondary robustness, NO independent $p$-value requirement is imposed across terciles; consistency of effect sign ($r_{\text{rb}} > 0$) across all three macro volatility terciles is the ratified standard.
+- **Sample / Evaluability Floor**: Each tercile requires an evaluability floor of $N_{\text{tercile}} \ge 30$ valid non-zero paired daily blocks ($N_{\text{total}} \ge 90$).
+- **PASS Condition**: Passed for a dataset if $r_{\text{rb}} > 0$ across all three terciles (Low, Mid, High). Aggregates across datasets to PASS if all evaluable confirmatory datasets pass Gate 4.
+- **FAIL Condition**: Failed for a dataset if any tercile exhibits $r_{\text{rb}} \le 0$. Aggregates across datasets to FAIL if any evaluable confirmatory dataset fails.
+- **NOT_EVALUABLE Condition**: Marked `NOT_EVALUABLE` with reason `INSUFFICIENT_TERCILE_SAMPLE` if any tercile has $N_{\text{tercile}} < 30$. Aggregates to `NOT_EVALUABLE` across the study if any confirmatory dataset is unevaluable.
+
+| Robustness Gate | Target Dimension | Metric / Criterion | Ratified Passing Threshold | Status in R002 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Gate 1: Symbol Generalization** | Cross-Asset Concordance | Sign of $r_{\text{rb}}$ for $L > A$ and $NY > A$ across symbols | Identical sign in $4/4$ symbols (100%) with $p_{\text{adj}} < 0.01$ | **FULLY EVALUABLE** |
-| **Gate 2: Timeframe Stability** | Scale Invariance | Preservation of sign across native resolutions | $r_{\text{rb}} > 0$ in $\ge 80\%$ of native TFs per symbol | **FULLY EVALUABLE** |
-| **Gate 3: Temporal Stability** | Historical Stationarity | 50/50 Chronological Split Concordance | $p < 0.01$ and concordant sign in both Era 1 and Era 2 | **FULLY EVALUABLE** |
-| **Gate 4: Regime Invariance** | Macro Stress Invariance | Stratified across Lag-1 ATR(14) Terciles | $r_{\text{rb}} > 0$ across Low, Mid, High terciles | **FULLY EVALUABLE** |
-
-*All thresholds are PROPOSED — REQUIRE HUMAN RATIFICATION (`D-R002-10`, `D-R002-11`).*
+| **Gate 1: Symbol Generalization** | Cross-Asset Concordance | Sign of $r_{\text{rb}}$ for $L > A$ and $NY > A$ across symbols | Identical sign in $4/4$ symbols (100%) with $p_{\text{adj}} < 0.01$ | **RATIFIED (`D-R002-10`)** |
+| **Gate 2: Timeframe Stability** | Scale Invariance | Preservation of sign across native resolutions | $r_{\text{rb}} > 0$ in $\ge 80\%$ of native TFs per symbol | **RATIFIED (`D-R002-11`)** |
+| **Gate 3: Temporal Stability** | Historical Stationarity | 50/50 Chronological Split Concordance | $r_{\text{rb}} > 0$ and $p < 0.01$ in both Era 1 and Era 2 ($N_{\text{era}} \ge 50$) | **RATIFIED (`D-R002-15`)** |
+| **Gate 4: Regime Invariance** | Macro Stress Invariance | Stratified across Lag-1 ATR(14) Terciles | $r_{\text{rb}} > 0$ across Low, Mid, High terciles ($N_{\text{tercile}} \ge 30$) | **RATIFIED (`D-R002-16`)** |
 
 ---
 
@@ -552,7 +582,7 @@ Every R002 execution must satisfy complete deterministic reproducibility:
 
 ## 23. RATIFIED METHODOLOGY DECISIONS TABLE
 
-The following 14 methodology decisions have been formally RATIFIED by the human reviewer and are now BINDING.
+The following 16 methodology decisions have been formally RATIFIED by the human reviewer and are now BINDING.
 
 | Decision ID | Topic | Ratified Specification | Alternative Considered | Recommendation | Scientific Consequence | Ratification Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
@@ -570,6 +600,8 @@ The following 14 methodology decisions have been formally RATIFIED by the human 
 | **D-R002-12** | Sample Size Floor Policy | Operational validity floor $N_r \ge 100$ valid trading days | Mathematical minimum $N_r \ge 20$ for normal approximation | Operational floor $N_r \ge 100$ | $N_r \ge 100$ floor prevents unpowered asymptotic testing. Clearly labeled as operational policy. | **RATIFIED** |
 | **D-R002-13** | Bootstrap Architecture & Degeneracy | 5-day Stationary Block BCa Bootstrap ($B=2,000$); Degenerate jackknife $\implies$ CI NOT_AVAILABLE | Naive i.i.d. Bootstrap; Silent fallback to percentile | 5-day Block BCa; No silent substitution | Preserves multi-day volatility clustering; fail-closed on degenerate bootstrap variance. | **RATIFIED** |
 | **D-R002-14** | Trading-Day Session Completeness Rule | Drop block if any session missing $\ge 20\%$ expected bars ($\ge 80\%$ coverage) | Any observed bars present ($\ge 1$ bar, inheriting R001 `has_all_sessions`) | 80% Session Coverage Rule | Operational filter ensuring reliable session range. Rejects hollow sessions. Zero imputation. | **RATIFIED** |
+| **D-R002-15** | Robustness Gate 3 Passing Standard & Sample Floor | 50/50 chronological split; $L > A$ contrast; Both Era 1 and Era 2 require $r_{\text{rb}} > 0$ and raw one-sided $p < 0.01$; $N_{\text{era}} \ge 50$ floor | Calendar split; Asymmetric split; Sign-only consistency without p-value threshold | 50/50 split, $r_{\text{rb}} > 0 \land p < 0.01$ in both eras, $N_{\text{era}} \ge 50$ | Enforces historical stationarity of session volatility expansion without fabricating p-values under low samples. | **RATIFIED** |
+| **D-R002-16** | Robustness Gate 4 Macro Volatility Regime Standard | Lag-1 ATR(14) daily terciles (Low, Mid, High); $L > A$ contrast; Requires $r_{\text{rb}} > 0$ across all 3 terciles; $N_{\text{tercile}} \ge 30$ floor; Zero independent p-value requirement | Fixed ATR thresholds; In-sample lookahead ATR; Independent p-value requirement across terciles | Lag-1 ATR(14) terciles, $r_{\text{rb}} > 0$ across all 3 terciles, $N_{\text{tercile}} \ge 30$ | Causal, zero-lookahead regime definition; validates effect invariance to macro volatility stress without multiplicity dilution. | **RATIFIED** |
 
 ---
 

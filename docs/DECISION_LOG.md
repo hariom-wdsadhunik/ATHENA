@@ -553,6 +553,39 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - *Trade-offs*: Strict 4/4 symbol concordance in Gate 1 increases risk of rejecting the omnibus hypothesis if a single asset diverges, but guarantees uncompromised generalization. 80% completeness threshold discards edge days but guarantees high-fidelity session extremes.
 - **Impact**: Full implementation of `src/athena/research/r002/` and comprehensive verification test suite in `tests/research/r002/` with 32/32 R002 tests passing, 155/155 repository research tests passing in 24.5s, 0 mypy strict errors across 22 source files, and 0 ruff linter violations. Mode B real-corpus execution remains strictly unauthorized.
 
+---
+
+### [2026-09-14] DL-0031: Formal Human Ratification of R002 Robustness Gates 3 and 4 Methodology (D-R002-15 & D-R002-16)
+
+- **Context**: During the independent implementation and scientific audit of ATHENA Research Program R002 (`src/athena/research/r002/`), a critical governance gap was identified: while the implementation of Robustness Gate 3 (temporal half-split) and Gate 4 (macro volatility regime invariance) had achieved 100% technical fidelity with the detailed prose in `docs/research/R002_METHODOLOGY_DOSSIER.md`, the underlying methodological standards ($r_{\text{rb}} > 0 \land p < 0.01$ with $N_{\text{era}} \ge 50$ for Gate 3; Lag-1 ATR(14) terciles with $r_{\text{rb}} > 0$ across all 3 terciles and $N_{\text{tercile}} \ge 30$ for Gate 4) were detailed in narrative prose without explicit inclusion in the 14 formally ratified decisions table (`D-R002-01` to `D-R002-14`). The human reviewer was petitioned to explicitly review and formally ratify these two binding decisions.
+- **Decision**:
+  - **Formal Human Ratification**: The human reviewer explicitly ratified decisions `D-R002-15` and `D-R002-16`, closing the governance gap and establishing a complete 16-decision binding foundation:
+    1. **D-R002-15 (Robustness Gate 3 Passing Standard & Minimum-Era Sample Floor)**:
+       - Builds on `D-R002-08`: 50/50 chronological daily-block split executed strictly post-filtering ($D_i$).
+       - Evaluates primary London > Asian NSR contrast independently in Era 1 and Era 2.
+       - Gate 3 PASS requires BOTH eras to satisfy: $r_{\text{rb}} > 0$ AND raw one-sided Wilcoxon $p < 0.01$.
+       - Evaluability floor: $N_{\text{era}} \ge 50$ valid non-zero paired daily blocks per era ($N_{\text{total}} \ge 100$).
+       - If either era has $N_{\text{era}} < 50$, Gate 3 is classified as `NOT_EVALUABLE` with reason `INSUFFICIENT_ERA_SAMPLE`. Zero p-values or effect sizes are fabricated.
+       - Study aggregation: Gate 3 passes if all evaluable confirmatory datasets pass; fails if any fails; `NOT_EVALUABLE` if any is unevaluable.
+    2. **D-R002-16 (Robustness Gate 4 Macro Volatility Regime Definition & Passing Standard)**:
+       - Volatility Regime Metric: Strictly causal Lag-1 14-day Average True Range ($\text{ATR}_{14, i-1}$) on daily bars ($\text{ATR}_{14, i-1} = \frac{1}{14}\sum_{k=1}^{14}\text{TR}_{i-k}$) with zero lookahead.
+       - Stratification: Partitions valid post-filter daily blocks into 3 empirical terciles (Low: $\le 33.3\%$, Medium: $33.3\%\text{--}66.7\%$, High: $> 66.7\%$).
+       - Evaluated contrast: London > Asian NSR evaluated independently within each tercile.
+       - Passing standard: Gate 4 PASS requires $r_{\text{rb}} > 0$ across ALL THREE terciles (Low, Mid, High). Directional liquidity expansion must hold across all macro volatility regimes.
+       - Evaluability floor: Each tercile requires $N_{\text{tercile}} \ge 30$ valid non-zero paired daily blocks ($N_{\text{total}} \ge 90$). If any tercile has $N_{\text{tercile}} < 30$, Gate 4 is classified as `NOT_EVALUABLE` with reason `INSUFFICIENT_TERCILE_SAMPLE`.
+       - Multiple testing & p-values: As secondary robustness, NO independent $p$-value requirement is imposed across terciles. Consistency of effect sign ($r_{\text{rb}} > 0$) across all 3 terciles is the ratified standard.
+       - Study aggregation: Gate 4 passes if all evaluable confirmatory datasets pass; fails if any fails; `NOT_EVALUABLE` if any is unevaluable.
+  - **Implementation Verification**: Confirmed that the existing codebase in `src/athena/research/r002/robustness.py` and `orchestrator.py` already matched `D-R002-15` and `D-R002-16` with 100% fidelity, requiring zero code modifications.
+- **ADR Validation**:
+  - *Why*: Eliminates ambiguity regarding passing criteria and evaluability floors for secondary robustness. Guarantees that temporal stationarity and volatility regime invariance are judged against objective, pre-specified mathematical hurdles rather than post-hoc evaluation.
+  - *Alternatives Considered*:
+    - *Omitting p-value threshold in Gate 3 (sign-only consistency)*: Rejected because temporal stationarity requires statistical significance within each independent multi-year regime to guard against sample noise in sub-periods.
+    - *Imposing independent p-value thresholds in Gate 4 ($p < 0.01$ in each tercile)*: Rejected because tercile splitting reduces sample size by roughly 67% per bucket, causing severe statistical power attenuation; demanding $p < 0.01$ across three sub-samples would inflate Type II error rates excessively for a secondary robustness check.
+    - *Calendar-date temporal splitting*: Rejected in favor of 50/50 post-filter block split (`D-R002-08`) to preserve balanced statistical power ($N_1 = N_2$).
+  - *Trade-offs*: The dual $p < 0.01$ requirement in Gate 3 raises the bar for temporal stability, requiring datasets to exhibit sufficiently robust volume expansion across both historical and contemporary periods. The $N_{\text{tercile}} \ge 30$ floor ensures validity while requiring at least 90 valid trading days per dataset for Gate 4 evaluation.
+- **Impact**: Resolves the governance gap identified by the independent audit. Methodology dossier `docs/research/R002_METHODOLOGY_DOSSIER.md` updated and ratified across all 16 decisions (`D-R002-01` through `D-R002-16`). All 155 research unit tests pass cleanly. Real-corpus empirical execution remains strictly unauthorized.
+
+
 
 
 
