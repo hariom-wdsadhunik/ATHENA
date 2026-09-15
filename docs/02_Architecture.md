@@ -1,14 +1,14 @@
-# ATHENA v2 — High-Level System Architecture
+# ATHENA v1.0 — High-Level System Architecture
 
-**Document Version:** v2.0.0  
-**Status:** Approved Technical Architecture  
-**Classification:** Institutional Technical Specification  
+**Document Version:** v1.0.0
+**Status:** Approved Technical Architecture (Release-Ready Candidate)
+**Classification:** Institutional Technical Specification
 
 ---
 
 ## 1. Purpose
 
-This document specifies the high-level system architecture for **ATHENA v2**. It defines the system components, module boundaries, data flow pipelines, folder structures, and architectural design principles. 
+This document specifies the high-level system architecture for **ATHENA v1.0**. It defines the system components, module boundaries, data flow pipelines, folder structures, and architectural design principles.
 
 The architecture guarantees strict compliance with `01_Constitution.md`, ensuring modularity, temporal integrity, data immutability, and deterministic execution across the quantitative research lifecycle.
 
@@ -29,6 +29,13 @@ The architecture guarantees strict compliance with `01_Constitution.md`, ensurin
    * [5.6 Validation & Statistical Engine](#56-validation--statistical-engine)
    * [5.7 Reporting & Storage Layer](#57-reporting--storage-layer)
    * [5.8 Configuration Engine](#58-configuration-engine)
+   * [5.9 Hyperparameter Optimization Engine](#59-hyperparameter-optimization-engine)
+   * [5.10 Dataset Management Platform (`athena.datasets`)](#510-dataset-management-platform-athenadatasets)
+   * [5.11 Research Campaign Engine (`athena.campaign`)](#511-research-campaign-engine-athenacampaign)
+   * [5.12 Autonomous Director & Governance (`athena.director`)](#512-autonomous-director--governance-athenadirector)
+   * [5.13 AI Scientist Subsystem (`athena.scientist`)](#513-ai-scientist-subsystem-athenascientist)
+   * [5.14 Knowledge Graph Provenance Engine (`athena.knowledge`)](#514-knowledge-graph-provenance-engine-athenaknowledge)
+   * [5.15 Workspace & API Service Layer (`athena.workspace`)](#515-workspace--api-service-layer-athenaworkspace)
 6. [Data Flow Architecture](#6-data-flow-architecture)
 7. [Repository Folder Structure](#7-repository-folder-structure)
 8. [Cross References](#8-cross-references)
@@ -121,6 +128,30 @@ The following diagram illustrates the high-level component topology and data flo
 * **Responsibility**: Coordinates complete research lifecycle execution (Dataset -> Hyperparameter Optimization -> Features -> Strategy -> Simulation -> Out-of-Sample Validation -> Reporting & Storage), enforces immutability, handles error propagation, and exposes CLI commands (`athena run`, `athena validate-config`, `athena version`).
 * **Key Contracts**: `ExperimentOrchestrator`, `CLI`.
 
+### 5.10 Dataset Management Platform (`athena.datasets`)
+* **Responsibility**: Canonical dataset management platform providing ingestion of raw MT5 CSV exports, strict cryptographic SHA-256 fingerprinting contracts, immutable ZSTD-compressed Parquet lake persistence, and authoritative serialization of the 24-cell `CorpusManifest`. Enforces the fail-closed Research Safety Firewall (`DatasetService.validate_for_research()`) so research engines immediately fail if an unavailable or missing combination is selected.
+* **Key Contracts**: `DatasetService`, `DatasetRegistryV3`, `DatasetMetadata`, `DatasetAvailabilityStatus`, `CorpusManifest`, `CorpusCellStatus`, `StorageEngine`, `DatasetValidator`, `FingerprintEngine`, `DatasetConverter`.
+
+### 5.11 Research Campaign Engine (`athena.campaign`)
+* **Responsibility**: Multi-experiment grid and random search campaign orchestration. Manages full campaign lifecycle FSM (`QUEUED`, `RUNNING`, `PAUSED`, `CANCELLED`, `COMPLETED`), disk-backed atomic ledger persistence (`CampaignLedger`), thread-safe updates, and execution isolation without live trading connectivity.
+* **Key Contracts**: `Campaign`, `CampaignStatus`, `CampaignSummary`, `CampaignEngine`, `CampaignLedger`, `ResearchExecutionEngine`.
+
+### 5.12 Autonomous Director & Governance (`athena.director`)
+* **Responsibility**: Enforces non-negotiable human-in-the-loop approval gates. Receives validated proposals from the Scientist, manages cryptographic proposal approval requests (`ProposalApprovalRequest`), verifies parameter constraints, and bridges approved proposals into campaigns via `CampaignDispatcherBridge`. AI agents cannot create campaigns or execute code without human cryptographic authorization.
+* **Key Contracts**: `HumanApprovalGate`, `ApprovalStatus`, `ProposalApprovalRequest`, `CampaignDispatcherBridge`, `DirectorFSM`.
+
+### 5.13 AI Scientist Subsystem (`athena.scientist`)
+* **Responsibility**: Grounded quantitative hypothesis generation and research analysis. Constructs bounded `EvidenceBundle` contexts with strict `float | None` metric preservation. Runs reasoning cycles via NVIDIA NIM API (`NVIDIAProvider`) or provider-independent fallback (`DeterministicScientist`). Enforces an offline 9-step deterministic `CitationValidator` verifying all mathematical claims, citations, and registry references before human presentation.
+* **Key Contracts**: `EvidenceBundle`, `EvidenceBundleBuilder`, `CitationValidator`, `AbstractLLMProvider`, `NVIDIAProvider`, `DeterministicScientist`, `ScientistProposalBuilder`, `ValidatedResearchProposal`.
+
+### 5.14 Knowledge Graph Provenance Engine (`athena.knowledge`)
+* **Responsibility**: Manages directed research artifact topology (`KnowledgeNode`, `KnowledgeEdge`) and full provenance lineage ($\text{Finding} \to \text{Experiment} \to \text{Campaign} \to \text{Dataset} \to \text{SHA-256}$). Detects hypothesis contradictions across multi-asset findings (`ContradictionDetector`) and powers the interactive SVG graph visualizer (`graph.js`).
+* **Key Contracts**: `KnowledgeGraph`, `KnowledgeNode`, `KnowledgeEdge`, `ContradictionDetector`, `ProvenanceEngine`.
+
+### 5.15 Workspace & API Service Layer (`athena.workspace`)
+* **Responsibility**: FastAPI application layer exposing REST endpoints (80+ routes across datasets, experiments, campaigns, knowledge, scientist, director, reports, storage, intelligence) and full-duplex WebSocket stream (`/ws/events`). Strictly bound to private loopback `127.0.0.1:8000`, serving the single-page application (SPA) client interface.
+* **Key Contracts**: `create_workspace_app`, `WorkspaceContext`, `ConnectionManager`, `AthenaApiClient`.
+
 ---
 
 ## 6. Data Flow Architecture
@@ -164,46 +195,49 @@ athena/
 │   ├── diagrams/                # Architectural Visuals
 │   ├── examples/                # Configuration Schemas & References
 │   └── decisions/               # Architecture Decision Records (ADRs)
-├── src/                         # Core Source Package
-│   ├── athena/
-│   │   ├── core/                # Infrastructure, Exceptions, Types & Extensions
-│   │   ├── models/              # Canonical Domain Models
-│   │   ├── config/              # Pydantic Configuration Schemas
-│   │   ├── data/                # Data Ingestion, Cleaning & Data Schemas
-│   │   ├── features/            # Vectorized Feature Pipeline & Transformers
-│   │   ├── strategy/            # Strategy SDK & Signal Generators
-│   │   ├── simulation/          # Vector/Event Backtest Simulator & Drag Models
-│   │   ├── validation/          # Statistical Engine (DSR, PSR, CPCV, Walk-Forward, Monte Carlo)
-│   │   ├── optimization/        # Hyperparameter Optimization Engine (Grid, Random, Bayesian)
-│   │   ├── reporting/           # Research Report Enhancement Engine (SVG, HTML, MD, JSON)
-│   │   ├── orchestrator.py      # Master Experiment Orchestrator
-│   │   ├── storage/             # Parquet Persistence & SHA-256 Integrity
-│   │   └── cli/                 # Unified Command Line Interface
-├── tests/                       # Complete Test Suite
-│   ├── unit/                    # Micro-level Contract & Unit Tests
-│   ├── property/                # Hypothesis Property-based Invariant Tests
-│   └── integration/             # End-to-End Pipeline Data Flow Tests
-├── benchmarks/                  # Performance & Memory SLA Benchmarks
-├── configs/                     # Production Research YAML Configurations
-└── README.md                    # Root Repository Overview
+src/athena/
+├── campaign/       # Multi-experiment campaign orchestration & lifecycle
+├── catalog/        # Experiment catalog & metadata persistence
+├── cli.py          # Unified CLI entry point
+├── config/         # Pydantic configuration schemas & experiment configs
+├── core/           # Core primitives, exceptions, & registry decorators
+├── data/           # Market candle data structures & sanitization
+├── datasets/       # Dataset management platform, Parquet conversion, SHA256 contracts
+├── director/       # Human approval gates, proposals, & campaign dispatch bridge
+├── features/       # Zero-leakage feature engineering pipeline & transformers
+├── intelligence/   # Research intelligence, leaderboard, sensitivity analysis
+├── knowledge/      # Knowledge graph nodes, edges, contradiction engine & UI
+├── models/         # Canonical domain models (Trade, Signal, Experiment, Campaign)
+├── optimization/   # Parameter grid/random search generators
+├── orchestrator.py # Master experiment grid execution orchestrator
+├── reporting/      # Markdown & HTML tearsheet generator, SVG visualizer
+├── research/       # R001 & R002 empirical programs, hypothesis engines, stats
+├── runner.py       # PipelineRunner execution engine
+├── scientist/      # Evidence bundles, citation validator, LLM & fallback engines
+├── simulation/     # Execution drag, slippage, & transaction cost simulator
+├── storage/        # File storage & Parquet artifact manager
+├── strategy/       # Strategy SDK & signal generator base classes
+├── validation/     # PSR, DSR, CPCV, Walk-Forward, Monte Carlo validators
+└── workspace/      # FastAPI REST server, Web UI static assets, WebSocket manager
 ```
 
 ### 7.2 Inter-Package Layer Hierarchy & Dependency Matrix
 
-As established in [ADR-0002](decisions/ADR-0002-package-structure-and-layered-architecture.md), subpackage dependencies flow strictly top-to-bottom across 9 explicit layers:
+As established in [ADR-0002](decisions/ADR-0002-package-structure-and-layered-architecture.md), subpackage dependencies flow strictly top-to-bottom across explicit architectural layers:
 
 | Layer Level | Subpackage | Allowed Imports | Responsibilities |
 | :--- | :--- | :--- | :--- |
 | **Level 0** | `athena.core` (`exceptions`, `types`, `constants`, `interfaces`, `registry`, `result`, `logging`, `events`, `metadata`) | *None* | Root exception hierarchy (`AthenaError`), types, interfaces, registry, Result monad, logging, events, & metadata. |
-| **Level 0.5**| `athena.models` | `Level 0` | Canonical immutable domain models (`Candle`, `Dataset`, `Feature`, `Signal`, `Trade`, `Position`, `Order`, `Experiment`, `Hypothesis`, `ValidationResult`, `Metric`, `Report`). |
-| **Level 1** | `athena.config` | `Level 0, Level 0.5` | Pydantic schema validation (`ExperimentConfig`). |
-| **Level 2** | `athena.data` | `Level 0..1` | Loaders (`DataLoader`) and cleaners (`DataCleaner`). |
-| **Level 3** | `athena.features` | `Level 0..2` | Feature pipeline (`FeaturePipeline`) & mathematical transforms. |
+| **Level 0.5**| `athena.models` | `Level 0` | Canonical immutable domain models (`Candle`, `Dataset`, `Feature`, `Signal`, `Trade`, `Position`, `Order`, `Experiment`, `Hypothesis`, `ValidationResult`, `Metric`, `Report`, `Campaign`). |
+| **Level 1** | `athena.config` | `Level 0, Level 0.5` | Pydantic schema validation (`ExperimentConfig`, `CampaignConfig`). |
+| **Level 2** | `athena.data` | `Level 0..1` | Loaders (`DataLoader`), cleaners (`DataCleaner`), and lower-level CSV adapters (`MT5DataAdapter`). |
+| **Level 2.5**| `athena.datasets` | `Level 0..2` | Canonical dataset platform (`DatasetService`, `DatasetRegistryV3`, `CorpusManifest`, SHA-256 fingerprinting contracts). |
+| **Level 3** | `athena.features` | `Level 0..2.5` | Feature pipeline (`FeaturePipeline`) & vectorized mathematical transforms. |
 | **Level 4** | `athena.strategy` | `Level 0..3` | Strategy abstractions (`AbstractStrategy`) & signals. |
 | **Level 5** | `athena.simulation` | `Level 0..4` | Backtest engine (`Simulator`) & market drag models. |
 | **Level 6** | `athena.validation` | `Level 0..5` | Statistical metrics & OOS validators (`StatisticalValidator`, `WalkForwardValidator`, `CPCVValidator`, `MonteCarloValidator`). |
-| **Level 7** | `athena.orchestrator`, `athena.reporting`, `athena.storage` | `Level 0..6` | Master orchestrator (`ExperimentOrchestrator`), reporting engine (`ResearchReportEngine`), & Parquet storage (`StorageRepository`). |
-| **Level 8** | `athena.cli` | `Level 0..7` | Unified CLI commands (`athena run`, `athena validate-config`, `athena version`). |
+| **Level 7** | `athena.campaign`, `athena.knowledge`, `athena.scientist`, `athena.intelligence`, `athena.catalog`, `athena.storage`, `athena.reporting`, `athena.orchestrator` | `Level 0..6` | Research campaign engine, knowledge graph, grounded AI Scientist, research catalog, reporting engine, and orchestrators. |
+| **Level 8** | `athena.runner`, `athena.director`, `athena.workspace`, `athena.cli` | `Level 0..7` | PipelineRunner, HumanApprovalGate, CampaignDispatcherBridge, FastAPI REST server, Web UI SPA, and CLI commands. |
 
 ### 7.3 Formal Proof of Acyclic Dependencies (Zero Circular Imports)
 
@@ -221,7 +255,7 @@ Let $G = (V, E)$ be the directed import graph where $V = \{L_0, L_1, \dots, L_8\
 
 ## 8. Cross References
 
-* [01_Constitution.md](01_Constitution.md) — System principles governing modularity and data immutability.
+* [01_Constitution.md](01_Constitution.md) — System tenets governing modularity and data immutability.
 * [03_Developer_Guide.md](03_Developer_Guide.md) — Coding standards for implementing modules.
 * [05_Technical_Requirements.md](05_Technical_Requirements.md) — Detailed functional specs and contract signatures.
 * [07_API_Reference.md](07_API_Reference.md) — Public API specifications for all modules.
@@ -237,6 +271,7 @@ Let $G = (V, E)$ be the directed import graph where $V = \{L_0, L_1, \dots, L_8\
 | :--- | :--- | :--- | :--- |
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial architectural specification release for ATHENA v2. |
 | **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization for WalkForward, CPCV, MonteCarlo, Orchestrator, & Reporting Engine. |
+| **v1.0.0** | 2026-09-15 | Lead Research Systems Engineer | Architectural synchronization for ATHENA v1.0 candidate: integrated `athena.datasets` canonical platform, `athena.campaign`, `athena.director`, `athena.scientist`, `athena.knowledge`, and `athena.workspace` layers with updated 9-level acyclic hierarchy. |
 
 ---
 

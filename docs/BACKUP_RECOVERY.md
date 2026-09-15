@@ -44,7 +44,9 @@ To trigger a byte-preserving atomic snapshot:
 powershell -ExecutionPolicy Bypass -File .\scripts\backup_athena.ps1 -RepoRoot "D:\Athena" -BackupRoot "D:\Athena_Backups" -RetentionCount 7 [-MinFreeSpaceGB 2.0]
 ```
 
-- Enforces a default 2.0 GB free disk space safeguard on the target backup drive (can be explicitly set to `-MinFreeSpaceGB 0` in isolated test environments).
+- **Disk Space Safeguard (`-MinFreeSpaceGB [double]`)**:
+  - **Default Production Behavior**: Enforces a strict default 2.0 GB minimum free disk space safeguard on the target backup drive (`-MinFreeSpaceGB 2.0`). If the destination volume has less than 2.0 GB free space, the script immediately aborts with exit code 1, preventing disk exhaustion.
+  - **Test Environment Isolation**: In isolated test suites where temporary directories execute on space-constrained volumes (e.g. `C:\` temp directories), tests explicitly supply `-MinFreeSpaceGB 0` to isolate testing from environmental disk constraints while regression tests assert production fail-closed enforcement (TASK-01 resolution).
 - Creates a 2-phase staging directory under `D:\Athena_Backups\.staging\<backup-id>`.
 - Calculates SHA256 hashes for source files and compressed archives (`datasets.zip`, `artifacts.zip`).
 - Atomically finalizes the snapshot into `D:\Athena_Backups\snapshots\<backup-id>\`.

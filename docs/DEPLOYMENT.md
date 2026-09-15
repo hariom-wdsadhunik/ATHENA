@@ -181,7 +181,8 @@ Expected output:
 {
   "status": "healthy",
   "version": "2.0.0",
-  "environment": "production"
+  "environment": "production",
+  "experiments_count": 0
 }
 ```
 

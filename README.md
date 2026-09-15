@@ -3,11 +3,11 @@
 > **ATHENA is a research-first quantitative experimentation platform designed for systematically testing market-structure hypotheses on historical market data.**
 
 [![CI Build](https://github.com/ATHENA-Research-Lab/ATHENA/actions/workflows/ci.yml/badge.svg)](https://github.com/ATHENA-Research-Lab/ATHENA/actions)
-![Version](https://img.shields.io/badge/version-v2.0.0-blue.svg)
+![Version](https://img.shields.io/badge/version-v1.0--candidate-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)
 ![Architecture](https://img.shields.io/badge/architecture-9--Level%20Layered-orange.svg)
-![Status](https://img.shields.io/badge/status-Phase%202%20Implemented-success.svg)
+![Status](https://img.shields.io/badge/status-Release--Ready%20Candidate-success.svg)
 
 ---
 
@@ -58,16 +58,17 @@ The LLM Scientist acts strictly as an **evidence interpreter** and **research pr
 
 | Capability | Status | Description |
 | :--- | :---: | :--- |
-| **Dataset Management** | **COMPLETE** | Immutable MT5 raw data ingestion, Parquet conversion, SHA256 identity verification. |
+| **Dataset Management** | **COMPLETE** | Immutable MT5 raw data ingestion, Parquet conversion, SHA256 integrity verification, 24-cell corpus matrix formalization. |
 | **Experiment Execution** | **COMPLETE** | Dynamic component registration, zero-leakage feature pipeline audits, trade simulation. |
 | **Statistical Validation** | **COMPLETE** | Probabilistic Sharpe Ratio (PSR), Deflated Sharpe Ratio (DSR), CPCV, Walk-Forward, Monte Carlo. |
 | **Campaign Manager** | **COMPLETE** | Multi-experiment grid/random search orchestration with atomic state persistence. |
-| **Knowledge Graph** | **COMPLETE** | Research provenance graph indexing, contradiction engine, SVG interactive visualizer. |
+| **Knowledge Graph** | **COMPLETE** | Research provenance graph indexing, contradiction engine, SVG interactive visualizer (`graph.js`). |
 | **Scientist / LLM Integration** | **COMPLETE** | Grounded `EvidenceBundle`, offline `CitationValidator`, NVIDIA NIM provider, deterministic fallback. |
 | **Autonomous Research Loop** | **COMPLETE** | Human-gated proposal-to-campaign dispatch bridge with strict authorization boundaries. |
 | **Private Host Deployment** | **COMPLETE** | FastAPI server bound to loopback `127.0.0.1:8000`, Cloudflare Tunnel & Zero Trust SSO ingress. |
-| **Backup & Recovery System** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine (`D:\Athena_Backups\`). |
-| **Research Program (R001)** | **IN PROGRESS** | Phase 1 Complete; Phase 2 Implemented (Awaiting Approval); Phase 3–9 Frozen. |
+| **Backup & Recovery System** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine with disk space safeguards (`D:\Athena_Backups\`). |
+| **Research Program (R001)** | **COMPLETE** | Market Session Structure empirically verified and closed under independent audit (PASS WITH SCIENTIFIC QUALIFICATIONS). |
+| **Research Program (R002)** | **COMPLETE** | Session Volatility Hierarchy & Scale Invariance closed under independent audit (PASS WITH SCIENTIFIC QUALIFICATIONS). |
 
 ---
 
@@ -91,36 +92,30 @@ A core lesson from R001 Phase 1 development was the strict firewall between **Da
 
 ---
 
-## Current Research Program — R001
+## Research Programs — Empirical Status & Governance
+
+ATHENA has executed two comprehensive, multi-asset empirical research programs under strict scientific governance. Both programs are scientifically closed under independent forensic audits.
 
 ### R001 — Market Session Structure
 - **Research Question**: *"Do FX and Gold exhibit statistically significant differences in intraday market behavior across Asian, London, and New York sessions, and are those differences robust across symbols and timeframes?"*
+- **Status**: **COMPLETE** — Scientifically closed under independent forensic audit ([`docs/research/R001_FINAL_SCIENTIFIC_AUDIT.md`](docs/research/R001_FINAL_SCIENTIFIC_AUDIT.md)) with verdict **`PASS WITH SCIENTIFIC QUALIFICATIONS`**.
+- **Scope & Methodology**: Executed in Mode B across all 14 eligible intraday datasets (5 XAUUSD, 2 EURUSD, 4 GBPUSD, 3 USDJPY; D1 excluded). Evaluated under strict tripartite family separation:
+  - **Family A (Confirmatory Volatility & Breakout, $M=70$)**: Step-down Holm-Bonferroni FWER control at $\alpha=0.01$. Verified 19/70 significant units (14/14 H1 session volatility rank heterogeneity; 5/14 Gold-specific H4 Asian breakout frequency).
+  - **Family B (Directional Session Transitions, $M=42$)**: Benjamini-Hochberg FDR control at $q^*=0.05$ across 42 transition units. 0/42 units were statistically significant.
+  - **Family C (Exploratory Sensitivity)**: Multi-horizon (1h, 4h) PBER and boundary perturbation analysis under strict descriptive governance ($p$-values excluded).
+- **Scientific Qualifications**: Failure to reject directional independence in Family B does not prove the Random Walk Hypothesis, the Efficient Market Hypothesis (EMH), or the absence of nonlinear structure. ATHENA strictly disclaims trading alpha or profitability claims.
 
-```text
-R001 Phase Status Breakdown:
---------------------------------------------------------------------------------
-Phase 1: Session Representation & Completeness Firewall ---> COMPLETE
-Phase 2: H1/H2 Statistical Engine --------------------------> IMPLEMENTED (Awaiting Human Approval)
-Phase 3: H3 Directional Persistence Engine -----------------> FROZEN
-Phase 4: H4 Range Expansion Engine -------------------------> FROZEN
-Phase 5: H5 Asian Range Breakout Engine --------------------> FROZEN
-Phase 6: Block Bootstrap & BCa Confidence Intervals --------> FROZEN
-Phase 7: Multiple-Testing & Robustness Engine --------------> FROZEN
-Phase 8: R001 Execution & Corpus Runner --------------------> FROZEN
-Phase 9: R001 Synthesis & Final Scientific Report ----------> FROZEN
-```
+### R002 — Intraday Session Volatility Hierarchy & Multi-Resolution Analysis
+- **Research Question**: *"Does normalized session volatility follow an invariant ranking (London > New York > Asian) across asset classes, and does this effect persist across candle aggregation resolutions and historical eras?"*
+- **Status**: **COMPLETE** — Scientifically closed under independent forensic audit ([`docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md`](docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md)) with verdict **`PASS WITH SCIENTIFIC QUALIFICATIONS`**.
+- **Scope & Methodology**: Executed in Mode B across 14 registered institutional Parquet datasets (11 primary confirmatory across 1m, 5m, 15m, 1h; 3 secondary 4H exploratory).
+  - **Primary Confirmatory Family ($M=33$)**: Step-down Holm-Bonferroni FWER adjustment at $\alpha=0.01$. 22/33 tests rejected the null hypothesis (11/11 London > Asian, 9/11 NY > Asian, 6/11 London vs NY).
+  - **Robustness Gates**: Gate 1 (4/4 symbol concordance), Gate 3 (50/50 chronological split), and Gate 4 (Lag-1 ATR daily regime terciles) passed.
+- **Scientific Qualifications**: Gate 2 is formally reclassified from an empirical test of physical "timeframe scale invariance" to a non-independent computational diagnostic of extremum consistency under candle discretization (session extrema over fixed 8-hour windows are mathematically invariant under aggregation when data is complete). 4H findings are directionally consistent secondary exploratory evidence. No claims of alpha or market prediction are made.
 
-### High-Level $H_1$ / $H_2$ Design
-- **$H_1$ (Session Volatility)**: Tests whether session volatility differs significantly across Asian, London, and New York sessions.
-  $$\text{NSR}_{s,i} = \frac{\text{High}_{s,i} - \text{Low}_{s,i}}{\text{Open}_{s,i}}$$
-  Evaluated across matched trading-day blocks using Kendall's W concordance, Friedman rank-sum ANOVA, and Holm-Bonferroni adjusted paired Wilcoxon signed-rank tests.
-- **$H_2$ (Directional Behavior)**: Tests intraday session directional efficiency using the Session Directional Efficiency Ratio ($\text{SDER}$).
-  $$\text{SDER}_{s,i} = \frac{|\text{Close}_{s,i} - \text{Open}_{s,i}|}{\text{High}_{s,i} - \text{Low}_{s,i}}$$
-
-For detailed scientific specifications and execution implementation plans, see:
-- [`docs/research/R001_MARKET_SESSION_STRUCTURE.md`](docs/research/R001_MARKET_SESSION_STRUCTURE.md)
-- [`docs/research/R001_EXECUTION_IMPLEMENTATION_PLAN.md`](docs/research/R001_EXECUTION_IMPLEMENTATION_PLAN.md)
-- [`docs/research/R001_EXECUTION_READINESS_AUDIT.md`](docs/research/R001_EXECUTION_READINESS_AUDIT.md)
+For detailed audit dossiers, see:
+- [`docs/research/R001_FINAL_SCIENTIFIC_AUDIT.md`](docs/research/R001_FINAL_SCIENTIFIC_AUDIT.md) & [`docs/research/R001_FINAL_SCIENTIFIC_SUMMARY.md`](docs/research/R001_FINAL_SCIENTIFIC_SUMMARY.md)
+- [`docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md`](docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md) & [`docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md`](docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md)
 
 ---
 
@@ -128,13 +123,21 @@ For detailed scientific specifications and execution implementation plans, see:
 
 ATHENA operates on an empirical MetaTrader 5 (MT5) historical corpus covering major currency pairs and spot Gold.
 
-- **Registered Corpus**: 18 out of 24 target datasets imported, validated, and registered.
-- **Symbols**: `XAUUSD` (Gold), `EURUSD`, `GBPUSD`, `USDJPY`
-- **Timeframes**: `M1`, `M5`, `M15`, `H1`, `H4` (`D1` excluded from intraday session inference)
-- **Data Invariants**:
-  - Raw CSV data is authoritative and immutable.
-  - Processed `.parquet` files are derived columnar stores verified by SHA256 hashes.
-  - Synthetic datasets are restricted exclusively to automated software unit testing.
+### Target Quantitative Research Corpus Matrix (24 Cells)
+The research corpus defines a 24-cell matrix across 4 symbols and 6 canonical timeframes, formally registered in `datasets/registry/registry.json` via `CorpusManifest`:
+
+| Symbol | M1 | M5 | M15 | H1 | H4 | D1 | Available / Intended |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **XAUUSD** | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 6 / 6 |
+| **EURUSD** | AVAILABLE | AVAILABLE | UNAVAILABLE | UNAVAILABLE | UNAVAILABLE | AVAILABLE | 3 / 6 |
+| **GBPUSD** | UNAVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 5 / 6 |
+| **USDJPY** | UNAVAILABLE | UNAVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 4 / 6 |
+| **Total** | 2 / 4 | 3 / 4 | 3 / 4 | 3 / 4 | 3 / 4 | 4 / 4 | **18 / 24** |
+
+- **Available Combinations (18 / 24)**: Backed by validated, immutable ZSTD Parquet tables and cryptographic SHA-256 checksums (`research_eligible: true`, ~5.8M rows total).
+- **Unavailable Combinations (6 / 24)**: Explicitly marked `SOURCE_EXPORT_MISSING` (`research_eligible: false`). These represent unpopulated broker exports (ENG-35) and are not software defects.
+- **Fail-Closed Research Safety Firewall**: `ResearchExecutionEngine` enforces `DatasetService.validate_for_research()`, immediately failing closed (`ResearchJobStatus.FAILED`) if an experiment targets an unavailable or zero-byte dataset, preventing empty statistics or silent proxy substitutions.
+- **Data Invariants**: Raw CSV data is authoritative and immutable; synthetic data is strictly restricted to automated unit tests. Zero synthetic or surrogate data is ever used in research.
 
 ---
 
@@ -244,10 +247,10 @@ Clone the repository and initialize the Python 3.12 virtual environment:
 # Navigate to workspace
 cd D:\Athena
 
-# Run full automated test suite (541 passed)
+# Run full automated test suite (665 passed)
 D:\Athena\.venv312\Scripts\python.exe -m pytest
 
-# Run strict type check (0 errors across 201 files)
+# Run strict type check (0 errors across 217 files)
 D:\Athena\.venv312\Scripts\python.exe -m mypy src --strict
 
 # Run linter
@@ -266,9 +269,9 @@ D:\Athena\.venv312\Scripts\python.exe -m uvicorn athena.workspace.server.app:cre
 
 ATHENA enforces strict quality gates across all commits. Code changes must pass unit testing, strict type checking, and linting before merge.
 
-- **Pytest Suite**: **541 passed**, 1 deselected, 2 warnings (100% pass rate)
-- **R001 Research Tests**: **47 research tests passed** covering data contracts, statistical reference cases, session builders, and hypothesis engines.
-- **Mypy Type Coverage**: **0 errors across 201 source files** (`mypy src --strict`).
+- **Pytest Suite**: **665 passed**, 1 deselected, 2 warnings (100% pass rate)
+- **Research Program Tests**: **155 research tests passed** covering data contracts, statistical reference cases, session builders, bootstrap estimators, and hypothesis engines.
+- **Mypy Type Coverage**: **0 errors across 217 source files** (`mypy src --strict`).
 - **Ruff Lint Coverage**: **0 errors** (`ruff check .`).
 
 ```powershell
@@ -315,7 +318,7 @@ ATHENA is deployed on private host infrastructure backed by Cloudflare Tunnel (`
 | Subsystem / Feature | Status | Notes |
 | :--- | :---: | :--- |
 | **Core Architecture** | **COMPLETE** | 9-Level layered design, Pydantic v2 configuration schemas |
-| **Dataset Platform** | **COMPLETE** | 18 MT5 datasets imported, SHA256 checksum contracts |
+| **Dataset Platform** | **COMPLETE** | 18 MT5 datasets imported, SHA256 checksums, formal 24-cell matrix |
 | **Experiment Platform** | **COMPLETE** | PipelineRunner, feature engineering, zero-leakage verification |
 | **Statistical Validation** | **COMPLETE** | PSR, DSR, CPCV, Walk-Forward, Monte Carlo engines |
 | **Campaign Manager** | **COMPLETE** | Multi-experiment grid search, atomic persistence |
@@ -323,22 +326,19 @@ ATHENA is deployed on private host infrastructure backed by Cloudflare Tunnel (`
 | **Scientist Integration** | **COMPLETE** | Grounded `EvidenceBundle`, Citation Validator, NVIDIA NIM provider |
 | **Autonomous Research Loop** | **COMPLETE** | Human-gated proposal-to-campaign dispatch bridge |
 | **Private Host Deployment** | **COMPLETE** | Uvicorn on 127.0.0.1:8000, Cloudflare Zero Trust |
-| **Backup & Recovery** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine |
-| **R001 Phase 1** | **COMPLETE** | Session representation & completeness firewall |
-| **R001 Phase 2** | **IMPLEMENTED** | $H_1$/$H_2$ Statistical Engine (Awaiting Human Approval) |
-| **R001 Phase 3–9** | **FROZEN** | Frozen pending Phase 2 sign-off |
+| **Backup & Recovery** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine with disk safeguards |
+| **Research Program (R001)** | **COMPLETE** | Market Session Structure (PASS WITH SCIENTIFIC QUALIFICATIONS) |
+| **Research Program (R002)** | **COMPLETE** | Session Volatility Hierarchy & Scale Invariance (PASS WITH SCIENTIFIC QUALIFICATIONS) |
 
 ---
 
 ## Roadmap
 
-1. **R001 Phase 2 Approval**: Obtain final human sign-off for the frozen $H_1$/$H_2$ statistical engine.
-2. **$H_3$/$H_4$ Statistical Engine**: Implement directional persistence and range expansion modules.
-3. **$H_5$ Asian Range Breakout Engine**: Build completed Asian range breakout classification engine.
-4. **Trading-Day Block Bootstrap**: Implement block return resampling with BCa confidence intervals.
-5. **Multiple-Testing & Robustness Matrix**: Apply cross-asset and multi-timeframe robustness evaluations.
-6. **R001 Corpus Execution**: Run inferential execution across the complete 18-dataset MT5 corpus.
-7. **R001 Final Report**: Publish complete scientific findings and research conclusions.
+1. **Independent Release Gate**: Complete independent final release, security, and governance audit prior to official `v1.0.0` tagging.
+2. **Institutional Data Feed Acquisition**: Acquire genuine MT5 broker exports for the 6 unavailable combinations (`EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m) under ENG-35.
+3. **Offsite Secondary Backup Replication**: Implement automated secondary offsite replication for `D:\Athena_Backups\` under ENG-31.
+4. **Remote Access Middleware Hardening**: Implement rate limiting and Cloudflare Access JWT header validation under ENG-32.
+5. **Scale-Dependent Volatility Estimator**: Build continuous sampling estimators (realized variance, signature plots) to complement fixed-window extremum diagnostics under ENG-34.
 
 ---
 
@@ -359,10 +359,11 @@ Scientific research specifications and system architecture designs are formally 
 - [`docs/01_Constitution.md`](docs/01_Constitution.md) — Core Engineering Directives & Non-Negotiable Rules
 - [`docs/02_Architecture.md`](docs/02_Architecture.md) — 9-Level Layered System Architecture Specifications
 
-### Research Program R001
-- [`docs/research/R001_MARKET_SESSION_STRUCTURE.md`](docs/research/R001_MARKET_SESSION_STRUCTURE.md) — Frozen Scientific Specification
-- [`docs/research/R001_EXECUTION_IMPLEMENTATION_PLAN.md`](docs/research/R001_EXECUTION_IMPLEMENTATION_PLAN.md) — Execution Adapter Implementation Plan
-- [`docs/research/R001_EXECUTION_READINESS_AUDIT.md`](docs/research/R001_EXECUTION_READINESS_AUDIT.md) — Execution Readiness Audit
+### Research Programs
+- [`docs/research/R001_FINAL_SCIENTIFIC_AUDIT.md`](docs/research/R001_FINAL_SCIENTIFIC_AUDIT.md) — R001 Post-Execution Forensic Audit
+- [`docs/research/R001_FINAL_SCIENTIFIC_SUMMARY.md`](docs/research/R001_FINAL_SCIENTIFIC_SUMMARY.md) — R001 Final Scientific Summary
+- [`docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md`](docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md) — R002 Post-Execution Forensic Audit
+- [`docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md`](docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md) — R002 Final Scientific Summary
 
 ### Operations & Deployment
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Private Host Deployment Guide
@@ -373,16 +374,16 @@ Scientific research specifications and system architecture designs are formally 
 - [`CHANGELOG.md`](CHANGELOG.md) — Complete Project Version History
 - [`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md) — Technical Debt & Audit Registry
 - [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md) — Architectural Decision Log
+- [`docs/FINAL_INTEGRATION_MATURITY_AUDIT.md`](docs/FINAL_INTEGRATION_MATURITY_AUDIT.md) — Final Integration & Maturity Audit Report
 
 ---
 
 ## Current Limitations
 
-- **Corpus Completeness**: 18 out of 24 target MT5 datasets are currently registered; 6 target datasets await acquisition.
+- **Corpus Availability**: 18 out of 24 target MT5 combinations are currently registered and research-eligible; 6 combinations await institutional broker export acquisition ([`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md) ENG-35).
 - **Offsite Disaster Recovery**: Backup engine currently targets local `D:\Athena_Backups\`; automated offsite USB/cloud replication is logged as an open item ([`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md) ENG-31).
 - **Hardware Resources**: Host environment operates within modest workstation compute allocations.
 - **WARP Remote Access Verification**: Client-side Cloudflare WARP network testing remains pending final remote device verification.
-- **R001 Empirical Findings**: Final inferential research conclusions have not yet been produced, pending human approval of Phase 2.
 
 ---
 

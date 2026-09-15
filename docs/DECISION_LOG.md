@@ -2,6 +2,20 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-15] DL-0034: Formalization of Dataset Corpus Availability States and Research Safety Firewall (BLK-03 / TASK-03)
+
+- **Context**: The Final Integration & Maturity Audit (`docs/FINAL_INTEGRATION_MATURITY_AUDIT.md`) identified issue `BLK-03 — MEDIUM`: ATHENA's 24-cell target research corpus (4 symbols × 6 timeframes) contained 18 valid MT5 datasets and 6 combinations with unpopulated 0-byte placeholders. ATHENA scientific governance strictly forbids synthetic data generation or arbitrary proxy substitutions, and requires that dataset availability be made machine-readable and fail-closed.
+- **Decision**:
+  - **Canonical 24-Cell Target Matrix**: Formally registered the authoritative 24-cell matrix in `datasets/registry/registry.json` via `CorpusManifest` (`version: 3.0`). Explicitly classified the 18 available datasets (`DS_000001` to `DS_000018`) as `status: AVAILABLE`, `research_eligible: true` backed by verified ZSTD Parquet tables and cryptographic SHA-256 hashes.
+  - **Formal Classification of 6 Missing Datasets**: Formally classified the 6 unavailable combinations (`EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m) as `status: UNAVAILABLE`, `reason: SOURCE_EXPORT_MISSING`, and `research_eligible: false`. Documented as pending real institutional broker exports (`TECHNICAL_DEBT.md` ENG-35), not software defects.
+  - **Fail-Closed Research Safety Firewall**: Introduced `DatasetUnavailableError` in `athena.core.exceptions`. Implemented `DatasetService.validate_for_research()` and enforced fail-closed validation in `ResearchExecutionEngine`: any experiment targeting an unavailable or missing dataset immediately transitions to `ResearchJobStatus.FAILED`, preventing empty statistics or silent substitutions.
+  - **Zero-Byte Ingestion Safeguard**: Enforced immediate rejection with `DataIngestionError` in `DatasetService.import_dataset` if an imported file is 0 bytes.
+  - **REST API & UI Inspector**: Exposed `GET /api/v1/datasets/corpus` and added interactive Target Corpus Matrix Inspector modal in `datasets.js` with real-time status badges.
+  - **Testing**: Added 11 unit/regression tests in `tests/unit/test_dataset_corpus_formalization.py`. All 665 repository tests pass cleanly (100% green); mypy strict clean (217 files); ruff check clean.
+- **Approval Status**: Implemented and ratified under TASK-03 mandate.
+
+---
+
 ### [2026-09-15] DL-0033: Workspace UI Placeholder View Cleanup & Live API Wiring (BLK-02 / TASK-02)
 
 - **Context**: The Final Integration & Maturity Audit (`docs/FINAL_INTEGRATION_MATURITY_AUDIT.md`) identified issue `BLK-02 — MEDIUM`: six auxiliary UI views in the ATHENA Workspace SPA (`artifacts.js`, `reports.js`, `comparison.js`, `compute.js`, `progress.js`, `search.js`) rendered static placeholder templates or simulated data. ATHENA's core engineering principle requires that "ATHENA must never look more complete than it actually is. A cleanly hidden unsupported capability is preferable to a beautiful fake feature."
