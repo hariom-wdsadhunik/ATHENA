@@ -642,16 +642,43 @@ Following human ratification of this dossier, R002 advances across five sequenti
   - Gate: Zero statistical anomalies on synthetic ground truth (PASSED)
             |
             v
-[ PHASE 3: PRE-FLIGHT AUDIT & REAL-CORPUS EXECUTION ] (PENDING HUMAN AUTHORIZATION)
-  - Formal human authorization for Mode B real-corpus execution
+[ PHASE 3: PRE-FLIGHT AUDIT & REAL-CORPUS EXECUTION ] (COMPLETED)
+  - Formal human authorization for Mode B real-corpus execution (AUTHORIZED)
   - Execute against verified Parquet datasets (M=33 confirmatory tests)
   - Deliverables: artifacts/r002_empirical_results.json, artifacts/r002_empirical_report.md
             |
             v
-[ PHASE 4: INDEPENDENT SCIENTIFIC AUDIT & CLOSURE ]
-  - Forensic post-execution scientific audit
-  - Documentation, Decision Log updates, release tagging (v0.2.0 / r002-complete)
+[ PHASE 4: INDEPENDENT SCIENTIFIC AUDIT & CLOSURE ] (COMPLETED)
+  - Independent post-execution scientific audit: PASS WITH SCIENTIFIC QUALIFICATIONS
+  - Final deliverables:
+    * docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md
+    * docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md
 ```
 
 ---
-*END OF ATHENA R002 METHODOLOGY DOSSIER — RATIFIED BY HUMAN — METHODOLOGY LOCKED*
+
+## 26. POST-EXECUTION SCIENTIFIC AUDIT QUALIFICATIONS & FINAL CLOSURE
+
+On 2026-09-15, an independent forensic scientific audit was concluded for the Mode B execution (`Execution ID: R002_MODE_B_1789443213`):
+- **Audit Deliverable**: [`docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md`](file:///D:/Athena/docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md)
+- **Final Summary Deliverable**: [`docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md`](file:///D:/Athena/docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md)
+- **Scientific Audit Verdict**: **PASS WITH SCIENTIFIC QUALIFICATIONS**
+
+### 26.1 Binding Scientific Qualifications
+
+1. **Gate 2 Interpretation (Multi-Resolution Extremum Consistency)**:
+   - The numerical calculation of Gate 2 (D-R002-11, D-R002-13) and its 100% concordance result remain valid and unchanged.
+   - However, the independent audit established that Normalized Session Range ($\text{NSR} = (\max(H) - \min(L)) / \text{Open}$) over fixed 8-hour windows is mathematically invariant under candle aggregation whenever data is complete.
+   - Therefore, Gate 2 is formally reclassified from an empirical test of physical "timeframe scale invariance" to a **non-independent computational diagnostic of extremum consistency under candle discretization**.
+2. **Secondary 4H Exploratory Bounds**:
+   - The 3 4H datasets ($M=9$ tests) remain quarantined from the confirmatory Holm family.
+   - Results are directionally consistent with finer-resolution data, but constitute secondary exploratory evidence rather than confirmatory proof of macroscopic scale invariance.
+3. **DEF-R002-04 (Day-0 ATR Boundary Initialization)**:
+   - Day $i=0$ ATR fallback uses contemporaneous $TR_0$ as a single boundary condition (< 0.2% of sample). This is retained without retroactive data perturbation. Future programs will employ pre-sample causal warm-up.
+4. **Epistemological Claim Firewall**:
+   - Trading strategy profitability, directional predictability, commercial alpha, and market efficiency claims remain strictly untestable from observational range data and are explicitly excluded from R002 findings.
+
+With all 16 governance decisions (`D-R002-01` through `D-R002-16`) upheld and post-execution qualifications formally recorded, **ATHENA Research Program R002 is scientifically concluded**.
+
+---
+*END OF ATHENA R002 METHODOLOGY DOSSIER — RATIFIED BY HUMAN — SCIENTIFICALLY CONCLUDED*

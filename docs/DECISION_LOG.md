@@ -2,6 +2,19 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-15] DL-0032: R002 Empirical Study Closure & Independent Scientific Audit Ratification
+
+- **Context**: The real-corpus empirical execution of ATHENA Research Program R002 (*Intraday Session Volatility Hierarchy, Directional Pairwise Contrasts, and Scale Invariance Across Asset Classes*) was completed in Mode B on authorized commit `1619a6452af1d854eb2fe09b3f327408f305c1e9` (`Execution ID: R002_MODE_B_1789443213`). An independent forensic post-execution scientific audit was conducted to verify data isolation, test mathematics, multiple-testing governance, and inferential claim boundaries.
+- **Decision**:
+  - **Empirical Execution & Independent Replication Verified**: All 14 registered Parquet datasets (4 XAUUSD, 2 EURUSD, 3 GBPUSD, 2 USDJPY confirmatory; 3 4H secondary) were processed with 100% cryptographic integrity. Recomputed all 33 confirmatory hypothesis tests, all 9 secondary 4H tests, the step-down Holm-Bonferroni adjustment, and all 4 robustness gates directly from raw Parquet with zero discrepancies.
+  - **Confirmatory Findings ($M=33, \alpha=0.01$)**: 22 / 33 tests reject the null hypothesis at $p_{\text{adj}} < 0.01$. London > Asian is significant across 11/11 datasets (100%); NY > Asian is significant in 9/11 datasets; London vs NY is significant in 6/11 datasets.
+  - **Gate 2 Scientific Qualification (Multi-Resolution Extremum Consistency)**: Formally reclassified Gate 2 from an empirical test of physical "timeframe scale invariance" to a non-independent computational diagnostic of extremum consistency under candle aggregation. Confirmed that session extrema $(\max(H), \min(L), \text{Open})$ over fixed 8-hour windows are mathematically invariant across 1M, 5M, 15M, and 1H candles when data is complete. Gate 2 PASS is retained as a computational consistency check, not independent empirical evidence of market scale invariance.
+  - **Secondary 4H Exploratory Bounds**: Softened narrative claims regarding 4H data from "proving macroscopic session range stability" to "directionally consistent secondary exploratory evidence." Preserved 4H isolation outside the primary Holm family.
+  - **Defect Registry & Future Improvements**: Logged DEF-R002-04 (Day-0 ATR contemporaneous fallback) as a future pre-sample warm-up improvement.
+  - **Scientific Claim Firewall**: Maintained strict exclusion of trading alpha, commercial profitability, directional predictability, and market efficiency claims.
+  - **Audit Verdict & Program Conclusion**: Formally accepted independent scientific audit verdict: **`PASS WITH SCIENTIFIC QUALIFICATIONS`** (`docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md`), published final research summary (`docs/research/R002_FINAL_SCIENTIFIC_SUMMARY.md`), and scientifically concluded Research Program R002.
+- **Approval Status**: Ratified and scientifically concluded under human governance.
+
 ---
 
 ### [2026-09-14] DL-0029: R001 Empirical Study Closure & Scientific Audit Ratification
