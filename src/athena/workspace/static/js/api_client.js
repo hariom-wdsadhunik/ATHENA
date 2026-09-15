@@ -164,4 +164,38 @@ class AthenaApiClient {
     }
 }
 
-window.apiClient = new AthenaApiClient();
+export const apiClient = new AthenaApiClient();
+if (typeof window !== 'undefined') {
+    window.apiClient = apiClient;
+}
+
+export const api = {
+    get: async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) {
+            const err = new Error(`HTTP ${res.status}: ${res.statusText}`);
+            try {
+                err.data = await res.json();
+            } catch (_) {}
+            throw err;
+        }
+        return await res.json();
+    },
+    post: async (url, body) => {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+            const err = new Error(`HTTP ${res.status}: ${res.statusText}`);
+            try {
+                err.data = await res.json();
+            } catch (_) {}
+            throw err;
+        }
+        return await res.json();
+    },
+};
+
+export { AthenaApiClient };

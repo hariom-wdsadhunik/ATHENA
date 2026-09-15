@@ -283,8 +283,8 @@ The following register details all identified issues, their impact, and whether 
 
 | ID | Area | Severity | Finding | Evidence | Impact | Required Action | Blocks v1.0? |
 |:---:|:---:|:---:|---|---|---|---|:---:|
-| **BLK-01** | Testing / Deployment | **HIGH** | `test_backup_restore.py` fails 4 tests on systems where the system temp drive has < 2 GB free. | `backup_athena.ps1:51` fails with `Required: 2 GB, Available: 1741.55 MB`. | `pytest -q` returns exit code 1 in standard environments with low C: drive space. | Make min disk space check configurable in test mode or target D: drive temp. | **YES** |
-| **BLK-02** | Frontend / UI | **MEDIUM** | 6 secondary SPA tabs (`artifacts`, `reports`, `comparison`, `compute`, `progress`, `search`) render static placeholder templates. | `static/js/components/artifacts.js` (28 lines), `reports.js` (31 lines), etc. | Users navigating to secondary tabs see static mockup text instead of live API data. | Wire components to backend endpoints or hide placeholder nav items in v1.0. | **NO** |
+| **BLK-01** | Testing / Deployment | **HIGH** | `test_backup_restore.py` fails 4 tests on systems where the system temp drive has < 2 GB free. *(RESOLVED in TASK-01)* | `backup_athena.ps1:51` fails with `Required: 2 GB, Available: 1741.55 MB`. | `pytest -q` returns exit code 1 in standard environments with low C: drive space. | Parameterized `-MinFreeSpaceGB` safeguard in test mode. (Resolved: 650/650 passed) | **RESOLVED** |
+| **BLK-02** | Frontend / UI | **MEDIUM** | 6 secondary SPA tabs (`artifacts`, `reports`, `comparison`, `compute`, `progress`, `search`) render static placeholder templates. *(RESOLVED in TASK-02)* | `static/js/components/artifacts.js` (28 lines), `reports.js` (31 lines), etc. | Users navigating to secondary tabs see static mockup text instead of live API data. | Wired components to live REST/WS endpoints; removed fake compute meters and cleaned navigation. (Resolved: 654/654 passed) | **RESOLVED** |
 | **BLK-03** | Dataset Management | **MEDIUM** | 6 of 24 symbol-timeframe combinations in MT5 matrix are 0-byte placeholders on disk. | `EURUSD` M15/H1/H4, `GBPUSD` M1, `USDJPY` M1/M5 are 0 bytes. | 18/24 datasets available; multi-symbol matrix is partially incomplete. | Supply missing raw MT5 exports or formally mark them as excluded in registry. | **NO** |
 | **BLK-04** | Architecture | **LOW** | Dual dataset registries coexist (`athena.data` YAML vs `athena.datasets` JSON). | `data/registry/registry.py` vs `datasets/registry.py`. | Slight developer confusion over canonical registry. | Document architectural boundary (documented in `MT5_DATASET_CORPUS_AUDIT.md`). | **NO** |
 | **BLK-05** | Technical Debt | **MEDIUM** | Technical debt items `ENG-11`, `ENG-12`, `ENG-13`, `ENG-31`, `ENG-32`, `ENG-33`, `ENG-34` logged as Open. | `TECHNICAL_DEBT.md` lines 22–45. | Backlog items pending future minor iterations. | Prioritize and schedule for post-v1.0 releases. | **NO** |
@@ -317,25 +317,31 @@ However, tagging `v1.0` requires that the automated test suite execute 100% gree
 
 Before applying the `v1.0.0` release tag, execute the following ordered closure tasks:
 
-### TASK-01: Parameterize / Fix Disk Space Safeguard in `test_backup_restore.py`
+### TASK-01: Parameterize / Fix Disk Space Safeguard in `test_backup_restore.py` [COMPLETED]
+- **Status**: **COMPLETED** (Commit `d5514fe04dbf55db117173db4586fe0fbbdf98b7`)
 - **Objective**: Ensure `tests/unit/test_backup_restore.py` passes 100% cleanly on any drive or temp configuration.
 - **Why Required**: Resolves `BLK-01`. Automated test suite must exit code 0.
-- **Files Likely Affected**:
-  - `scripts/backup_athena.ps1` (support `-MinFreeSpaceGB 0` or `-SkipSpaceCheck` parameter for test environments)
-  - `tests/unit/test_backup_restore.py` (pass flag or point `tmp_path` to D: drive)
-- **Dependencies**: None.
-- **Risk**: Extremely Low.
-- **Acceptance Criteria**: `pytest tests/unit/test_backup_restore.py` passes 4/4 tests cleanly.
+- **Files Affected**:
+  - `scripts/backup_athena.ps1`
+  - `tests/unit/test_backup_restore.py`
+- **Result**: `pytest -q` passed with 650 passed, 1 deselected.
 
-### TASK-02: UI Placeholder View Cleanup / Polish
+### TASK-02: UI Placeholder View Cleanup / Polish [COMPLETED]
+- **Status**: **COMPLETED**
 - **Objective**: Clean up or wire the 6 secondary UI placeholder views (`artifacts`, `reports`, `comparison`, `compute`, `progress`, `search`).
 - **Why Required**: Resolves `BLK-02`. Eliminates dead UI routes in the production workspace SPA.
-- **Files Likely Affected**:
-  - `src/athena/workspace/static/js/components/*.js`
+- **Files Affected**:
   - `src/athena/workspace/static/index.html`
-- **Dependencies**: None.
-- **Risk**: Very Low.
-- **Acceptance Criteria**: Secondary views either fetch live backend data (e.g. `/api/v1/reports/*`, `/api/v1/storage/*`) or are cleanly marked as upcoming modules without confusing the user.
+  - `src/athena/workspace/static/js/api_client.js`
+  - `src/athena/workspace/static/js/ws.js`
+  - `src/athena/workspace/static/js/components/comparison.js`
+  - `src/athena/workspace/static/js/components/compute.js`
+  - `src/athena/workspace/static/js/components/reports.js`
+  - `src/athena/workspace/static/js/components/artifacts.js`
+  - `src/athena/workspace/static/js/components/progress.js`
+  - `src/athena/workspace/static/js/components/search.js`
+  - `tests/unit/test_workspace_ui.py`
+- **Result**: All 6 views wired or cleanly de-emphasized. Full pytest passed 654 passed, 1 deselected. Mypy strict clean. Ruff clean.
 
 ### TASK-03: MT5 Corpus Matrix Registry Status Formalization
 - **Objective**: Formally register the status of the 6 missing 0-byte MT5 files in `datasets/registry/registry.json`.

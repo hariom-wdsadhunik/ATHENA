@@ -2,6 +2,23 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-15] DL-0033: Workspace UI Placeholder View Cleanup & Live API Wiring (BLK-02 / TASK-02)
+
+- **Context**: The Final Integration & Maturity Audit (`docs/FINAL_INTEGRATION_MATURITY_AUDIT.md`) identified issue `BLK-02 — MEDIUM`: six auxiliary UI views in the ATHENA Workspace SPA (`artifacts.js`, `reports.js`, `comparison.js`, `compute.js`, `progress.js`, `search.js`) rendered static placeholder templates or simulated data. ATHENA's core engineering principle requires that "ATHENA must never look more complete than it actually is. A cleanly hidden unsupported capability is preferable to a beautiful fake feature."
+- **Decision**:
+  - **`comparison.js` (Wired)**: Eliminated hardcoded experiments (`EXP_0001`, `EXP_0002`) and fabricated Sharpe/DSR numbers. Wired to live endpoints: fetches available experiments from `/api/v1/experiments` with multi-select checkboxes and calls `POST /api/v1/experiments/compare` to render real side-by-side metric tables and identify the best performer.
+  - **`compute.js` (De-emphasized / Honest Informational View)**: Eliminated fake trial capacity and thread allocation meters ("100 Trials", "18/100"). ATHENA has no compute budgeting API. Removed `#/compute` link from sidebar navigation (`index.html`). Replaced view content with an honest informational description of the private local host execution model.
+  - **`reports.js` (Wired)**: Replaced static text and formulas with real report fetching. Connects to `/api/v1/experiments` to populate an experiment selector, toggles between Executive Markdown Report (`/api/v1/reports/markdown/{id}`) and Visual HTML Tearsheet (`/api/v1/reports/tearsheet/{id}`), and supports local report downloads.
+  - **`artifacts.js` (Wired)**: Replaced static directory path strings with live storage endpoints. Lists real on-disk artifact files from `/api/v1/storage/artifacts/{id}`, streams file previews (JSON, MD, Parquet metadata) via `/view`, and provides a live "Verify Checksums" button calling `/api/v1/storage/verify/{id}` with SHA-256 and reproducibility validation.
+  - **`progress.js` (Wired)**: Replaced static mockup log entries with live WebSocket event streaming. Enhanced `wsClient` in `ws.js` with listener subscription (`subscribe(fn)`), dynamic event logging, connection state badges, ping server controls, and clear stream capabilities.
+  - **`search.js` (Wired)**: Wired search input to debounced live querying against `/api/v1/experiments?query=...`, rendering real matching experiments with metrics and direct navigation links.
+  - **Navigation Polish**: Removed duplicate `#/campaigns` entry ("Campaign Dashboard" line 120) and removed unsupported `#/compute` link from the sidebar in `index.html`.
+  - **Client Export Fix**: Exported `api` (`get`, `post`), `apiClient`, and `AthenaApiClient` from `src/athena/workspace/static/js/api_client.js` to eliminate runtime module import errors across workspace components.
+  - **Testing**: Added 4 unit tests in `tests/unit/test_workspace_ui.py` asserting clean component serving, absence of forbidden fake placeholder strings, navigation deduplication, and client exports. Full test suite passes 654/654 (1 deselected); mypy strict clean (217 files); ruff check clean; git diff --check clean.
+- **Approval Status**: Implemented and ratified under TASK-02 mandate.
+
+---
+
 ### [2026-09-15] DL-0032: R002 Empirical Study Closure & Independent Scientific Audit Ratification
 
 - **Context**: The real-corpus empirical execution of ATHENA Research Program R002 (*Intraday Session Volatility Hierarchy, Directional Pairwise Contrasts, and Scale Invariance Across Asset Classes*) was completed in Mode B on authorized commit `1619a6452af1d854eb2fe09b3f327408f305c1e9` (`Execution ID: R002_MODE_B_1789443213`). An independent forensic post-execution scientific audit was conducted to verify data isolation, test mathematics, multiple-testing governance, and inferential claim boundaries.

@@ -62,6 +62,40 @@ class TestStaticAssets:
         assert response.status_code == 200
         assert "export class ShortcutManager" in response.text
 
+    def test_js_api_client_asset_endpoint(self, client: TestClient) -> None:
+        response = client.get("/js/api_client.js")
+        assert response.status_code == 200
+        assert "export const api" in response.text
+        assert "export { AthenaApiClient }" in response.text
+
+    def test_js_ws_asset_endpoint(self, client: TestClient) -> None:
+        response = client.get("/js/ws.js")
+        assert response.status_code == 200
+        assert "subscribe(fn)" in response.text
+
+    def test_cleaned_placeholder_components_served(self, client: TestClient) -> None:
+        components = [
+            ("comparison.js", "renderComparisonView", "EXP_0001 (MeanReversion)"),
+            ("compute.js", "renderComputeView", "Total Trial Capacity"),
+            ("reports.js", "renderReportsView", "DSR = PSR(SR*, N"),
+            ("artifacts.js", "renderArtifactsView", "artifacts/catalog/registry.json"),
+            ("progress.js", "renderProgressView", "[INFO] Subscribed to ws://localhost:8000/ws/events"),
+            ("search.js", "renderSearchView", "Type a query above or press"),
+        ]
+        for filename, expected_fn, forbidden_fake in components:
+            resp = client.get(f"/js/components/{filename}")
+            assert resp.status_code == 200, f"Failed to serve {filename}"
+            assert expected_fn in resp.text, f"{expected_fn} not found in {filename}"
+            assert forbidden_fake not in resp.text, f"Forbidden fake placeholder text still present in {filename}"
+
+    def test_index_navigation_cleaned(self, client: TestClient) -> None:
+        response = client.get("/")
+        assert response.status_code == 200
+        # Unsupported compute tab removed from sidebar navigation
+        assert 'href="#/compute"' not in response.text
+        # Duplicate campaigns link removed (should only appear once in sidebar)
+        assert response.text.count('href="#/campaigns"') == 1
+
 
 class TestWebSocketManager:
     def test_ws_manager_singleton(self) -> None:
