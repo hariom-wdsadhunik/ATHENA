@@ -41,9 +41,10 @@ PROPOSED ENGINEERING TARGETS:
 To trigger a byte-preserving atomic snapshot:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\backup_athena.ps1 -RepoRoot "D:\Athena" -BackupRoot "D:\Athena_Backups" -RetentionCount 7
+powershell -ExecutionPolicy Bypass -File .\scripts\backup_athena.ps1 -RepoRoot "D:\Athena" -BackupRoot "D:\Athena_Backups" -RetentionCount 7 [-MinFreeSpaceGB 2.0]
 ```
 
+- Enforces a default 2.0 GB free disk space safeguard on the target backup drive (can be explicitly set to `-MinFreeSpaceGB 0` in isolated test environments).
 - Creates a 2-phase staging directory under `D:\Athena_Backups\.staging\<backup-id>`.
 - Calculates SHA256 hashes for source files and compressed archives (`datasets.zip`, `artifacts.zip`).
 - Atomically finalizes the snapshot into `D:\Athena_Backups\snapshots\<backup-id>\`.

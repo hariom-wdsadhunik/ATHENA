@@ -108,6 +108,8 @@ def test_backup_execution_and_manifest(fake_repo: Path, backup_root: Path) -> No
         str(backup_root),
         "-RetentionCount",
         "7",
+        "-MinFreeSpaceGB",
+        "0",
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     assert res.returncode == 0, f"Backup failed: {res.stderr}\nSTDOUT: {res.stdout}"
@@ -165,6 +167,8 @@ def test_restore_verification_and_isolated_extraction(fake_repo: Path, backup_ro
             str(fake_repo),
             "-BackupRoot",
             str(backup_root),
+            "-MinFreeSpaceGB",
+            "0",
         ],
         capture_output=True,
         text=True,
@@ -235,6 +239,8 @@ def test_corrupted_archive_rejection(fake_repo: Path, backup_root: Path) -> None
             str(fake_repo),
             "-BackupRoot",
             str(backup_root),
+            "-MinFreeSpaceGB",
+            "0",
         ],
         capture_output=True,
         text=True,
@@ -286,6 +292,8 @@ def test_retention_policy_pruning(fake_repo: Path, backup_root: Path) -> None:
                 str(backup_root),
                 "-RetentionCount",
                 "2",
+                "-MinFreeSpaceGB",
+                "0",
             ],
             capture_output=True,
             text=True,
@@ -294,3 +302,51 @@ def test_retention_policy_pruning(fake_repo: Path, backup_root: Path) -> None:
 
     snaps = list((backup_root / "snapshots").glob("ATHENA_BACKUP_*"))
     assert len(snaps) <= 2, f"Expected retention to keep max 2 snapshots, found {len(snaps)}"
+
+
+@skip_if_no_powershell
+def test_disk_space_safeguard_enforcement_and_override(fake_repo: Path, backup_root: Path) -> None:
+    """Verify disk space safeguard fails closed under excessive/insufficient space and permits explicit test override."""
+    assert BACKUP_SCRIPT.is_file(), f"backup_athena.ps1 missing at {BACKUP_SCRIPT}"
+
+    # 1. Proactive fail-closed test: excessive threshold must fail
+    res_excess = subprocess.run(
+        [
+            POWERSHELL_BIN,
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(BACKUP_SCRIPT),
+            "-RepoRoot",
+            str(fake_repo),
+            "-BackupRoot",
+            str(backup_root),
+            "-MinFreeSpaceGB",
+            "999999",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_excess.returncode != 0, "Backup must fail when required space exceeds available disk space"
+    assert "Insufficient disk space on backup target drive" in res_excess.stderr
+    assert "Required: 999999 GB" in res_excess.stderr
+
+    # 2. Test override: -MinFreeSpaceGB 0 must succeed
+    res_override = subprocess.run(
+        [
+            POWERSHELL_BIN,
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            str(BACKUP_SCRIPT),
+            "-RepoRoot",
+            str(fake_repo),
+            "-BackupRoot",
+            str(backup_root),
+            "-MinFreeSpaceGB",
+            "0",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res_override.returncode == 0, f"Override failed: {res_override.stderr}"

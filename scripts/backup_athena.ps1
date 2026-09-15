@@ -17,6 +17,10 @@
 .PARAMETER RetentionCount
     Maximum number of valid snapshots to retain (Default: 7).
 
+.PARAMETER MinFreeSpaceGB
+    Minimum free disk space required on backup target drive in GB (Default: 2.0).
+    Can be explicitly set to 0 in isolated test environments to bypass disk checks.
+
 .EXAMPLE
     .\scripts\backup_athena.ps1 -RepoRoot "D:\Athena" -BackupRoot "D:\Athena_Backups"
 #>
@@ -25,7 +29,8 @@
 param (
     [string]$RepoRoot = "D:\Athena",
     [string]$BackupRoot = "D:\Athena_Backups",
-    [int]$RetentionCount = 7
+    [int]$RetentionCount = 7,
+    [double]$MinFreeSpaceGB = 2.0
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,16 +45,19 @@ if (-not (Test-Path $RepoRoot)) {
     exit 1
 }
 
-# Disk Space Safeguard (Require at least 2 GB free on target drive)
-$backupDrive = (Get-Item $BackupRoot -ErrorAction SilentlyContinue).PSDrive
-if ($null -eq $backupDrive) {
-    $driveLetter = [System.IO.Path]::GetPathRoot($BackupRoot).Substring(0, 1)
-    $backupDrive = Get-PSDrive $driveLetter -ErrorAction SilentlyContinue
-}
-if ($null -ne $backupDrive -and $backupDrive.Free -lt 2GB) {
-    $freeMb = [math]::round($backupDrive.Free / 1MB, 2)
-    Write-Error "Insufficient disk space on backup target drive. Required: 2 GB, Available: $freeMb MB"
-    exit 1
+# Disk Space Safeguard (Require at least $MinFreeSpaceGB GB free on target drive)
+if ($MinFreeSpaceGB -gt 0) {
+    $minFreeBytes = [int64]($MinFreeSpaceGB * 1GB)
+    $backupDrive = (Get-Item $BackupRoot -ErrorAction SilentlyContinue).PSDrive
+    if ($null -eq $backupDrive) {
+        $driveLetter = [System.IO.Path]::GetPathRoot($BackupRoot).Substring(0, 1)
+        $backupDrive = Get-PSDrive $driveLetter -ErrorAction SilentlyContinue
+    }
+    if ($null -ne $backupDrive -and $backupDrive.Free -lt $minFreeBytes) {
+        $freeMb = [math]::round($backupDrive.Free / 1MB, 2)
+        Write-Error "Insufficient disk space on backup target drive. Required: $MinFreeSpaceGB GB, Available: $freeMb MB"
+        exit 1
+    }
 }
 
 # Timestamp and Backup ID
