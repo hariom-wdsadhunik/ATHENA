@@ -8,7 +8,7 @@ version = "2.0.0"
 description = "ATHENA v2 — Quantitative Research Laboratory"
 readme = "docs/00_README.md"
 requires-python = ">=3.11,<3.15"
-license = {text = "Proprietary / Institutional"}
+license = {text = "MIT"}
 authors = [
     {name = "ATHENA Quantitative Research Team"}
 ]

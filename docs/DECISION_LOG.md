@@ -2,6 +2,17 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-16] DL-0035: Alignment of Repository Licensing Metadata to MIT License (TASK-05)
+
+- **Context**: The Independent Final Release, Security, and Governance Audit identified an inconsistency between the root `LICENSE` file (which grants the MIT License, matched by `CITATION.cff` and `README.md`) and `pyproject.toml` (which declared `license = {text = "Proprietary / Institutional"}`). This created an ambiguous repository licensing declaration prior to v1.0 release tagging.
+- **Decision**:
+  - **Authoritative License Determination**: Confirmed from repository historical evidence that the MIT License has been the intended and granted open-source license since the initial commit (`67041368eb130eb7552869a028679f9dd012fbca`), as documented by `LICENSE`, `CITATION.cff` (`license: MIT`), and `README.md` (`![License](https://img.shields.io/badge/license-MIT-green.svg)` and Section 14). The `pyproject.toml` entry was an unaligned initial project scaffolding placeholder.
+  - **Minimum Necessary Change**: Aligned `pyproject.toml` PEP 621 license field to `license = {text = "MIT"}`.
+  - **Zero Code or Research Impact**: No source code, research models, datasets, or dependencies were altered.
+- **Approval Status**: Implemented and ratified under TASK-05 mandate.
+
+---
+
 ### [2026-09-15] DL-0034: Formalization of Dataset Corpus Availability States and Research Safety Firewall (BLK-03 / TASK-03)
 
 - **Context**: The Final Integration & Maturity Audit (`docs/FINAL_INTEGRATION_MATURITY_AUDIT.md`) identified issue `BLK-03 — MEDIUM`: ATHENA's 24-cell target research corpus (4 symbols × 6 timeframes) contained 18 valid MT5 datasets and 6 combinations with unpopulated 0-byte placeholders. ATHENA scientific governance strictly forbids synthetic data generation or arbitrary proxy substitutions, and requires that dataset availability be made machine-readable and fail-closed.
