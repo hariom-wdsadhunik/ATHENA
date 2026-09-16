@@ -3,11 +3,11 @@
 > **ATHENA is a research-first quantitative experimentation platform designed for systematically testing market-structure hypotheses on historical market data.**
 
 [![CI Build](https://github.com/ATHENA-Research-Lab/ATHENA/actions/workflows/ci.yml/badge.svg)](https://github.com/ATHENA-Research-Lab/ATHENA/actions)
-![Version](https://img.shields.io/badge/version-v1.0--candidate-blue.svg)
+![Version](https://img.shields.io/badge/version-v1.0.0-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)
 ![Architecture](https://img.shields.io/badge/architecture-9--Level%20Layered-orange.svg)
-![Status](https://img.shields.io/badge/status-Release--Ready%20Candidate-success.svg)
+![Status](https://img.shields.io/badge/status-Released-success.svg)
 
 ---
 
@@ -76,7 +76,7 @@ The LLM Scientist acts strictly as an **evidence interpreter** and **research pr
 
 Scientific integrity is the core foundational principle of ATHENA. Every component is engineered to prevent self-deception, backtest overfitting, look-ahead bias, and false discovery.
 
-- **Empirical Data Only**: Production research conclusions must come from validated, registered empirical market datasets. Synthetic data is strictly restricted to software unit tests.
+- **Empirical Data vs. Deterministic Test Fixtures**: Production research conclusions are derived strictly from validated, registered empirical market datasets stored in local institutional MT5 Parquet storage (`datasets/parquet/`), protected by cryptographic SHA-256 integrity and excluded from git tracking. Automated CI environments execute strictly against isolated, deterministic test fixtures (`tmp_path`). Test fixtures never enter the production dataset catalog, are never used in empirical research programs (R001/R002), and CI makes no claim of possessing the private empirical research corpus. Physical corpus validation is explicitly partitioned under the `@pytest.mark.corpus` test marker for dedicated local research environments.
 - **Immutable Raw Data**: Raw MT5 CSV source files are read-only and immutable. Derived `.parquet` tables are tagged with SHA256 content hashes.
 - **Deterministic Reproducibility**: Experiments use fixed random seeds, frozen Pydantic schemas, and explicit versioning to guarantee bitwise reproducible outputs.
 - **No Silent Exception Swallowing**: All data parsing, calculation, and model execution steps fail closed with context-wrapped exceptions.

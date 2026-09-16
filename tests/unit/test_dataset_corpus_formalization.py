@@ -40,16 +40,59 @@ def api_client() -> Generator[TestClient, None, None]:
         datasets_route_module.service = orig_service
 
 
-def test_available_dataset_accepted_and_research_eligible(service: DatasetService) -> None:
-    """Verify an available valid dataset is accepted by research validation."""
-    meta = service.validate_for_research("DS_000001")
+@pytest.fixture
+def isolated_test_dataset(tmp_path: Path) -> tuple[DatasetService, str]:
+    """Provide an isolated DatasetService with a deterministic test dataset fixture."""
+    svc = DatasetService(base_dir=tmp_path)
+    sample_csv = tmp_path / "sample_test.csv"
+    lines = [
+        "<DATE>\t<TIME>\t<OPEN>\t<HIGH>\t<LOW>\t<CLOSE>\t<TICKVOL>\t<VOL>\t<SPREAD>\n",
+        "2026.01.01\t10:00:00\t1.0850\t1.0860\t1.0845\t1.0855\t150\t150000\t10\n",
+        "2026.01.01\t10:01:00\t1.0855\t1.0870\t1.0850\t1.0865\t200\t200000\t10\n",
+        "2026.01.01\t10:02:00\t1.0865\t1.0880\t1.0860\t1.0875\t180\t180000\t10\n",
+    ]
+    sample_csv.write_text("".join(lines), encoding="utf-8")
+    meta = svc.import_dataset(
+        source_path=sample_csv,
+        symbol="XAUUSD",
+        timeframe="1m",
+        asset_class="metals",
+        broker="MetaTrader 5",
+        notes="Deterministic software test fixture only",
+    )
+    return svc, meta.dataset_id
+
+
+def test_available_dataset_accepted_and_research_eligible(
+    isolated_test_dataset: tuple[DatasetService, str],
+) -> None:
+    """Verify an available valid dataset is accepted by research validation using a test fixture."""
+    svc, ds_id = isolated_test_dataset
+    meta = svc.validate_for_research(ds_id)
     assert isinstance(meta, DatasetMetadata)
-    assert meta.dataset_id == "DS_000001"
+    assert meta.dataset_id == ds_id
     assert meta.symbol == "XAUUSD"
     assert meta.timeframe == "1m"
     assert meta.status == DatasetAvailabilityStatus.AVAILABLE
     assert meta.research_eligible is True
-    assert meta.rows > 0
+    assert meta.rows == 3
+
+
+def test_available_dataset_storage_missing_fails_closed(
+    isolated_test_dataset: tuple[DatasetService, str],
+) -> None:
+    """Verify validate_for_research fails closed with DatasetUnavailableError when storage file is missing."""
+    svc, ds_id = isolated_test_dataset
+    meta = svc.get_dataset(ds_id)
+    assert meta is not None
+    parquet_path = svc.storage.base_dir / meta.parquet_file
+    parquet_path.unlink()
+
+    with pytest.raises(DatasetUnavailableError) as exc_info:
+        svc.validate_for_research(ds_id)
+
+    assert exc_info.value.context["reason"] == "STORAGE_FILE_EMPTY_OR_MISSING"
+    assert exc_info.value.context["status"] == DatasetAvailabilityStatus.CORRUPT.value
 
 
 def test_unavailable_dataset_rejected_by_firewall(service: DatasetService) -> None:
@@ -148,8 +191,8 @@ def test_research_execution_firewall_fails_closed_on_unavailable_dataset() -> No
     assert "firewall rejected" in (final_job.progress.error_message or "")
 
 
-def test_all_18_valid_datasets_remain_valid(service: DatasetService) -> None:
-    """Verify all 18 canonical datasets (DS_000001 through DS_000018) are present and valid."""
+def test_all_18_canonical_registry_metadata_valid(service: DatasetService) -> None:
+    """Verify all 18 canonical datasets (DS_000001 through DS_000018) in registry are AVAILABLE and eligible."""
     for i in range(1, 19):
         ds_id = f"DS_{i:06d}"
         meta = service.get_dataset(ds_id)
@@ -158,19 +201,37 @@ def test_all_18_valid_datasets_remain_valid(service: DatasetService) -> None:
         assert meta.research_eligible is True
         assert meta.rows > 0
 
-        # Physical files verification
+
+@pytest.mark.corpus
+def test_all_18_production_datasets_physically_present(service: DatasetService) -> None:
+    """Verify all 18 physical Parquet and raw CSV files exist in the local research environment.
+
+    This empirical research corpus verification requires the private MT5 export files
+    and is intended for local developer / research execution, not clean CI checkout.
+    """
+    for i in range(1, 19):
+        ds_id = f"DS_{i:06d}"
+        meta = service.get_dataset(ds_id)
+        assert meta is not None, f"Dataset {ds_id} not found in registry"
         parquet_path = service.storage.base_dir / meta.parquet_file
         raw_path = service.storage.base_dir / meta.source_file
-        assert parquet_path.is_file() and parquet_path.stat().st_size > 0
-        assert raw_path.is_file() and raw_path.stat().st_size > 0
+        assert parquet_path.is_file() and parquet_path.stat().st_size > 0, (
+            f"Physical Parquet file missing or empty for {ds_id}: {parquet_path}"
+        )
+        assert raw_path.is_file() and raw_path.stat().st_size > 0, (
+            f"Physical raw CSV file missing or empty for {ds_id}: {raw_path}"
+        )
 
 
-def test_r001_and_r002_dataset_references_unchanged() -> None:
+def test_r001_and_r002_dataset_references_unchanged(
+    isolated_test_dataset: tuple[DatasetService, str],
+) -> None:
     """Verify R001 data contract and R002 dataset constant sets are unchanged."""
-    # R001 contract verification
-    r001_contract = R001DataContract()
-    ref = r001_contract.verify_dataset("DS_000001", expected_symbol="XAUUSD")
-    assert ref.dataset_id == "DS_000001"
+    # R001 contract verification using test fixture
+    svc, ds_id = isolated_test_dataset
+    r001_contract = R001DataContract(base_dir=svc.storage.base_dir)
+    ref = r001_contract.verify_dataset(ds_id, expected_symbol="XAUUSD")
+    assert ref.dataset_id == ds_id
     assert ref.symbol == "XAUUSD"
 
     # R002 dataset sets verification
