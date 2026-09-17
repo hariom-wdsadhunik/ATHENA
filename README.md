@@ -332,9 +332,25 @@ ATHENA is deployed on private host infrastructure backed by Cloudflare Tunnel (`
 
 ---
 
+## Versioning
+
+ATHENA operates under **Model A (Dual Version Semantics)** ratified in [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md) (DL-0036) and [`docs/V1_1_VERSION_GOVERNANCE.md`](docs/V1_1_VERSION_GOVERNANCE.md):
+
+- **Platform Releases**: Tracked via Git milestone tags (`v1.x`, currently `v1.0.0`).
+- **Package / Architecture Generation**: Tracked in `pyproject.toml` and package metadata (`2.0.0`, representing the ATHENA v2 architecture generation).
+
+| Surface | Identifier | Meaning |
+| :--- | :---: | :--- |
+| **Platform Release** | `v1.0.0` | First production milestone release of the complete research laboratory. |
+| **Package / Architecture** | `2.0.0` | ATHENA v2 modular 9-level layered architecture generation. |
+
+All internal surfaces (FastAPI metadata, `/api/v1/health` endpoint, Workspace UI header badge, disaster recovery manifests, and reporting provenance) reflect the codebase architecture generation (`2.0.0`).
+
+---
+
 ## Roadmap
 
-1. **Independent Release Gate**: Complete independent final release, security, and governance audit prior to official `v1.0.0` tagging.
+1. **Production Platform Release**: Officially completed and ratified under immutable release tag `v1.0.0` (`TASK-06`).
 2. **Institutional Data Feed Acquisition**: Acquire genuine MT5 broker exports for the 6 unavailable combinations (`EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m) under ENG-35.
 3. **Offsite Secondary Backup Replication**: Implement automated secondary offsite replication for `D:\Athena_Backups\` under ENG-31.
 4. **Remote Access Middleware Hardening**: Implement rate limiting and Cloudflare Access JWT header validation under ENG-32.

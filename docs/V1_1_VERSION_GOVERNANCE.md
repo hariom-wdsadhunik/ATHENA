@@ -1,9 +1,10 @@
 # ATHENA Version Governance
 
-**Document Version:** v1.1.0-draft
-**Status:** Under Project Owner Review
+**Document Version:** v1.1.0
+**Status:** RATIFIED
 **Date:** 2026-09-17
-**Classification:** Institutional Governance Memo
+**Decision:** MODEL A — DUAL VERSION SEMANTICS
+**Classification:** Institutional Governance Policy
 
 ---
 
@@ -119,24 +120,30 @@ Because no formal Architecture Decision Record (ADR) explicitly ratified the dua
 
 ---
 
-## Human Decision Required
+## Ratified Decision: Model A (Dual Version Semantics)
 
-> [!IMPORTANT]
-> **DECISION REQUIRED FROM PROJECT OWNER**
-> Automated agents MUST NOT unilaterally modify package version metadata, API contracts, or test assertions without explicit human direction.
+> [!NOTE]
+> **GOVERNANCE DECISION RATIFIED BY PROJECT OWNER**
+> Under TASK-10 mandate, the project owner has formally selected and ratified **MODEL A — DUAL VERSION SEMANTICS** as the authoritative repository versioning policy.
 
-The project owner must select one of the following paths for post-v1.0 repository governance:
+### Core Policy:
+1. **Git Release Tags**: Represent **ATHENA Platform Milestone Releases** (`v1.0.0`, `v1.1.0`, `v1.2.0`, etc.).
+2. **Python Package Version**: Declares **ATHENA Architecture and Codebase Generation** (`2.0.0` for ATHENA v2).
+3. **Internal Package Surfaces**: All package-derived surfaces (FastAPI app metadata, `/api/v1/health` response, Workspace UI navbar badge, disaster recovery backup manifest, report builder provenance, and associated unit test assertions) report `2.0.0` without alteration.
+4. **Platform Baseline**: `v1.0.0` is the first formal integrated platform release and remains permanently immutable at commit `a4056c298ca300ec59822171cad6477f9c50a805`.
+5. **Future Releases**: Future platform milestone releases continue under the `v1.x` sequence (`v1.1.0`, etc.) unless an explicit, future architecture milestone dictates otherwise.
 
-- **Option A — Maintain Dual Semantics (Model A)**:
-  - Formally ratify via an ADR that Git tags track platform milestones (`v1.x`) while the Python package tracks architecture generation (`2.x`).
-  - Keep `pyproject.toml` at `2.0.0`.
-  - Zero code, test, or API contract modifications required.
-- **Option B — Unify Package & Platform at v1.x (Model B)**:
-  - Align `pyproject.toml` to `version = "1.0.0"` (or `1.0.1` for post-release).
-  - Update API health response, UI badge, backup manifest, report builder, documentation, and unit test assertions.
-  - Requires coordinated commit and test verification.
-- **Option C — Advance Platform Milestones to v2.x (Model C)**:
-  - Keep package at `2.0.0` and align future release tags to `v2.0.1` / `v2.1.0`.
+---
+
+## Contributor Versioning Rules
+
+1. **Platform Releases**: Tracked via Git annotated release tags (`vMAJOR.MINOR.PATCH`, e.g., `v1.0.0`, `v1.1.0`).
+2. **Package / Architecture Generation**: Declared in `pyproject.toml` (`version = "2.0.0"` for ATHENA v2). Identifies the codebase architecture generation.
+3. **No Automatic Version Coupling**: Do NOT increment or alter `pyproject.toml` package version merely because a platform milestone tag is created.
+4. **Package Generation Governance**: Any alteration to the package version requires explicit version-governance review and project owner authorization.
+5. **Platform Release Tagging**: A formal platform milestone release requires an annotated Git tag following a clean independent release gate.
+6. **Tag Immutability**: Never delete, move, retag, or overwrite an existing release tag.
+7. **Documentation Disambiguation**: Technical documentation must explicitly distinguish whether it refers to the platform release milestone (`v1.0.0`) or the codebase architecture generation (`ATHENA v2 / 2.0.0`).
 
 ---
 

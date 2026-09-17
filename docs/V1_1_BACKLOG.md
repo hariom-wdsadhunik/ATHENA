@@ -10,7 +10,7 @@ ATHENA v1.0.0 is an immutable scientific and engineering baseline. No retroactiv
 
 ## v1.0 Baseline
 
-- **Release Version**: `v1.0.0` (Package `athena` v2.0.0 per PEP 621)
+- **Release Version**: `v1.0.0` (Package `athena` v2.0.0 per PEP 621; Model A Dual Version Semantics ratified in `DL-0036` and `docs/V1_1_VERSION_GOVERNANCE.md`)
 - **Release Commit SHA**: `a4056c298ca300ec59822171cad6477f9c50a805`
 - **Release Tag**: `refs/tags/v1.0.0` (Annotated tag object `7378b930e6ff1bf69f9e82da7b6de9e73db352a9`)
 - **Target Commit Verification**: `git rev-parse v1.0.0^{commit}` evaluates strictly to `a4056c298ca300ec59822171cad6477f9c50a805`
@@ -311,3 +311,5 @@ All engineering and research activities in the v1.1 cycle must adhere to the fol
    - Mypy: Strict mode across 100% of source files with zero errors.
    - Ruff: Zero linting and zero formatting violations.
    - Clean Working Tree: Clean git status before and after every task.
+7. **Ratified Version Governance (Model A — Dual Version Semantics)**:
+   Git tags represent platform milestone releases (`v1.0.0`, `v1.1.0`, etc.). The Python package represents architecture and codebase generation (`2.0.0` for ATHENA v2 per PEP 621). Package-derived surfaces (FastAPI, health endpoint, UI header badge, backup manifest, reporting metadata) report `2.0.0`. Do not alter package version without explicit project owner version governance review.

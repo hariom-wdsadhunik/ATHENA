@@ -2,6 +2,35 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-17] DL-0036: Formal Ratification of Dual Version Semantics (Model A) (TASK-10)
+
+- **Decision**: ATHENA formally adopts Model A — Dual Version Semantics.
+- **Context**: The platform release milestone is `v1.0.0` while the Python package and architecture generation are `2.0.0`. A repository integrity and version governance audit (`TASK-09`) mapped all version surfaces and established the decision space for post-v1.0 repository governance.
+- **Evidence**:
+  - Package version `2.0.0` existed from repository foundation commit `67041368eb130eb7552869a028679f9dd012fbca` (which simultaneously bore Git tag `v0.1.0`).
+  - Foundational architecture documentation (`docs/00_README.md` through `docs/09_QA_Handbook.md`) explicitly identifies "ATHENA v2" as the architecture generation.
+  - Internal API, UI, backup, and reporting surfaces consistently declare or assert `2.0.0` across operational code and test contracts (`test_workspace_ui.py`, `test_backup_restore.py`, `test_reporting_enhancement.py`).
+  - `v1.0.0` was introduced as the first formal integrated platform milestone release tag (`TASK-06`).
+  - Changing all package-derived surfaces to `1.0.0` would constitute an unnecessary breaking migration rather than an error correction.
+- **Alternatives Considered**:
+  - *MODEL A (Ratified)*: Platform `v1.x` Git milestone releases + Package `2.0.0` architecture generation.
+  - *MODEL B (Rejected)*: Unify everything around `v1.x`. Requires coordinated metadata, API, UI, reporting, and test suite migration.
+  - *MODEL C (Rejected)*: Advance future platform releases directly to `v2.x`. Breaks the established platform milestone release sequence.
+- **Trade-offs**:
+  - *MODEL A*:
+    - *Pros*: Preserves historical package semantics; avoids unnecessary API/UI/reporting migration; preserves existing test contracts; keeps architecture generation explicit.
+    - *Cons*: Two version numbers require documentation; contributors must understand platform release vs package version.
+  - *MODEL B*:
+    - *Pros*: Simpler external versioning (1:1 tag-to-package parity).
+    - *Cons*: Requires coordinated metadata/API/UI/reporting migration; risks unnecessary contract churn; downgrades package version.
+  - *MODEL C*:
+    - *Pros*: Aligns platform and architecture generation.
+    - *Cons*: Changes established platform milestone convention; skips v1.x operational progression.
+- **Final Decision**: MODEL A — Dual Version Semantics formally selected and ratified by project owner.
+- **Approval Status**: Implemented and ratified under TASK-10 mandate.
+
+---
+
 ### [2026-09-16] DL-0035: Alignment of Repository Licensing Metadata to MIT License (TASK-05)
 
 - **Context**: The Independent Final Release, Security, and Governance Audit identified an inconsistency between the root `LICENSE` file (which grants the MIT License, matched by `CITATION.cff` and `README.md`) and `pyproject.toml` (which declared `license = {text = "Proprietary / Institutional"}`). This created an ambiguous repository licensing declaration prior to v1.0 release tagging.
