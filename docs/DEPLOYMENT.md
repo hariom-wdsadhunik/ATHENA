@@ -188,26 +188,46 @@ Expected output:
 
 ---
 
-## 6. Backup & Disaster Recovery (DEPLOY-02.4)
+## 6. Backup & Disaster Recovery (DEPLOY-02.4 & ENG-31)
 
-ATHENA includes native PowerShell backup and restore tooling to preserve authoritative research state (`datasets/` and `artifacts/`) under `D:\Athena_Backups\`.
+ATHENA includes native PowerShell backup, secondary replication, and restore tooling to preserve authoritative research state (`datasets/` and `artifacts/`) under local storage (`D:\Athena_Backups\`) and offsite secondary storage (e.g. external USB/NVMe `E:\Athena_Backups\`).
 
-### Create Atomic Local Backup
+### Create Atomic Local Backup (Default / Primary Only)
 ```powershell
 .\scripts\backup_athena.ps1 -RepoRoot "D:\Athena" -BackupRoot "D:\Athena_Backups" -RetentionCount 7
 ```
 
-### Verify Snapshot Integrity
+### Create Local Backup with Automated Offsite Secondary Replication
 ```powershell
+.\scripts\backup_athena.ps1 -RepoRoot "D:\Athena" -BackupRoot "D:\Athena_Backups" `
+    -EnableSecondaryReplication -SecondaryTarget "E:\Athena_Backups" -SecondaryRetentionCount 3
+```
+
+### Replicate Existing Primary Snapshot to Secondary Storage
+```powershell
+.\scripts\replicate_athena_backup.ps1 -PrimarySnapshotDir "D:\Athena_Backups\snapshots\<backup_id>" `
+    -SecondaryTarget "E:\Athena_Backups" -RetentionCount 3
+```
+
+### Verify Snapshot Integrity (Primary or Secondary)
+```powershell
+# Verify primary snapshot:
 .\scripts\restore_athena.ps1 -BackupRoot "D:\Athena_Backups" -VerifyOnly
+
+# Verify secondary snapshot with strict publication invariant check:
+.\scripts\restore_athena.ps1 -BackupRoot "E:\Athena_Backups" -FromSecondary -VerifyOnly
 ```
 
-### Restore to Isolated Directory
+### Restore to Isolated Directory or Disaster Recovery Destination
 ```powershell
+# Non-destructive test extraction:
 .\scripts\restore_athena.ps1 -BackupRoot "D:\Athena_Backups" -Destination "D:\Athena_TestRestore"
+
+# Full disaster recovery from offsite secondary media:
+.\scripts\restore_athena.ps1 -BackupRoot "E:\Athena_Backups" -FromSecondary -Destination "D:\Athena" -Force
 ```
 
-For complete documentation, snapshot manifest specifications, and disaster recovery scenarios, see [`docs/BACKUP_RECOVERY.md`](file:///D:/Athena/docs/BACKUP_RECOVERY.md).
+For complete documentation, 12-state lifecycle specifications, and disaster recovery scenarios, see [`docs/BACKUP_RECOVERY.md`](file:///D:/Athena/docs/BACKUP_RECOVERY.md).
 
 ---
 

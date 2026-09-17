@@ -709,3 +709,19 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   - **REST API & UI Workspace**: Added `GET /api/v1/datasets/corpus` returning the full `CorpusManifest`. Added interactive "Target Corpus Matrix (18/24)" inspector modal and status badges in `datasets.js`.
   - **Zero Data Fabrication**: Zero synthetic data generated, zero external downloads, zero timeframe/symbol substitutions, and zero alteration of raw or Parquet data. R001 and R002 specifications and empirical results remain strictly immutable.
 - **Impact**: Resolves BLK-03. Upgrades Area B (Dataset Management) to Production-Ready (4/4). Full test suite passes 665/665 tests (100% green), mypy strict clean (217 files), ruff clean.
+
+---
+
+### [2026-09-17] DL-0037: Offsite Secondary Backup Replication Architecture and Multi-Tier Storage Invariants (ENG-31)
+
+- **Context**: ATHENA primary backups (`scripts/backup_athena.ps1`, DEPLOY-02.4) reside on local `D:\Athena_Backups\`, which shares the same physical disk volume as the live repository (`D:\Athena`). A physical D: drive hardware failure would compromise both authoritative research data and all local recovery snapshots. Technical debt item `ENG-31` mandates offsite secondary replication to independent media.
+- **Decision**:
+  - **Why**: Protects institutional quantitative research state against physical drive failure, bad sectors, and host volume loss without coupling secondary transfer failures to primary backup success.
+  - **Decoupled Two-Tier Engine**: Implemented `scripts/replicate_athena_backup.ps1` and integrated it into `scripts/backup_athena.ps1` via `-EnableSecondaryReplication`. Secondary replication runs strictly as a post-primary step after primary snapshot validation. Primary backups are never rolled back or invalidated by secondary storage failures.
+  - **Strict Publication Invariant**: A secondary snapshot is published only after: 1) staging into `<SecondaryTarget>\.staging\<backup_id>`, 2) full direct SHA-256 verification streaming directly from secondary media (`FULL_SHA256` only; weaker `MANIFEST_ONLY` mode rejected), 3) atomic promotion (`Move-Item`) to `snapshots/<backup_id>`, and 4) generation of cryptographic `.replication_complete` marker containing manifest hash and UTC timestamp.
+  - **Comprehensive 12-State FSM**: Ratified 12 distinct lifecycle states (`PRIMARY_BACKUP_IN_PROGRESS`, `PRIMARY_BACKUP_FAILED`, `PRIMARY_BACKUP_VERIFIED`, `SECONDARY_DISABLED`, `SECONDARY_UNAVAILABLE`, `SECONDARY_REPLICATION_IN_PROGRESS`, `SECONDARY_REPLICATION_FAILED`, `SECONDARY_VERIFYING`, `SECONDARY_VERIFICATION_FAILED`, `SECONDARY_VERIFIED`, `SECONDARY_CURRENT`, `SECONDARY_STALE`), resolving earlier 8-vs-9 documentation discrepancies.
+  - **Concurrency & Mutex Safety**: Enforced named mutex `Global\ATHENA_BACKUP_ENGINE_MUTEX` with 5000ms bounded timeout, exit code 2 on contention, and safe abandoned mutex recovery.
+  - **Bounded Retention & Last-Known-Good Protection**: Default quota of 3 snapshots (`SECONDARY_RETENTION_COUNT = 3`), counting strictly verified snapshots. Guarded against deleting the last remaining valid snapshot or newest generation.
+  - **Disaster Recovery Integration**: Enhanced `scripts/restore_athena.ps1` with `-FromSecondary` switch to enforce full publication invariant verification before extracting files from secondary storage.
+  - **Physical vs. Geographic Clarification**: Explicitly documented that attached USB/NVMe drives provide physically independent media protection against host drive failure, but true geographic disaster recovery requires physical transport to an offsite location.
+- **Impact**: Closes technical debt item `ENG-31`. Formalized via ADR-0002 (`docs/decisions/ADR-0002-offsite-secondary-backup-replication.md`). All 17 new unit tests pass (`tests/unit/test_backup_secondary.py`), and full test suite passes 22/22 backup tests with 0 mypy strict errors and 0 ruff violations.
