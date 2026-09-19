@@ -2,6 +2,22 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-19] DL-0037: Multi-Experiment Sweep Orchestration Architecture and DSR Accounting Contract (ENG-11)
+
+- **Context**: Hyperparameter exploration across trading strategies requires evaluating multiple candidate configurations without data snooping or multiple testing bias. Technical debt item `ENG-11` mandates a multi-experiment grid and random search orchestrator with Deflated Sharpe Ratio (DSR) multiple testing correction, crash recovery, and catalog integration.
+- **Decision**:
+  - **Sequential Candidate Execution**: Enforce single-threaded sequential execution (`concurrency = 1`) to eliminate data race conditions on shared ledgers and guarantee deterministic backtest ordering.
+  - **In-Memory Dataset Re-use**: Load the target dataset once into memory (`DataTable`) and inject it via `data_table_override` into `PipelineRunner`, accelerating execution while maintaining immutability.
+  - **DSR Multiple Testing Accounting**: Calculate the Deflated Sharpe Ratio using $N_{\text{attempted}}$ (all started trials: completed, failed, and timed-out) passed to `trials_count`. Calculate Sharpe variance $V(\widehat{SR})$ strictly over completed trials with valid, finite Sharpe ratios ($N_{\text{valid\_sharpe}} \ge 2$). In cases with $N_{\text{attempted}} > 1$ and $N_{\text{valid\_sharpe}} < 2$, fall back to default variance $V(\widehat{SR}) = 1.0$ with `dsr_reliable = False` and diagnostic `"INSUFFICIENT_VARIANCE_SAMPLES"`.
+  - **Two-Tier Guardrail Ceilings**: Enforce a 500-trial standard ceiling (strictly enforced in autonomous loop without override) and a 2000-trial absolute hard ceiling (requiring explicit `--allow-extended-trials` flag).
+  - **Automated Circuit Breakers**: Abort sweeps fail-closed if 5 consecutive trials fail or if failure rate exceeds 5% after $\ge 20$ attempted trials.
+  - **Atomic Checkpoint & Append-Only Ledger**: Maintain `trials.jsonl` as an append-only transaction stream and `checkpoint.json` via atomic `.tmp` file renaming. Enforce SHA-256 `sweep_config_digest` verification on resume.
+  - **Candidate Artifact Isolation & Catalog Auto-Registration**: Store candidate artifacts in `artifacts/sweeps/<sweep_id>/trials/<trial_id>/` and register completed backtests into the global `ExperimentRegistry` (`artifacts/catalog/registry.json`).
+  - **ADR-0007**: Formally ratified and documented in `docs/decisions/ADR-0007-multi-experiment-sweep-orchestration-and-dsr-contract.md`.
+- **Approval Status**: Implemented and ratified under ENG-11 mandate.
+
+---
+
 ### [2026-09-17] DL-0036: Formal Ratification of Dual Version Semantics (Model A) (TASK-10)
 
 - **Decision**: ATHENA formally adopts Model A — Dual Version Semantics.
