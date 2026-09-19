@@ -83,6 +83,9 @@ A secondary snapshot is **VALID** if and only if all of the following conditions
 
 Incomplete transfers remain in `.staging\<backup_id>` and are **never** visible to restore operations. Abandoned staging directories older than 2 hours are automatically purged.
 
+### Restoration Safety Invariant
+To guard against partial overwrites, `scripts/restore_athena.ps1` extracts all archives into an isolated temporary staging directory (`.restore_staging_<guid>`), performs full post-extraction SHA-256 verification against the manifest `file_inventory`, and only upon 100% verification promotes the files to the final destination. If any archive is corrupted or a checksum mismatches, staging is purged and the target destination remains completely unmodified.
+
 ---
 
 ## 4. Concurrency Locking & Path Safety

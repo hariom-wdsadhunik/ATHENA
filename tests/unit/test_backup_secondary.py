@@ -873,3 +873,149 @@ def test_17_full_disaster_recovery_from_secondary_snapshot(
     # 5. Verify secrets were NOT restored
     assert not (restore_dest / ".env").exists()
     assert not (restore_dest / "secret.key").exists()
+
+
+@skip_if_no_powershell
+def test_18_orphan_staging_cleanup_threshold_and_protection(
+    secondary_root: Path,
+) -> None:
+    """TEST-18: Staging older than 2 hours is purged, staging younger than 2 hours is preserved, and published snapshots are never removed."""
+    # 1. Setup published snapshot in snapshots/
+    pub_snap = secondary_root / "snapshots" / "ATHENA_BACKUP_PUBLISHED"
+    pub_snap.mkdir(parents=True, exist_ok=True)
+    (pub_snap / "manifest.json").write_text('{"verification_status": "VALIDATED"}', encoding="utf-8")
+    (pub_snap / ".replication_complete").write_text('{"backup_id": "PUBLISHED"}', encoding="utf-8")
+
+    # 2. Setup orphaned staging directory older than 2 hours (3 hours ago)
+    staging_old = secondary_root / ".staging" / "ATHENA_BACKUP_OLD"
+    staging_old.mkdir(parents=True, exist_ok=True)
+    (staging_old / "partial.txt").write_text("old staging data", encoding="utf-8")
+    past_3h = time.time() - (3 * 3600)
+    os.utime(staging_old, (past_3h, past_3h))
+
+    # 3. Setup recent staging directory younger than 2 hours (30 minutes ago)
+    staging_recent = secondary_root / ".staging" / "ATHENA_BACKUP_RECENT"
+    staging_recent.mkdir(parents=True, exist_ok=True)
+    (staging_recent / "partial.txt").write_text("recent staging data", encoding="utf-8")
+    past_30m = time.time() - 1800
+    os.utime(staging_recent, (past_30m, past_30m))
+
+    # 4. Run replicate_athena_backup.ps1 with -CheckStatusOnly
+    cmd = [
+        POWERSHELL_BIN,
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(REPLICATE_SCRIPT),
+        "-SecondaryTarget",
+        str(secondary_root),
+        "-CheckStatusOnly",
+        "-MinFreeSpaceGB",
+        "0",
+    ]
+    res = _run_cmd(cmd)
+    assert res.returncode == 0
+
+    # 5. Verify staging older than 2 hours is purged
+    assert not staging_old.exists(), "Orphan staging older than 2 hours was not purged!"
+
+    # 6. Verify staging younger than 2 hours is preserved
+    assert staging_recent.exists(), "Staging younger than 2 hours was erroneously purged!"
+
+    # 7. Verify published snapshot is completely untouched
+    assert pub_snap.exists(), "Published snapshot was erroneously purged by orphan cleanup!"
+    assert (pub_snap / ".replication_complete").is_file()
+
+
+@skip_if_no_powershell
+def test_19_primary_success_secondary_space_failure_decoupling(
+    fake_repo: Path, primary_root: Path, secondary_root: Path
+) -> None:
+    """TEST-19: Primary backup succeeds and is preserved when secondary replication fails due to space safeguard."""
+    cmd = [
+        POWERSHELL_BIN,
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(BACKUP_SCRIPT),
+        "-RepoRoot",
+        str(fake_repo),
+        "-BackupRoot",
+        str(primary_root),
+        "-MinFreeSpaceGB",
+        "0",
+        "-EnableSecondaryReplication",
+        "-SecondaryTarget",
+        str(secondary_root),
+        "-SecondaryMinFreeSpaceGB",
+        "999999",  # Triggers space safeguard failure on secondary
+    ]
+    res = _run_cmd(cmd)
+    # Secondary failure must be surfaced via non-zero returncode
+    assert res.returncode != 0
+    assert "Insufficient disk space on secondary target drive" in res.stderr
+
+    # Primary snapshot MUST be preserved and in VALIDATED state
+    p_snaps = list((primary_root / "snapshots").glob("ATHENA_BACKUP_*"))
+    assert len(p_snaps) == 1, "Primary backup was unexpectedly rolled back or deleted!"
+    manifest = json.loads((p_snaps[0] / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["verification_status"] == "VALIDATED"
+
+    # Secondary snapshots MUST not contain any published snapshot
+    sec_snaps_dir = secondary_root / "snapshots"
+    if sec_snaps_dir.exists():
+        s_snaps = list(sec_snaps_dir.glob("ATHENA_BACKUP_*"))
+        assert len(s_snaps) == 0
+
+
+@skip_if_no_powershell
+def test_20_restore_staging_isolation_preserves_destination_on_failure(
+    fake_repo: Path, primary_root: Path, tmp_path: Path
+) -> None:
+    """TEST-20: Restore engine stages restoration into temporary directory; destination is preserved on integrity failure."""
+    # 1. Create a valid backup snapshot
+    cmd = [
+        POWERSHELL_BIN,
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(BACKUP_SCRIPT),
+        "-RepoRoot",
+        str(fake_repo),
+        "-BackupRoot",
+        str(primary_root),
+        "-MinFreeSpaceGB",
+        "0",
+    ]
+    assert _run_cmd(cmd).returncode == 0
+
+    # 2. Corrupt one of the archives
+    p_snaps = list((primary_root / "snapshots").glob("ATHENA_BACKUP_*"))
+    arch_file = p_snaps[0] / "archives" / "datasets.zip"
+    arch_file.write_bytes(b"CORRUPTED_ZIP_BYTES")
+
+    # 3. Destination directory with existing content
+    dest_dir = tmp_path / "protected_destination"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    sentinel = dest_dir / "sentinel.txt"
+    sentinel.write_text("pre-existing uncorrupted file", encoding="utf-8")
+
+    # 4. Attempt restore
+    cmd_rest = [
+        POWERSHELL_BIN,
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(RESTORE_SCRIPT),
+        "-BackupRoot",
+        str(primary_root),
+        "-Destination",
+        str(dest_dir),
+    ]
+    res_rest = _run_cmd(cmd_rest)
+    assert res_rest.returncode != 0
+
+    # 5. Destination sentinel file MUST still exist and destination must not have partial files
+    assert sentinel.is_file()
+    assert sentinel.read_text(encoding="utf-8") == "pre-existing uncorrupted file"
+    assert not (dest_dir / "datasets").exists(), "Partial files leaked into destination on restore failure!"

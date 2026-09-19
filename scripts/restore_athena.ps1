@@ -213,45 +213,66 @@ if ((Test-Path "D:\Athena") -and $destResolved.Equals((Resolve-Path "D:\Athena")
     }
 }
 
-Write-Host "--> Extracting archives to destination: $destResolved"
-
-foreach ($prop in $archiveInventory.psobject.Properties) {
-    $archName = $prop.Name
-    $archPath = Join-Path $archiveDir $archName
-    Write-Host "--> Unpacking $archName..."
-    Expand-Archive -Path $archPath -DestinationPath $destResolved -Force
+$parentDest = Split-Path -Parent $destResolved
+$restoreStaging = $null
+if (-not [string]::IsNullOrWhiteSpace($parentDest) -and (Test-Path $parentDest)) {
+    $restoreStaging = Join-Path $parentDest (".restore_staging_" + [Guid]::NewGuid().ToString("N"))
+} else {
+    $restoreStaging = Join-Path ([System.IO.Path]::GetTempPath()) ("athena_restore_staging_" + [Guid]::NewGuid().ToString("N"))
 }
+New-Item -ItemType Directory -Path $restoreStaging -Force | Out-Null
 
-# 2. Post-Extraction Integrity Verification
-Write-Host "--> Performing post-extraction SHA256 verification against file inventory..."
-$fileInventory = $manifest.file_inventory
-$mismatchCount = 0
-$verifiedCount = 0
+try {
+    Write-Host "--> Extracting archives to temporary restore staging: $restoreStaging"
 
-foreach ($prop in $fileInventory.psobject.Properties) {
-    $relPath = $prop.Name
-    $fileMeta = $prop.Value
-    $extractedFile = Join-Path $destResolved $relPath
-
-    if (-not (Test-Path $extractedFile)) {
-        Write-Host "  [FAIL] Missing extracted file: $relPath"
-        $mismatchCount++
-        continue
+    foreach ($prop in $archiveInventory.psobject.Properties) {
+        $archName = $prop.Name
+        $archPath = Join-Path $archiveDir $archName
+        Write-Host "--> Unpacking $archName to staging..."
+        Expand-Archive -Path $archPath -DestinationPath $restoreStaging -Force
     }
 
-    $actualHash = Get-FileSHA256 $extractedFile
-    $expectedHash = $fileMeta.sha256
-    if ($actualHash -ne $expectedHash) {
-        Write-Host "  [FAIL] SHA256 mismatch for $relPath! Expected: $expectedHash, Actual: $actualHash"
-        $mismatchCount++
-    } else {
-        $verifiedCount++
-    }
-}
+    # 2. Post-Extraction Integrity Verification
+    Write-Host "--> Performing post-extraction SHA256 verification against file inventory..."
+    $fileInventory = $manifest.file_inventory
+    $mismatchCount = 0
+    $verifiedCount = 0
 
-if ($mismatchCount -gt 0) {
-    [Console]::Error.WriteLine("RESTORE VERIFICATION FAILED: $mismatchCount files missing or corrupted post-extraction.")
-    exit 1
+    foreach ($prop in $fileInventory.psobject.Properties) {
+        $relPath = $prop.Name
+        $fileMeta = $prop.Value
+        $extractedFile = Join-Path $restoreStaging $relPath
+
+        if (-not (Test-Path $extractedFile)) {
+            Write-Host "  [FAIL] Missing extracted file: $relPath"
+            $mismatchCount++
+            continue
+        }
+
+        $actualHash = Get-FileSHA256 $extractedFile
+        $expectedHash = $fileMeta.sha256
+        if ($actualHash -ne $expectedHash) {
+            Write-Host "  [FAIL] SHA256 mismatch for $relPath! Expected: $expectedHash, Actual: $actualHash"
+            $mismatchCount++
+        } else {
+            $verifiedCount++
+        }
+    }
+
+    if ($mismatchCount -gt 0) {
+        [Console]::Error.WriteLine("RESTORE VERIFICATION FAILED: $mismatchCount files missing or corrupted post-extraction. Target destination was preserved unmodified.")
+        exit 1
+    }
+
+    # 3. Safe Promotion from Staging to Destination
+    Write-Host "--> Verification passed. Promoting files to final destination: $destResolved"
+    Get-ChildItem -Path $restoreStaging -Force | ForEach-Object {
+        Copy-Item -Path $_.FullName -Destination $destResolved -Recurse -Force
+    }
+} finally {
+    if ($null -ne $restoreStaging -and (Test-Path $restoreStaging)) {
+        Remove-Item -Recurse -Force $restoreStaging -ErrorAction SilentlyContinue
+    }
 }
 
 Write-Host "=========================================="

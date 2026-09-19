@@ -31,6 +31,7 @@ We establish an independent, decoupled secondary replication engine (`scripts/re
 - The engine executes a mandatory `FULL_SHA256` integrity check directly reading archive bytes from the secondary storage media. We explicitly reject weaker `MANIFEST_ONLY` verification modes.
 - On successful verification, the staged directory is atomically promoted (`Move-Item`) to `<SecondaryTarget>\snapshots\<backup_id>\`.
 - Only after successful promotion is the `.replication_complete` marker file written.
+- Restore operations stage archive extraction into an isolated temporary directory (`.restore_staging_<guid>`), verify file inventory SHA-256 hashes, and promote to the final destination only upon 100% verification, preventing partial destination overwrites on failure.
 
 ### C. Publication Invariant
 A secondary snapshot is considered **VALID** and eligible for retention or restoration if and only if:
