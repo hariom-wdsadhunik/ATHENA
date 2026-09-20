@@ -62,6 +62,8 @@ def fake_repo(tmp_path: Path) -> Path:
     (repo / ".env").write_text("NVIDIA_API_KEY=nvapi-secret-key-123456789\nSECRET_TOKEN=xyz987\n", encoding="utf-8")
     (repo / ".env.production").write_text("NVIDIA_API_KEY=nvapi-prod-secret\n", encoding="utf-8")
     (repo / "secret.key").write_text("PRIVATE_KEY_DATA", encoding="utf-8")
+    (repo / "athena_tunnel_secret.txt").write_text("SUPER_SECRET_TUNNEL_STRING_BASE64", encoding="utf-8")
+    (repo / "artifacts" / "athena_tunnel_secret.txt").write_text("INNER_SECRET", encoding="utf-8")
 
     # Ephemeral / Caches (MUST BE EXCLUDED)
     venv_dir = repo / ".venv312" / "Lib"
@@ -137,6 +139,8 @@ def test_backup_execution_and_manifest(fake_repo: Path, backup_root: Path) -> No
         assert not path.endswith(".env"), f"Secret file {path} included in manifest!"
         assert not path.endswith(".env.production"), f"Secret file {path} included in manifest!"
         assert not path.endswith(".key"), f"Secret file {path} included in manifest!"
+        assert "tunnel_secret" not in path, f"Tunnel secret {path} included in manifest!"
+        assert not path.endswith(".secret"), f"Secret file {path} included in manifest!"
         assert ".venv312" not in path, f"Venv {path} included in manifest!"
         assert ".mypy_cache" not in path, f"Cache {path} included in manifest!"
         assert "tmp_pytest" not in path, f"Temp pytest {path} included in manifest!"

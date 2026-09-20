@@ -15,7 +15,7 @@ ATHENA implements a strictly decoupled two-tier backup and recovery architecture
 - **Execution Mechanism**: Native PowerShell engine (`scripts/backup_athena.ps1`, `scripts/restore_athena.ps1`)
 - **Payload Scope**:
   - **Included (Authoritative Research State)**: Raw market data CSVs (`datasets/**/raw/`), dataset registry YAML/JSON (`datasets/dataset_registry.yaml`, `datasets/registry/registry.json`), dataset fingerprints, Parquet datasets, experiment catalog (`artifacts/catalog/`), active campaign ledgers (`artifacts/campaigns/`), knowledge graphs (`artifacts/knowledge/`), and configuration templates (`pyproject.toml`, `.env.example`, `docker-compose.yml`, `Dockerfile`).
-  - **Excluded**: Virtual environments (`.venv312`), Git history (`.git`), build caches (`.mypy_cache`, `.pytest_cache`, `.ruff_cache`, `.hypothesis`), temporary test runs (`artifacts/tmp_pytest`), runtime logs (`logs/`), secrets, `.env`, `.env.*`, and API keys.
+  - **Excluded**: Virtual environments (`.venv312`), Git history (`.git`), build caches (`.mypy_cache`, `.pytest_cache`, `.ruff_cache`, `.hypothesis`), temporary test runs (`artifacts/tmp_pytest`), runtime logs (`logs/`), secrets, `.env`, `.env.*`, `.key`, `.pem`, tunnel secrets (`*tunnel_secret*`, `*.secret`), and API keys.
 
 ### Tier 2: Offsite Secondary Replication (ENG-31)
 - **Secondary Target Abstraction**: Generic filesystem path representing physically separated storage (e.g., external USB 3.2 Gen 2 NVMe drive `E:\Athena_Backups`, secondary mount, or future UNC NAS target).

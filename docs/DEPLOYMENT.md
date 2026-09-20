@@ -260,27 +260,27 @@ winget install --id Cloudflare.cloudflared -e --accept-package-agreements --acce
 
 ---
 
-## 8. Remote API Ingress Rate Limiting & Zero Trust Ingress Validation (ENG-32)
+## 8. Remote API Ingress Rate Limiting & Zero Trust Ingress Validation (ENG-32 / ENG-32.1)
 
-ATHENA implements defense-in-depth on loopback `127.0.0.1:8000` via `AthenaSecurityMiddleware` (`src/athena/workspace/server/middleware/security.py`). It protects local and remote research workloads against denial-of-service, request bursts, concurrent job exhaustion, and header spoofing.
+ATHENA implements application-layer defense-in-depth on loopback `127.0.0.1:8000` via `AthenaSecurityMiddleware` (`src/athena/workspace/server/middleware/security.py`). It protects local and remote research workloads against denial-of-service, request bursts, concurrent job exhaustion, and unauthenticated ingress.
 
 ### 8.1 Dual-Zone Ingress Trust Model
 
 Incoming requests are partitioned into two mutually exclusive zones:
 1. **`LOCAL_HOST` Zone**:
    - Connection arrives from loopback (`127.0.0.1`, `::1`, `localhost`, `testclient`) with **no** `X-Athena-Tunnel-Secret` header.
-   - Assigned identity: `local-host`.
-   - **Zero Trust Rule**: Any naked `Cf-Access-Authenticated-User-Email` header arriving on `LOCAL_HOST` is strictly ignored for identity resolution, preventing local header spoofing attacks.
+   - Assigned identity: `localhost`.
+   - **Localhost Spoofing Protection**: Any naked `Cf-Access-Authenticated-User-Email` header arriving on `LOCAL_HOST` is strictly ignored for identity resolution, preventing local header spoofing. `LOCAL_HOST` is strictly a host trust boundary.
 2. **`REMOTE_TUNNEL` Zone**:
-   - Connection arrives with an `X-Athena-Tunnel-Secret` header.
-   - Validated against process environment variable `ATHENA_TUNNEL_SECRET` using timing-safe `hmac.compare_digest`.
-   - **Mandatory Identity**: Requires valid `Cf-Access-Authenticated-User-Email` header injected by Cloudflare Access. Missing header returns `401 Unauthorized`; malformed email returns `400 Bad Request`.
+   - Connection arrives with an `X-Athena-Tunnel-Secret` header, providing a trusted tunnel-origin signal.
+   - Validated against process environment variable `ATHENA_TUNNEL_SECRET` using timing-safe `hmac.compare_digest`. Invalid or forged secret returns **HTTP 403 Forbidden** (generic response; does not expose whether the secret is configured).
+   - **Cloudflare Access-Provided Identity**: Conditionally trusted after successful tunnel-secret validation. Requires a valid RFC 5322 formatted email in `Cf-Access-Authenticated-User-Email`. Missing identity header returns **HTTP 401 Unauthorized**; malformed email returns **HTTP 401 Unauthorized**. ATHENA does not cryptographically verify the Cloudflare identity.
 3. **Direct External Connections**:
-   - Any non-loopback IP attempting direct ingress is rejected immediately with `403 Forbidden`.
+   - Any non-loopback IP attempting direct ingress is rejected immediately with **HTTP 403 Forbidden**.
 
 ### 8.2 CSPRNG Shared Secret Generation (Windows / PowerShell)
 
-To generate the production tunnel secret, use Windows `.NET` Cryptographically Secure Pseudo-Random Number Generator (`RandomNumberGenerator`):
+To generate the production tunnel secret, use the Windows `.NET` Cryptographically Secure Pseudo-Random Number Generator (`RandomNumberGenerator`):
 
 ```powershell
 # Cryptographically secure 256-bit (32-byte) Base64 secret generation
@@ -290,6 +290,10 @@ $rng.GetBytes($bytes)
 $secret = [Convert]::ToBase64String($bytes)
 Write-Output "ATHENA_TUNNEL_SECRET=$secret"
 ```
+
+Storage standard:
+- Store production secrets in `C:\ProgramData\cloudflared\athena_tunnel_secret.txt` with restrictive NTFS ACLs (`Administrators` and `SYSTEM` read-only).
+- **Backup Exclusion**: `C:\ProgramData\cloudflared\` is located outside the ATHENA repository (`D:\Athena`) and is never included in primary or secondary backups. Furthermore, `$excludedRegex` in `scripts/backup_athena.ps1` explicitly excludes `.*tunnel_secret.*` and `\.secret$`, ensuring tunnel secrets cannot enter primary or secondary backup snapshots.
 
 Set this secret in ATHENA's `.env` or system environment:
 ```env
@@ -320,14 +324,16 @@ ingress:
 
 ATHENA implements a thread-safe in-memory Token Bucket rate limiter (`TokenBucketLimiter`) with monotonic time accounting (`time.monotonic()`), capped to 2,000 active keys with 300s idle TTL and LRU/stale eviction.
 
+The following initial values are approved operational defaults (not empirically derived values). They remain configurable via environment variables (`ATHENA_RATE_LIMIT_<TIER>_RATE` and `ATHENA_RATE_LIMIT_<TIER>_BURST`):
+
 | Tier | Name | Target Endpoints | Rate | Burst | Purpose |
 |:---:|---|---|:---:|:---:|---|
-| **Tier 0** | `HEALTH` | `GET /api/v1/health` | 120/min | 60 | High-frequency deployment and readiness probes |
-| **Tier 1** | `STATIC_ASSET` | `/`, `/favicon.ico`, `/static/*` | 60/min | 30 | UI HTML, CSS, JavaScript delivery |
-| **Tier 2** | `STANDARD_READ` | `GET /api/v1/*` (catalog, dashboard, experiments) | 30/min | 15 | Standard research data exploration |
-| **Tier 3** | `EXPENSIVE_OPERATION` | `POST /api/v1/research/validate`, `POST /api/v1/intelligence/*`, `POST /api/v1/reports/*`, `POST /api/v1/catalog/compare` | 10/min | 5 | Resource-heavy computations, sweeps, sensitivity |
-| **Tier 4** | `EXECUTION` | `POST /api/v1/research/submit`, `POST /api/v1/campaigns/{id}/start` | 3/min | 2 | Real quantitative research execution triggers |
-| **Tier 5** | `ADMIN_MUTATION` | `POST /api/v1/campaigns`, `POST /api/v1/director/*`, pauses, cancels, deletes | 15/min | 10 | Administrative campaign and system state mutations |
+| **Tier 0** | `HEALTH` | `GET /api/v1/health` | 120/min | 20 | High-frequency deployment and readiness probes |
+| **Tier 1** | `STATIC_ASSET` | `/`, `/favicon.ico`, `/static/*` | 300/min | 50 | UI HTML, CSS, JavaScript delivery |
+| **Tier 2** | `STANDARD_READ` | `GET /api/v1/*` (catalog, dashboard, experiments) | 120/min | 30 | Standard research data exploration |
+| **Tier 3** | `EXPENSIVE_OPERATION` | `POST /api/v1/research/validate`, `POST /api/v1/intelligence/*`, `POST /api/v1/reports/*`, `GET /api/v1/catalog/compare` | 30/min | 5 | Resource-heavy computations, sweeps, sensitivity |
+| **Tier 4** | `EXECUTION` | `POST /api/v1/research/submit`, `POST /api/v1/campaigns/{id}/start` | 6/min | 2 | Quantitative research execution triggers |
+| **Tier 5** | `ADMIN_MUTATION` | `POST /api/v1/campaigns`, `POST /api/v1/director/*`, pauses, cancels, deletes | 20/min | 5 | Administrative campaign and system state mutations |
 
 *Rate Limit Headers*: Successful requests include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY`. When rate limits are exceeded, ATHENA returns `HTTP 429 Too Many Requests` with a standard `Retry-After: <seconds>` header.
 
@@ -336,7 +342,7 @@ ATHENA implements a thread-safe in-memory Token Bucket rate limiter (`TokenBucke
 To prevent CPU starvation and thread saturation on host compute:
 - `POST /api/v1/research/submit` and `POST /api/v1/campaigns/{id}/start` evaluate active research jobs.
 - If any job is currently in state `VALIDATING`, `GENERATING`, `RUNNING`, or `ANALYZING`, incoming execution requests are rejected fail-closed with `HTTP 429 Too Many Requests` and `Retry-After: 30`.
-- **Explicit Exemptions**: `POST /api/v1/campaigns/{id}/pause`, `POST /api/v1/research/jobs/{id}/cancel`, `POST /api/v1/research/validate`, and all read/monitoring endpoints remain fully available at all times.
+- **Explicit Exemptions**: `POST /api/v1/campaigns/{id}/pause`, `POST /api/v1/research/jobs/{id}/cancel`, `POST /api/v1/research/validate`, and all read/monitoring endpoints remain fully available at all times. There is no global execution lock.
 
 ### 8.6 WebSocket Connection Limits (`/ws/events`)
 
@@ -344,16 +350,20 @@ Real-time telemetry subscriptions on `/ws/events` enforce connection ceilings:
 - **Per-Client Limit**: Maximum 5 concurrent WebSocket connections per client identity.
 - **Total Ceiling**: Maximum 15 concurrent WebSocket connections system-wide.
 - **Fail-Closed Rejection**: Connections exceeding limits are closed with **WebSocket Status Code 1008 (Policy Violation)** *before* `websocket.accept()`, guaranteeing zero connection leaks.
+- Cleanup occurs deterministically in a `finally` block on disconnect. Authentication semantics match HTTP.
 
 ### 8.7 CORS Hardening
 
-CORS origins are restricted from wildcard `*` to approved internal origins:
+CORS restricts browser cross-origin access from wildcard `*` to approved internal origins:
 - `http://127.0.0.1:8000`
 - `http://localhost:8000`
 - `http://athena.internal:8000`
 - `https://athena.internal:8000`
 - Custom origins configured via `ATHENA_ALLOWED_ORIGINS` (comma-separated).
 - CORS preflight `OPTIONS` requests bypass rate limits and authentication checks.
+
+> [!NOTE]
+> CORS restricts browser cross-origin access; it does not provide independent CSRF protection.
 
 ### 8.8 Secret Rotation & Operational Procedure
 
@@ -365,8 +375,10 @@ To rotate `ATHENA_TUNNEL_SECRET` without downtime:
 
 ### 8.9 Security Residual Risk & Boundary Analysis
 
-- **Loopback Trust Boundary**: Uvicorn binds strictly to `127.0.0.1:8000`. Direct ingress from external network interfaces is impossible at the TCP stack level.
-- **Host Compromise Risk**: If an adversary obtains root/administrator access to the host machine running Uvicorn, they can read `.env` and `config.yml`. Defense-in-depth ensures that an attacker without host-level compromise cannot forge remote user identities or bypass ingress rate limits.
+- **Application-Layer Defense-in-Depth**: ATHENA implements application-layer defense-in-depth on loopback. It does not protect against a compromised ATHENA host.
+- **Host Compromise Risk**: A process that can read the tunnel secret from the host can forge the tunnel-origin signal and fabricate the Cloudflare identity header. ENG-32 does not provide OS-level process isolation.
+- **In-Memory Rate Limiter Reset**: If the Uvicorn process restarts, in-memory token buckets reset to initial burst capacity. Given the single-instance workstation deployment, this is acceptable.
+- **No JWT Cryptographic Verification**: Ingress authentication relies on timing-safe shared secret comparison and conditionally trusted Cloudflare headers. ATHENA does not verify cryptographic signatures on Cloudflare Access JWTs.
 
 
 

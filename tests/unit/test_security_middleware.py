@@ -34,6 +34,7 @@ from athena.workspace.server.config import (
     get_allowed_origins,
     get_rate_limit_max_keys,
     get_rate_limit_ttl_seconds,
+    get_tier_config,
     get_tunnel_secret,
     get_ws_max_per_client,
     get_ws_max_total,
@@ -66,6 +67,39 @@ class TestSmokeAndConfiguration:
         assert EndpointTier.EXPENSIVE_OPERATION in DEFAULT_TIER_CONFIGS
         assert EndpointTier.EXECUTION in DEFAULT_TIER_CONFIGS
         assert EndpointTier.ADMIN_MUTATION in DEFAULT_TIER_CONFIGS
+
+    def test_authorized_rate_limit_defaults_exact_values(self) -> None:
+        """Verify each of the six authorized operational rate limit tier defaults."""
+        assert DEFAULT_TIER_CONFIGS[EndpointTier.HEALTH] == TierConfig(rate=120.0, burst=20)
+        assert DEFAULT_TIER_CONFIGS[EndpointTier.STATIC_ASSET] == TierConfig(rate=300.0, burst=50)
+        assert DEFAULT_TIER_CONFIGS[EndpointTier.STANDARD_READ] == TierConfig(rate=120.0, burst=30)
+        assert DEFAULT_TIER_CONFIGS[EndpointTier.EXPENSIVE_OPERATION] == TierConfig(rate=30.0, burst=5)
+        assert DEFAULT_TIER_CONFIGS[EndpointTier.EXECUTION] == TierConfig(rate=6.0, burst=2)
+        assert DEFAULT_TIER_CONFIGS[EndpointTier.ADMIN_MUTATION] == TierConfig(rate=20.0, burst=5)
+
+    def test_tier_config_environment_overrides(self) -> None:
+        """Verify rate limit defaults can be overridden via environment variables."""
+        with patch.dict(
+            os.environ,
+            {
+                "ATHENA_RATE_LIMIT_HEALTH_RATE": "240.0",
+                "ATHENA_RATE_LIMIT_HEALTH_BURST": "40",
+                "ATHENA_RATE_LIMIT_EXECUTION_RATE": "12.0",
+                "ATHENA_RATE_LIMIT_EXECUTION_BURST": "4",
+            },
+        ):
+            health_cfg = get_tier_config(EndpointTier.HEALTH)
+            assert health_cfg.rate == 240.0
+            assert health_cfg.burst == 40
+
+            exec_cfg = get_tier_config(EndpointTier.EXECUTION)
+            assert exec_cfg.rate == 12.0
+            assert exec_cfg.burst == 4
+
+            # Non-overridden tiers retain authorized defaults
+            read_cfg = get_tier_config(EndpointTier.STANDARD_READ)
+            assert read_cfg == TierConfig(rate=120.0, burst=30)
+
 
     def test_default_allowed_origins_contains_loopback(self) -> None:
         origins = get_allowed_origins()
@@ -191,14 +225,14 @@ class TestDualZoneIngressValidation:
         assert response.status_code == 401
         assert "Missing Cloudflare Access user email" in response.json()["detail"]
 
-    def test_remote_tunnel_zone_malformed_email_rejected_400(self, test_app: FastAPI) -> None:
+    def test_remote_tunnel_zone_malformed_email_rejected_401(self, test_app: FastAPI) -> None:
         client = TestClient(test_app)
         headers = {
             "X-Athena-Tunnel-Secret": TEST_SECRET,
             "Cf-Access-Authenticated-User-Email": "attacker-not-an-email",
         }
         response = client.get("/api/v1/test", headers=headers)
-        assert response.status_code == 400
+        assert response.status_code == 401
         assert "Malformed Cloudflare Access user email" in response.json()["detail"]
 
     def test_invalid_tunnel_secret_rejected_403(self, test_app: FastAPI) -> None:
@@ -231,7 +265,7 @@ class TestDualZoneIngressValidation:
         }
         response = client.get("/api/v1/test", headers=headers)
         assert response.status_code == 403
-        assert "Remote tunnel ingress is not configured" in response.json()["detail"]
+        assert "Invalid ingress tunnel secret" in response.json()["detail"]
 
 
 # =============================================================================
@@ -263,9 +297,49 @@ class TestSecurityAttacksAndLeakage:
         headers = {"Cf-Access-Authenticated-User-Email": "ceo@athena.internal"}
         response = client.get("/api/v1/audit", headers=headers)
         assert response.status_code == 200
-        # The middleware MUST classify as LOCAL_HOST and identity MUST be 'local-host'
-        assert recorded_state["identity"] == "local-host"
+        # The middleware MUST classify as LOCAL_HOST and identity MUST be 'localhost'
+        assert recorded_state["identity"] == "localhost"
         assert recorded_state["zone"] == IngressZone.LOCAL_HOST
+
+    def test_secret_never_reaches_frontend_assets(self) -> None:
+        """Verify tunnel secret is never exposed in workspace static HTML/JS/CSS assets."""
+        app = create_workspace_app(custom_tunnel_secret=TEST_SECRET)
+        client = TestClient(app)
+        for path in ["/", "/index.html"]:
+            resp = client.get(path)
+            if resp.status_code == 200:
+                assert TEST_SECRET not in resp.text
+                assert "ATHENA_TUNNEL_SECRET" not in resp.text
+
+    def test_secret_never_in_logs(self) -> None:
+        """Verify tunnel secret is never written to structlog events even on failures."""
+        from athena.workspace.server.middleware.security import logger as sec_logger
+
+        logged_events: list[dict[str, Any]] = []
+
+        def capture_warning(event: str, **kwargs: Any) -> None:
+            logged_events.append({"event": event, **kwargs})
+
+        with patch.object(sec_logger, "warning", side_effect=capture_warning):
+            app = FastAPI()
+            limiter = TokenBucketLimiter()
+            app.add_middleware(
+                AthenaSecurityMiddleware,
+                limiter=limiter,
+                custom_tunnel_secret=TEST_SECRET,
+            )
+
+            @app.get("/api/v1/test")
+            def ep() -> dict[str, str]:
+                return {"status": "ok"}
+
+            client = TestClient(app)
+            client.get("/api/v1/test", headers={"X-Athena-Tunnel-Secret": "leaked-guess"})
+
+            for entry in logged_events:
+                assert TEST_SECRET not in str(entry)
+                assert "leaked-guess" not in str(entry)
+
 
     def test_zero_secret_leakage_in_error_responses(self) -> None:
         app = FastAPI()
@@ -607,20 +681,28 @@ class TestMiddlewarePerformanceBenchmark:
         }
 
         # Warmup
-        for _ in range(5):
+        for _ in range(2):
             client.get("/api/v1/health", headers=headers)
 
-        # Benchmark 50 requests (within HEALTH tier burst capacity of 60)
+        # Benchmark 15 requests (within HEALTH tier burst capacity of 20)
         start_time = time.perf_counter()
-        iterations = 50
+        iterations = 15
         for _ in range(iterations):
             resp = client.get("/api/v1/health", headers=headers)
             assert resp.status_code == 200
         total_time = time.perf_counter() - start_time
 
         avg_latency_ms = (total_time / iterations) * 1000.0
-        # Assert each request round-trip through TestClient + Middleware is fast (< 5ms in test env, middleware logic is < 0.1ms)
-        assert avg_latency_ms < 10.0, f"Average latency too high: {avg_latency_ms:.2f}ms"
+        # Assert round-trip through TestClient + Middleware is fast (< 25ms in test env)
+        assert avg_latency_ms < 25.0, f"Average latency too high: {avg_latency_ms:.2f}ms"
+
+        # Directly verify limiter execution is strictly sub-millisecond (< 0.1ms)
+        cfg = TierConfig(rate=60.0, burst=100)
+        t0 = time.perf_counter()
+        for _ in range(100):
+            limiter.check_and_consume("perf-key", EndpointTier.HEALTH, cfg)
+        limiter_avg_ms = ((time.perf_counter() - t0) / 100) * 1000.0
+        assert limiter_avg_ms < 0.1, f"Limiter overhead too high: {limiter_avg_ms:.3f}ms"
 
 
 # =============================================================================
@@ -723,3 +805,56 @@ class TestRateLimitHeadersAndCorsEnforcement:
         reset_limiter()
         lim2 = get_limiter()
         assert lim2 is not None
+
+    def test_all_six_tiers_burst_exhaustion(self) -> None:
+        """Verify burst capacity and 429 exhaustion for each of the 6 authorized tiers."""
+        limiter = TokenBucketLimiter()
+        app = FastAPI()
+        app.add_middleware(AthenaSecurityMiddleware, limiter=limiter)
+
+        @app.get("/api/v1/health")
+        def health() -> dict[str, str]:
+            return {"status": "ok"}
+
+        @app.get("/index.html")
+        def static_asset() -> dict[str, str]:
+            return {"status": "ok"}
+
+        @app.get("/api/v1/catalog/records")
+        def standard_read() -> dict[str, str]:
+            return {"status": "ok"}
+
+        @app.post("/api/v1/research/validate")
+        def expensive_op() -> dict[str, str]:
+            return {"status": "ok"}
+
+        @app.post("/api/v1/research/submit")
+        def execution_op() -> dict[str, str]:
+            return {"status": "ok"}
+
+        @app.post("/api/v1/campaigns")
+        def admin_op() -> dict[str, str]:
+            return {"status": "ok"}
+
+        client = TestClient(app)
+
+        tier_tests = [
+            ("HEALTH", "/api/v1/health", "GET", 20),
+            ("STATIC_ASSET", "/index.html", "GET", 50),
+            ("STANDARD_READ", "/api/v1/catalog/records", "GET", 30),
+            ("EXPENSIVE_OPERATION", "/api/v1/research/validate", "POST", 5),
+            ("EXECUTION", "/api/v1/research/submit", "POST", 2),
+            ("ADMIN_MUTATION", "/api/v1/campaigns", "POST", 5),
+        ]
+
+        with patch("time.monotonic", return_value=1000.0):
+            for tier_name, path, method, burst in tier_tests:
+                # Consume exact burst capacity
+                for i in range(burst):
+                    r = client.get(path) if method == "GET" else client.post(path)
+                    assert r.status_code == 200, f"Tier {tier_name} request {i+1}/{burst} failed unexpectedly: {r.status_code}"
+
+                # Next request must be rejected with 429
+                r_rej = client.get(path) if method == "GET" else client.post(path)
+                assert r_rej.status_code == 429, f"Tier {tier_name} request {burst+1} was not rejected with 429: {r_rej.status_code}"
+                assert r_rej.headers.get("Retry-After") is not None

@@ -7,6 +7,7 @@ specifications, allowed CORS origins, and helper utilities.
 import ipaddress
 import os
 import re
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
@@ -39,13 +40,36 @@ class TierConfig:
 
 
 DEFAULT_TIER_CONFIGS: Final[dict[EndpointTier, TierConfig]] = {
-    EndpointTier.HEALTH: TierConfig(rate=120.0, burst=60),
-    EndpointTier.STATIC_ASSET: TierConfig(rate=60.0, burst=30),
-    EndpointTier.STANDARD_READ: TierConfig(rate=30.0, burst=15),
-    EndpointTier.EXPENSIVE_OPERATION: TierConfig(rate=10.0, burst=5),
-    EndpointTier.EXECUTION: TierConfig(rate=3.0, burst=2),
-    EndpointTier.ADMIN_MUTATION: TierConfig(rate=15.0, burst=10),
+    EndpointTier.HEALTH: TierConfig(rate=120.0, burst=20),
+    EndpointTier.STATIC_ASSET: TierConfig(rate=300.0, burst=50),
+    EndpointTier.STANDARD_READ: TierConfig(rate=120.0, burst=30),
+    EndpointTier.EXPENSIVE_OPERATION: TierConfig(rate=30.0, burst=5),
+    EndpointTier.EXECUTION: TierConfig(rate=6.0, burst=2),
+    EndpointTier.ADMIN_MUTATION: TierConfig(rate=20.0, burst=5),
 }
+
+
+def get_tier_config(tier: EndpointTier) -> TierConfig:
+    """Retrieve rate limit config for an endpoint tier with environment override support.
+
+    Operational defaults are provided by DEFAULT_TIER_CONFIGS and can be configured
+    via environment variables:
+        ATHENA_RATE_LIMIT_<TIER>_RATE (float, requests per minute)
+        ATHENA_RATE_LIMIT_<TIER>_BURST (int, token burst capacity)
+    """
+    default = DEFAULT_TIER_CONFIGS[tier]
+    env_rate_str = os.environ.get(f"ATHENA_RATE_LIMIT_{tier.value}_RATE", "")
+    env_burst_str = os.environ.get(f"ATHENA_RATE_LIMIT_{tier.value}_BURST", "")
+    rate = default.rate
+    burst = default.burst
+    if env_rate_str.strip():
+        with suppress(ValueError):
+            rate = float(env_rate_str.strip())
+    if env_burst_str.strip():
+        with suppress(ValueError):
+            burst = int(env_burst_str.strip())
+    return TierConfig(rate=rate, burst=burst)
+
 
 DEFAULT_ALLOWED_ORIGINS: Final[list[str]] = [
     "http://127.0.0.1:8000",

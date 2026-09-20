@@ -180,7 +180,7 @@ try {
     }
 
     # Secret & Excluded Regex Patterns
-    $excludedRegex = '(\.env$|\.env\..*|\.key$|\.pem$|\.venv|\.git/|\.git\\|\.mypy_cache|\.pytest_cache|\.ruff_cache|\.hypothesis|tmp_pytest|logs/|logs\\|\.log$)'
+    $excludedRegex = '(\.env$|\.env\..*|\.key$|\.pem$|\.venv|\.git/|\.git\\|\.mypy_cache|\.pytest_cache|\.ruff_cache|\.hypothesis|tmp_pytest|logs/|logs\\|\.log$|.*tunnel_secret.*|\.secret$)'
 
     # 1. Collect Source Inventory
     Write-Host "--> Scanning authoritative source files..."

@@ -26,13 +26,13 @@ from starlette.responses import JSONResponse, Response
 from athena.core.logging import get_logger
 from athena.models.research_job import ResearchJobStatus
 from athena.workspace.server.config import (
-    DEFAULT_TIER_CONFIGS,
     EndpointTier,
     IngressZone,
     TierConfig,
     classify_endpoint,
     get_rate_limit_max_keys,
     get_rate_limit_ttl_seconds,
+    get_tier_config,
     get_tunnel_secret,
     is_loopback_address,
     is_rate_limit_enabled,
@@ -233,13 +233,13 @@ class AthenaSecurityMiddleware(BaseHTTPMiddleware):
             # Client asserts REMOTE_TUNNEL ingress zone
             if not configured_secret:
                 logger.warning(
-                    "unconfigured_tunnel_access_rejected",
+                    "invalid_tunnel_secret_rejected",
                     client_ip=client_host,
                     path=path,
                 )
                 return JSONResponse(
                     status_code=403,
-                    content={"detail": "Forbidden: Remote tunnel ingress is not configured."},
+                    content={"detail": "Forbidden: Invalid ingress tunnel secret."},
                 )
 
             # Timing-safe comparison using hmac.compare_digest
@@ -258,7 +258,7 @@ class AthenaSecurityMiddleware(BaseHTTPMiddleware):
                     content={"detail": "Forbidden: Invalid ingress tunnel secret."},
                 )
 
-            # Authenticated remote tunnel request: validate Cloudflare Access user email
+            # Authenticated remote tunnel request: validate Cloudflare Access-provided user email
             cf_email = request.headers.get("Cf-Access-Authenticated-User-Email")
             if not cf_email or not cf_email.strip():
                 logger.warning(
@@ -278,8 +278,8 @@ class AthenaSecurityMiddleware(BaseHTTPMiddleware):
                     path=path,
                 )
                 return JSONResponse(
-                    status_code=400,
-                    content={"detail": "Bad Request: Malformed Cloudflare Access user email format."},
+                    status_code=401,
+                    content={"detail": "Unauthorized: Malformed Cloudflare Access user email format."},
                 )
 
             zone = IngressZone.REMOTE_TUNNEL
@@ -293,7 +293,7 @@ class AthenaSecurityMiddleware(BaseHTTPMiddleware):
         else:
             # Client connects without tunnel secret -> LOCAL_HOST zone
             zone = IngressZone.LOCAL_HOST
-            identity = "local-host"
+            identity = "localhost"
             # Naked Cloudflare Access headers on LOCAL_HOST are ignored for identity
 
         # Store security attributes on request state
@@ -324,7 +324,7 @@ class AthenaSecurityMiddleware(BaseHTTPMiddleware):
         # 5. Rate Limiting via Token Bucket
         tier = classify_endpoint(method, path)
         rate_limit_enabled = is_rate_limit_enabled()
-        tier_config = DEFAULT_TIER_CONFIGS[tier]
+        tier_config = get_tier_config(tier)
 
         rate_limit_key = f"{zone.value}:{identity}:{tier.value}"
         allowed, remaining, reset_after, retry_after = True, tier_config.burst, 0.0, 0.0
