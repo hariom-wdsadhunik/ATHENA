@@ -258,4 +258,115 @@ winget install --id Cloudflare.cloudflared -e --accept-package-agreements --acce
 # 4. Open browser to http://athena.internal:8000
 ```
 
+---
+
+## 8. Remote API Ingress Rate Limiting & Zero Trust Ingress Validation (ENG-32)
+
+ATHENA implements defense-in-depth on loopback `127.0.0.1:8000` via `AthenaSecurityMiddleware` (`src/athena/workspace/server/middleware/security.py`). It protects local and remote research workloads against denial-of-service, request bursts, concurrent job exhaustion, and header spoofing.
+
+### 8.1 Dual-Zone Ingress Trust Model
+
+Incoming requests are partitioned into two mutually exclusive zones:
+1. **`LOCAL_HOST` Zone**:
+   - Connection arrives from loopback (`127.0.0.1`, `::1`, `localhost`, `testclient`) with **no** `X-Athena-Tunnel-Secret` header.
+   - Assigned identity: `local-host`.
+   - **Zero Trust Rule**: Any naked `Cf-Access-Authenticated-User-Email` header arriving on `LOCAL_HOST` is strictly ignored for identity resolution, preventing local header spoofing attacks.
+2. **`REMOTE_TUNNEL` Zone**:
+   - Connection arrives with an `X-Athena-Tunnel-Secret` header.
+   - Validated against process environment variable `ATHENA_TUNNEL_SECRET` using timing-safe `hmac.compare_digest`.
+   - **Mandatory Identity**: Requires valid `Cf-Access-Authenticated-User-Email` header injected by Cloudflare Access. Missing header returns `401 Unauthorized`; malformed email returns `400 Bad Request`.
+3. **Direct External Connections**:
+   - Any non-loopback IP attempting direct ingress is rejected immediately with `403 Forbidden`.
+
+### 8.2 CSPRNG Shared Secret Generation (Windows / PowerShell)
+
+To generate the production tunnel secret, use Windows `.NET` Cryptographically Secure Pseudo-Random Number Generator (`RandomNumberGenerator`):
+
+```powershell
+# Cryptographically secure 256-bit (32-byte) Base64 secret generation
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 32
+$rng.GetBytes($bytes)
+$secret = [Convert]::ToBase64String($bytes)
+Write-Output "ATHENA_TUNNEL_SECRET=$secret"
+```
+
+Set this secret in ATHENA's `.env` or system environment:
+```env
+ATHENA_TUNNEL_SECRET=YOUR_GENERATED_BASE64_SECRET
+```
+
+### 8.3 Cloudflare Tunnel Ingress Blueprint (`config.yml`)
+
+Configure `cloudflared` to inject the secret into all loopback requests forwarded to ATHENA:
+
+File: `C:\ProgramData\cloudflared\config.yml`
+```yaml
+tunnel: <YOUR-TUNNEL-UUID>
+credentials-file: C:\ProgramData\cloudflared\<YOUR-TUNNEL-UUID>.json
+warp-routing:
+  enabled: true
+
+ingress:
+  - hostname: athena.internal
+    service: http://127.0.0.1:8000
+    originRequest:
+      customHeaders:
+        X-Athena-Tunnel-Secret: "YOUR_GENERATED_BASE64_SECRET"
+  - service: http_status:404
+```
+
+### 8.4 Resource Protection Tiers (Token Bucket Limiter)
+
+ATHENA implements a thread-safe in-memory Token Bucket rate limiter (`TokenBucketLimiter`) with monotonic time accounting (`time.monotonic()`), capped to 2,000 active keys with 300s idle TTL and LRU/stale eviction.
+
+| Tier | Name | Target Endpoints | Rate | Burst | Purpose |
+|:---:|---|---|:---:|:---:|---|
+| **Tier 0** | `HEALTH` | `GET /api/v1/health` | 120/min | 60 | High-frequency deployment and readiness probes |
+| **Tier 1** | `STATIC_ASSET` | `/`, `/favicon.ico`, `/static/*` | 60/min | 30 | UI HTML, CSS, JavaScript delivery |
+| **Tier 2** | `STANDARD_READ` | `GET /api/v1/*` (catalog, dashboard, experiments) | 30/min | 15 | Standard research data exploration |
+| **Tier 3** | `EXPENSIVE_OPERATION` | `POST /api/v1/research/validate`, `POST /api/v1/intelligence/*`, `POST /api/v1/reports/*`, `POST /api/v1/catalog/compare` | 10/min | 5 | Resource-heavy computations, sweeps, sensitivity |
+| **Tier 4** | `EXECUTION` | `POST /api/v1/research/submit`, `POST /api/v1/campaigns/{id}/start` | 3/min | 2 | Real quantitative research execution triggers |
+| **Tier 5** | `ADMIN_MUTATION` | `POST /api/v1/campaigns`, `POST /api/v1/director/*`, pauses, cancels, deletes | 15/min | 10 | Administrative campaign and system state mutations |
+
+*Rate Limit Headers*: Successful requests include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY`. When rate limits are exceeded, ATHENA returns `HTTP 429 Too Many Requests` with a standard `Retry-After: <seconds>` header.
+
+### 8.5 Scoped Research Execution Concurrency Guard
+
+To prevent CPU starvation and thread saturation on host compute:
+- `POST /api/v1/research/submit` and `POST /api/v1/campaigns/{id}/start` evaluate active research jobs.
+- If any job is currently in state `VALIDATING`, `GENERATING`, `RUNNING`, or `ANALYZING`, incoming execution requests are rejected fail-closed with `HTTP 429 Too Many Requests` and `Retry-After: 30`.
+- **Explicit Exemptions**: `POST /api/v1/campaigns/{id}/pause`, `POST /api/v1/research/jobs/{id}/cancel`, `POST /api/v1/research/validate`, and all read/monitoring endpoints remain fully available at all times.
+
+### 8.6 WebSocket Connection Limits (`/ws/events`)
+
+Real-time telemetry subscriptions on `/ws/events` enforce connection ceilings:
+- **Per-Client Limit**: Maximum 5 concurrent WebSocket connections per client identity.
+- **Total Ceiling**: Maximum 15 concurrent WebSocket connections system-wide.
+- **Fail-Closed Rejection**: Connections exceeding limits are closed with **WebSocket Status Code 1008 (Policy Violation)** *before* `websocket.accept()`, guaranteeing zero connection leaks.
+
+### 8.7 CORS Hardening
+
+CORS origins are restricted from wildcard `*` to approved internal origins:
+- `http://127.0.0.1:8000`
+- `http://localhost:8000`
+- `http://athena.internal:8000`
+- `https://athena.internal:8000`
+- Custom origins configured via `ATHENA_ALLOWED_ORIGINS` (comma-separated).
+- CORS preflight `OPTIONS` requests bypass rate limits and authentication checks.
+
+### 8.8 Secret Rotation & Operational Procedure
+
+To rotate `ATHENA_TUNNEL_SECRET` without downtime:
+1. Generate new secret via CSPRNG script (§8.2).
+2. Update `config.yml` under `C:\ProgramData\cloudflared\config.yml` with the new secret.
+3. Restart `cloudflared` service: `Restart-Service cloudflared`.
+4. Update `.env` with new secret and reload ATHENA: `.\scripts\start_athena.ps1`.
+
+### 8.9 Security Residual Risk & Boundary Analysis
+
+- **Loopback Trust Boundary**: Uvicorn binds strictly to `127.0.0.1:8000`. Direct ingress from external network interfaces is impossible at the TCP stack level.
+- **Host Compromise Risk**: If an adversary obtains root/administrator access to the host machine running Uvicorn, they can read `.env` and `config.yml`. Defense-in-depth ensures that an attacker without host-level compromise cannot forge remote user identities or bypass ingress rate limits.
+
+
 

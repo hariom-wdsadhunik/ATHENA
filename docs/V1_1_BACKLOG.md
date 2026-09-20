@@ -67,12 +67,10 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 
 ### ENG-32 — Remote API Ingress Rate Limiting & Zero Trust Header Validation
 - **Category / Area**: SECURITY / ZERO TRUST
-- **Current Status**: Open
+- **Current Status**: Completed
+- **Completion Summary**: Implemented dual-zone ingress trust model (`LOCAL_HOST` vs `REMOTE_TUNNEL`), timing-safe shared secret verification (`X-Athena-Tunnel-Secret` via `hmac.compare_digest`), zero-trust Cloudflare Access identity validation (`Cf-Access-Authenticated-User-Email`), in-memory Token Bucket rate limiter with monotonic time accounting (`time.monotonic()`), 2,000-key capacity limit with 300s TTL/LRU eviction, 6 resource-protection tiers (Tier 0 to Tier 5), scoped research execution concurrency guard (`POST /api/v1/research/submit` and `POST /api/v1/campaigns/{id}/start` returning 429), WebSocket connection limits (5 per client, 15 total) with code 1008 rejection before accept, restricted CORS origins, CSPRNG secret specification, and 40 dedicated unit/security tests (`tests/unit/test_security_middleware.py`). Documented in `docs/DEPLOYMENT.md` (§8) and ratified in `DL-0040`.
 - **Original Reason**: To add application-layer defense-in-depth on loopback `127.0.0.1:8000` by enforcing rate limits and validating Cloudflare Access identity headers (`Cf-Access-Authenticated-User-Email`).
-- **Why Deferred**: ATHENA Uvicorn server binds strictly to private loopback (`127.0.0.1:8000`) with no public port forwarding; Cloudflare Access edge enforces institutional Google SSO authentication before forwarding traffic via `cloudflared`.
-- **Current Relevance**: Medium. Protects against local workstation request bursts or tunnel header tampering.
-- **Dependencies**: FastAPI middleware stack (`starlette.middleware`).
-- **Risk if Implemented Incorrectly**: Accidental rejection of legitimate local automation requests or broken WebSocket telemetry if rate limiting thresholds are too aggressive.
+- **Dependencies**: FastAPI/Starlette middleware stack (`starlette.middleware.base.BaseHTTPMiddleware`).
 - **Suggested Priority**: MEDIUM
 - **Suggested v1.1 Milestone**: v1.1.0-M1 (Operational Hardening)
 - **Governance Approval Required**: NO — Standard software security hardening.

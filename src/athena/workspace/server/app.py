@@ -7,7 +7,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from athena.workspace.server.config import get_allowed_origins
 from athena.workspace.server.dependencies import get_workspace_context
+from athena.workspace.server.middleware.security import AthenaSecurityMiddleware
 from athena.workspace.server.routes.campaigns import router as campaigns_router
 from athena.workspace.server.routes.catalog import router as catalog_router
 from athena.workspace.server.routes.dashboard import router as dashboard_router
@@ -23,7 +25,11 @@ from athena.workspace.server.routes.storage import router as storage_router
 from athena.workspace.server.routes.websocket import router as ws_router
 
 
-def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
+def create_workspace_app(
+    root_dir: Path | str = ".",
+    limiter: Any | None = None,
+    custom_tunnel_secret: str | None = None,
+) -> FastAPI:
     """Create and configure FastAPI Workspace Server application instance."""
     root_path = Path(root_dir).resolve()
     get_workspace_context(root_dir=root_path)
@@ -34,12 +40,19 @@ def create_workspace_app(root_dir: Path | str = ".") -> FastAPI:
         version="2.0.0",
     )
 
-    # Configure CORS for local UI client
+    # Register Athena Ingress Security & Rate Limiting Middleware (ENG-32)
+    app.add_middleware(
+        AthenaSecurityMiddleware,
+        limiter=limiter,
+        custom_tunnel_secret=custom_tunnel_secret,
+    )
+
+    # Configure restricted CORS origins (ENG-32)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=get_allowed_origins(),
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
 
