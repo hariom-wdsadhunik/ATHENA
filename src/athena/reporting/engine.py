@@ -9,7 +9,6 @@ from typing import Any
 
 from athena.config import ExperimentConfig
 from athena.core.exceptions import ReportingError
-from athena.models.research import ValidationResult
 from athena.reporting.builder import EnhancedReportBuilder
 from athena.reporting.models import EnhancedReportData
 from athena.reporting.renderers import (
@@ -31,9 +30,9 @@ class ResearchReportEngine:
 
     def generate_report_data(
         self,
-        config: ExperimentConfig,
-        sim_result: SimulationResult,
-        val_result: ValidationResult,
+        config: ExperimentConfig | None = None,
+        sim_result: SimulationResult | None = None,
+        val_result: Any = None,
         dataset_metadata: dict[str, Any] | None = None,
         feature_metadata: dict[str, Any] | None = None,
         execution_time: float = 0.0,
@@ -50,10 +49,10 @@ class ResearchReportEngine:
 
     def generate_reports(
         self,
-        config: ExperimentConfig,
-        sim_result: SimulationResult,
-        val_result: ValidationResult,
-        output_dir: str | Path,
+        config: ExperimentConfig | None = None,
+        sim_result: SimulationResult | None = None,
+        val_result: Any = None,
+        output_dir: str | Path = ".",
         dataset_metadata: dict[str, Any] | None = None,
         feature_metadata: dict[str, Any] | None = None,
         execution_time: float = 0.0,

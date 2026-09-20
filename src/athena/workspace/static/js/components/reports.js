@@ -119,7 +119,7 @@ export function renderReportsView(container, store) {
               <span class="text-xs font-bold text-gray-300">Visual Tearsheet (${expId})</span>
               <span class="text-[11px] font-mono text-gray-500">Format: Standalone HTML</span>
             </div>
-            <iframe id="tearsheet-frame" class="w-full h-[600px] rounded border border-athena-700 bg-athena-950"></iframe>
+            <iframe id="tearsheet-frame" sandbox="allow-same-origin" class="w-full h-[600px] rounded border border-athena-700 bg-athena-950"></iframe>
           </div>
         `;
         const frame = contentContainer.querySelector('#tearsheet-frame');

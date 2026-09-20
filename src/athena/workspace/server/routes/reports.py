@@ -1,5 +1,6 @@
 """Report and Tearsheet REST endpoints for ATHENA Workspace (ENG-16)."""
 
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -7,12 +8,20 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from athena.workspace.server.dependencies import get_workspace_context
 
+ID_REGEX = re.compile(r"^[A-Za-z0-9_-]+$")
+CSP_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none';"
+}
+
 router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
 
 
 @router.get("/tearsheet/{experiment_id}", response_class=HTMLResponse)
-def get_tearsheet_html(experiment_id: str) -> str:
+def get_tearsheet_html(experiment_id: str) -> HTMLResponse:
     """Serve pre-generated standalone HTML tearsheet for an experiment."""
+    if not ID_REGEX.match(experiment_id):
+        raise HTTPException(status_code=400, detail="Invalid experiment ID format.")
+
     ctx = get_workspace_context()
     record = ctx.catalog.get(experiment_id)
     if not record:
@@ -20,7 +29,7 @@ def get_tearsheet_html(experiment_id: str) -> str:
 
     tearsheet_path = ctx.root_dir / "artifacts" / experiment_id / "tearsheet.html"
     if tearsheet_path.exists():
-        return tearsheet_path.read_text(encoding="utf-8")
+        return HTMLResponse(content=tearsheet_path.read_text(encoding="utf-8"), headers=CSP_HEADERS)
 
     html_content = f"""<!DOCTYPE html>
 <html>
@@ -45,12 +54,15 @@ h1 {{ color: #38bdf8; border-bottom: 2px solid #334155; padding-bottom: 0.5rem; 
         html_content += f'<div class="card"><div>{k.replace("_", " ").title()}</div><div class="val">{val_str}</div></div>'
     html_content += "</div></body></html>"
 
-    return html_content
+    return HTMLResponse(content=html_content, headers=CSP_HEADERS)
 
 
 @router.get("/markdown/{experiment_id}", response_class=PlainTextResponse)
 def get_markdown_report(experiment_id: str) -> str:
     """Serve pre-generated Markdown research report for an experiment."""
+    if not ID_REGEX.match(experiment_id):
+        raise HTTPException(status_code=400, detail="Invalid experiment ID format.")
+
     ctx = get_workspace_context()
     record = ctx.catalog.get(experiment_id)
     if not record:
@@ -81,6 +93,9 @@ def get_markdown_report(experiment_id: str) -> str:
 @router.get("/metrics/{experiment_id}")
 def get_experiment_metrics(experiment_id: str) -> dict[str, Any]:
     """Retrieve structured metrics dictionary for an experiment."""
+    if not ID_REGEX.match(experiment_id):
+        raise HTTPException(status_code=400, detail="Invalid experiment ID format.")
+
     ctx = get_workspace_context()
     record = ctx.catalog.get(experiment_id)
     if not record:
@@ -91,3 +106,31 @@ def get_experiment_metrics(experiment_id: str) -> dict[str, Any]:
         "tags": record.tags,
         "params": record.strategy_params,
     }
+
+
+@router.get("/sweeps/{sweep_id}", response_class=HTMLResponse)
+def get_sweep_tearsheet_html(sweep_id: str) -> HTMLResponse:
+    """Serve pre-generated standalone HTML tearsheet for a multi-experiment sweep."""
+    if not ID_REGEX.match(sweep_id):
+        raise HTTPException(status_code=400, detail="Invalid sweep ID format.")
+
+    ctx = get_workspace_context()
+    tearsheet_path = ctx.root_dir / "artifacts" / "sweeps" / sweep_id / "sweep_tearsheet.html"
+    if not tearsheet_path.exists():
+        raise HTTPException(status_code=404, detail=f"Sweep tearsheet for '{sweep_id}' not found.")
+
+    return HTMLResponse(content=tearsheet_path.read_text(encoding="utf-8"), headers=CSP_HEADERS)
+
+
+@router.get("/sweeps/{sweep_id}/markdown", response_class=PlainTextResponse)
+def get_sweep_markdown_report(sweep_id: str) -> str:
+    """Serve pre-generated Markdown research report for a multi-experiment sweep."""
+    if not ID_REGEX.match(sweep_id):
+        raise HTTPException(status_code=400, detail="Invalid sweep ID format.")
+
+    ctx = get_workspace_context()
+    report_path = ctx.root_dir / "artifacts" / "sweeps" / sweep_id / "sweep_report.md"
+    if not report_path.exists():
+        raise HTTPException(status_code=404, detail=f"Sweep markdown report for '{sweep_id}' not found.")
+
+    return report_path.read_text(encoding="utf-8")

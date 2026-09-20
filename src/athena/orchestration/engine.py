@@ -558,7 +558,7 @@ class MultiExperimentOrchestrator:
         with manifest_path.open("w", encoding="utf-8") as f:
             json.dump(manifest_data, f, indent=2)
 
-        return SweepResult(
+        sweep_result = SweepResult(
             sweep_id=config.sweep_id,
             status=sweep_status,
             search_type=config.search_type,
@@ -586,3 +586,36 @@ class MultiExperimentOrchestrator:
             checkpoint_path=str(ckpt_file.resolve()),
             trials=executed_trials,
         )
+
+        try:
+            from athena.reporting.sweep import SweepReportGenerator
+
+            strategy_name = "MultiCandidateStrategy"
+            symbol = "PORTFOLIO"
+            timeframe = "1d"
+            b_cfg = config.base_config
+            if isinstance(b_cfg, ExperimentConfig):
+                strategy_name = b_cfg.strategy.class_name
+                symbol = b_cfg.dataset.symbol
+                timeframe = b_cfg.dataset.timeframe
+            elif isinstance(b_cfg, dict):
+                strat_dict = b_cfg.get("strategy")
+                if isinstance(strat_dict, dict):
+                    strategy_name = str(strat_dict.get("class_name", "MultiCandidateStrategy"))
+                ds_dict = b_cfg.get("dataset")
+                if isinstance(ds_dict, dict):
+                    symbol = str(ds_dict.get("symbol", "PORTFOLIO"))
+                    timeframe = str(ds_dict.get("timeframe", "1d"))
+
+            reporter = SweepReportGenerator()
+            reporter.generate_sweep_reports(
+                sweep_result=sweep_result,
+                output_dir=sweep_dir,
+                strategy_name=strategy_name,
+                symbol=symbol,
+                timeframe=timeframe,
+            )
+        except Exception as report_err:
+            logger.warning("Failed to generate sweep reports", error=str(report_err))
+
+        return sweep_result

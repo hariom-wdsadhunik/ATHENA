@@ -14,7 +14,6 @@ import numpy as np
 import pyarrow as pa
 
 from athena.config import ExperimentConfig
-from athena.models.research import ValidationResult
 from athena.reporting.analytics import (
     compute_cagr,
     compute_calmar_ratio,
@@ -28,12 +27,15 @@ from athena.reporting.analytics import (
     extract_top_trades,
 )
 from athena.reporting.models import (
+    CPCVSummaryData,
     EnhancedReportData,
     ExecutiveSummaryData,
     ExperimentMetadataData,
+    MonteCarloSummaryData,
     PerformanceMetricsData,
     RiskAnalysisData,
     StatisticalValidationData,
+    WalkForwardSummaryData,
 )
 from athena.reporting.visualizer import SVGVisualizer
 from athena.simulation.result import SimulationResult
@@ -61,39 +63,44 @@ class EnhancedReportBuilder:
 
     def build(
         self,
-        config: ExperimentConfig,
-        sim_result: SimulationResult,
-        val_result: ValidationResult,
+        config: ExperimentConfig | None = None,
+        sim_result: SimulationResult | None = None,
+        val_result: Any = None,
         dataset_metadata: dict[str, Any] | None = None,
         feature_metadata: dict[str, Any] | None = None,
         execution_time: float = 0.0,
         dataset_table: pa.Table | None = None,
+        timestamps: np.ndarray[Any, Any] | list[Any] | None = None,
     ) -> EnhancedReportData:
         """Construct complete EnhancedReportData object.
 
         Args:
-            config: ExperimentConfig model.
+            config: Optional ExperimentConfig model.
             sim_result: SimulationResult from backtest simulator.
             val_result: ValidationResult from statistical validator.
             dataset_metadata: Dictionary of dataset properties.
             feature_metadata: Dictionary of feature pipeline properties.
             execution_time: Wall-clock execution time in seconds.
             dataset_table: Optional raw/cleaned dataset PyArrow table.
+            timestamps: Optional timestamp series for heatmap compounding.
 
         Returns:
             EnhancedReportData root model.
         """
+        if sim_result is None:
+            raise ValueError("sim_result is required to build EnhancedReportData")
+
         ds_meta = dataset_metadata or {}
 
-        exp_id = config.experiment_id
-        symbol = str(ds_meta.get("symbol", config.dataset.symbol))
-        timeframe = str(ds_meta.get("timeframe", config.dataset.timeframe))
+        exp_id = getattr(config, "experiment_id", getattr(val_result, "experiment_id", "EXP-DEFAULT"))
+        symbol = str(ds_meta.get("symbol", getattr(getattr(config, "dataset", None), "symbol", "UNKNOWN")))
+        timeframe = str(ds_meta.get("timeframe", getattr(getattr(config, "dataset", None), "timeframe", "1d")))
         row_count = int(ds_meta.get("num_rows", 0))
-        start_date = str(ds_meta.get("start_date", config.dataset.start_date))
-        end_date = str(ds_meta.get("end_date", config.dataset.end_date))
-        strategy_name = str(config.strategy.class_name)
-        strategy_params = config.strategy.parameters
-        validation_method = str(config.validation.mode)
+        start_date = str(ds_meta.get("start_date", getattr(getattr(config, "dataset", None), "start_date", "UNKNOWN")))
+        end_date = str(ds_meta.get("end_date", getattr(getattr(config, "dataset", None), "end_date", "UNKNOWN")))
+        strategy_name = str(getattr(getattr(config, "strategy", None), "class_name", "DefaultStrategy"))
+        strategy_params = getattr(getattr(config, "strategy", None), "parameters", {})
+        validation_method = str(getattr(getattr(config, "validation", None), "mode", "standard"))
 
         # 1. Executive Summary
         exec_summary = ExecutiveSummaryData(
@@ -185,14 +192,97 @@ class EnhancedReportBuilder:
         )
 
         # 3. Statistical Validation
+        psr = float(getattr(val_result, "probabilistic_sharpe_ratio", 0.0))
+        dsr = float(getattr(val_result, "deflated_sharpe_ratio", 0.0))
+        p_val = float(getattr(val_result, "p_value", 1.0 - psr if psr > 0 else 0.5))
+        is_sig = bool(getattr(val_result, "is_statistically_significant", False))
+
+        wf_summary: dict[str, Any] = {}
+        wf_details: WalkForwardSummaryData | None = None
+        cpcv_summary: dict[str, Any] = {}
+        cpcv_details: CPCVSummaryData | None = None
+        mc_summary: dict[str, Any] = {}
+        mc_details: MonteCarloSummaryData | None = None
+
+        # Check for WalkForwardResult
+        if hasattr(val_result, "num_folds") and hasattr(val_result, "aggregated_oos_equity"):
+            fold_results = getattr(val_result, "fold_results", [])
+            fold_sharpes = [float(f.sharpe_ratio) for f in fold_results if hasattr(f, "sharpe_ratio")]
+            mean_sr = float(np.mean(fold_sharpes)) if fold_sharpes else 0.0
+            std_sr = float(np.std(fold_sharpes)) if fold_sharpes else 0.0
+            pos_ratio = float(np.mean(np.array(fold_sharpes) > 0.0)) if fold_sharpes else 0.0
+            tot_oos_ret = 0.0
+            oos_eq = getattr(val_result, "aggregated_oos_equity", None)
+            if oos_eq is not None and hasattr(oos_eq, "column_names") and "equity" in oos_eq.column_names:
+                eq_arr = oos_eq["equity"].to_numpy()
+                if len(eq_arr) >= 2 and eq_arr[0] > 0:
+                    tot_oos_ret = float((eq_arr[-1] - eq_arr[0]) / eq_arr[0])
+
+            wf_details = WalkForwardSummaryData(
+                n_folds=int(val_result.num_folds),
+                mean_oos_sharpe=mean_sr,
+                std_oos_sharpe=std_sr,
+                positive_folds_ratio=pos_ratio,
+                total_oos_return=tot_oos_ret,
+                is_stable=bool(is_sig and pos_ratio >= 0.5),
+            )
+            wf_summary = wf_details.model_dump()
+
+        # Check for CPCVResult
+        if hasattr(val_result, "path_results") and hasattr(val_result, "n_splits"):
+            path_results = getattr(val_result, "path_results", [])
+            p_sharpes = [float(p.sharpe_ratio) for p in path_results if hasattr(p, "sharpe_ratio")]
+            n_paths = len(path_results)
+            mean_p_sr = float(np.mean(p_sharpes)) if p_sharpes else 0.0
+            med_p_sr = float(getattr(val_result, "median_sharpe_ratio", float(np.median(p_sharpes)) if p_sharpes else 0.0))
+            std_p_sr = float(getattr(val_result, "sharpe_ratio_std", float(np.std(p_sharpes)) if p_sharpes else 0.0))
+            q75, q25 = (float(np.percentile(p_sharpes, 75)), float(np.percentile(p_sharpes, 25))) if p_sharpes else (0.0, 0.0)
+            iqr = q75 - q25
+            prob_loss = float(np.mean(np.array(p_sharpes) <= 0.0)) if p_sharpes else 0.0
+            pbo = prob_loss
+
+            cpcv_details = CPCVSummaryData(
+                n_paths=n_paths,
+                n_splits=int(val_result.n_splits),
+                k_test=int(getattr(val_result, "k_test_folds", 1)),
+                pbo=pbo,
+                mean_sharpe=mean_p_sr,
+                median_sharpe=med_p_sr,
+                std_sharpe=std_p_sr,
+                iqr_sharpe=iqr,
+                prob_loss=prob_loss,
+            )
+            cpcv_summary = cpcv_details.model_dump()
+
+        # Check for MonteCarloResult
+        if hasattr(val_result, "return_distribution") and hasattr(val_result, "resampling_method"):
+            ret_dist = np.asarray(getattr(val_result, "return_distribution", []), dtype=float)
+            sharpe_dist = np.asarray(getattr(val_result, "sharpe_distribution", []), dtype=float)
+            dd_dist = np.asarray(getattr(val_result, "max_drawdown_distribution", []), dtype=float)
+            var_sr = float(np.percentile(sharpe_dist, 5.0)) if len(sharpe_dist) > 0 else 0.0
+            prob_under = float(np.mean(sharpe_dist <= 0.0)) if len(sharpe_dist) > 0 else 0.0
+            dd_95 = float(np.percentile(dd_dist, 95.0)) if len(dd_dist) > 0 else 0.0
+
+            mc_details = MonteCarloSummaryData(
+                n_simulations=int(getattr(val_result, "iterations", len(ret_dist))),
+                confidence_level=float(getattr(val_result, "confidence_level", 0.95)),
+                var_sharpe_5pct=var_sr,
+                prob_underperforming_rf=prob_under,
+                max_drawdown_95ci=dd_95,
+            )
+            mc_summary = mc_details.model_dump()
+
         stat_val = StatisticalValidationData(
-            probabilistic_sharpe_ratio=float(val_result.probabilistic_sharpe_ratio),
-            deflated_sharpe_ratio=float(val_result.deflated_sharpe_ratio),
-            p_value=float(val_result.p_value),
-            is_statistically_significant=bool(val_result.is_statistically_significant),
-            walk_forward_summary={},
-            cpcv_summary={},
-            monte_carlo_summary={},
+            probabilistic_sharpe_ratio=psr,
+            deflated_sharpe_ratio=dsr,
+            p_value=p_val,
+            is_statistically_significant=is_sig,
+            walk_forward_summary=wf_summary,
+            cpcv_summary=cpcv_summary,
+            monte_carlo_summary=mc_summary,
+            walk_forward_details=wf_details,
+            cpcv_details=cpcv_details,
+            monte_carlo_details=mc_details,
         )
 
         # 4. Risk Analysis
@@ -214,7 +304,10 @@ class EnhancedReportBuilder:
 
         # 5. Metadata
         git_hash = get_git_commit_hash()
-        config_bytes = json.dumps(config.model_dump(mode="json"), sort_keys=True).encode("utf-8")
+        if config is not None and hasattr(config, "model_dump"):
+            config_bytes = json.dumps(config.model_dump(mode="json"), sort_keys=True).encode("utf-8")
+        else:
+            config_bytes = b"{}"
         config_sha256 = hashlib.sha256(config_bytes).hexdigest()
         dataset_sha256 = hashlib.sha256(f"{symbol}-{row_count}".encode()).hexdigest()
 
@@ -227,11 +320,20 @@ class EnhancedReportBuilder:
             athena_version="2.0.0",
         )
 
+        # Timestamps resolution
+        ts_arr: np.ndarray[Any, Any] | list[Any] | None = timestamps
+        if ts_arr is None and isinstance(sim_result.equity_curve, pa.Table) and "timestamp" in sim_result.equity_curve.column_names:
+            ts_arr = sim_result.equity_curve["timestamp"].to_numpy()
+        elif ts_arr is None and dataset_table is not None and "timestamp" in dataset_table.column_names:
+            ts_arr = dataset_table["timestamp"].to_numpy()
+
         # 6. Visualizations
         visualizations = self.visualizer.generate_all_visualizations(
             equity_curve=equity,
             returns=returns,
             trade_durations=trade_durations,
+            timestamps=ts_arr,
+            val_result=val_result,
         )
 
         return EnhancedReportData(

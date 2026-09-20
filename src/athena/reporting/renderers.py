@@ -3,6 +3,7 @@
 Provides concrete renderer implementations for Markdown, HTML, and JSON reports.
 """
 
+import html
 import json
 from abc import ABC, abstractmethod
 
@@ -73,6 +74,64 @@ class MarkdownReportRenderer(AbstractReportRenderer):
             f"| **Probabilistic Sharpe Ratio (PSR)** | {stat_s.probabilistic_sharpe_ratio:.4f} | 0.9500 | {'PASS' if stat_s.probabilistic_sharpe_ratio >= 0.95 else 'FAIL'} |",
             f"| **Deflated Sharpe Ratio (DSR)** | {stat_s.deflated_sharpe_ratio:.4f} | 0.9500 | {'PASS' if stat_s.deflated_sharpe_ratio >= 0.95 else 'FAIL'} |",
             "",
+        ]
+
+        if stat_s.walk_forward_details:
+            wf = stat_s.walk_forward_details
+            lines.extend([
+                "### Walk-Forward Validation Summary",
+                "",
+                "| Metric | Value |",
+                "|---|---|",
+                f"| **Folds Evaluated** | {wf.n_folds} |",
+                f"| **Mean Out-of-Sample Sharpe** | {wf.mean_oos_sharpe:.4f} |",
+                f"| **Std Dev OOS Sharpe** | {wf.std_oos_sharpe:.4f} |",
+                f"| **Positive Folds Ratio** | {wf.positive_folds_ratio * 100.0:.1f}% |",
+                f"| **Total Chained OOS Return** | {wf.total_oos_return * 100.0:.2f}% |",
+                f"| **Stability Assessment** | {'STABLE' if wf.is_stable else 'UNSTABLE'} |",
+                "",
+            ])
+
+        if stat_s.cpcv_details:
+            cpcv = stat_s.cpcv_details
+            lines.extend([
+                "### Combinatorial Purged Cross-Validation (CPCV) Summary",
+                "",
+                "> [!NOTE]",
+                "> Reconstructed OOS paths share historical market bars and are not statistically independent.",
+                "",
+                "| Metric | Value |",
+                "|---|---|",
+                f"| **Total Reconstructed Paths** | {cpcv.n_paths} |",
+                f"| **Combinatorial Splits / Test Folds** | N={cpcv.n_splits}, k={cpcv.k_test} |",
+                f"| **Probability of Backtest Overfitting (PBO)** | {cpcv.pbo * 100.0:.2f}% |",
+                f"| **Median Path Sharpe** | {cpcv.median_sharpe:.4f} |",
+                f"| **Mean Path Sharpe** | {cpcv.mean_sharpe:.4f} |",
+                f"| **Sharpe IQR (Q75 - Q25)** | {cpcv.iqr_sharpe:.4f} |",
+                f"| **Sharpe Std Dev** | {cpcv.std_sharpe:.4f} |",
+                f"| **Path Probability of Loss** | {cpcv.prob_loss * 100.0:.2f}% |",
+                "",
+            ])
+
+        if stat_s.monte_carlo_details:
+            mc = stat_s.monte_carlo_details
+            lines.extend([
+                "### Monte Carlo Resampling Validation Summary",
+                "",
+                "> [!NOTE]",
+                "> Resampling preserves statistical moments but breaks serial correlation structure.",
+                "",
+                "| Metric | Value |",
+                "|---|---|",
+                f"| **Simulations** | {mc.n_simulations:,} |",
+                f"| **Confidence Level** | {mc.confidence_level * 100.0:.1f}% |",
+                f"| **5% VaR Sharpe Ratio** | {mc.var_sharpe_5pct:.4f} |",
+                f"| **P(Sharpe <= 0)** | {mc.prob_underperforming_rf * 100.0:.2f}% |",
+                f"| **95% Worst Max Drawdown** | {mc.max_drawdown_95ci * 100.0:.2f}% |",
+                "",
+            ])
+
+        lines.extend([
             "## 4. Risk & Tail Analysis",
             "",
             "### Risk Metrics",
@@ -85,7 +144,7 @@ class MarkdownReportRenderer(AbstractReportRenderer):
             f"| **Max Consecutive Wins** | {risk_s.max_consecutive_wins} | Streak |",
             f"| **Max Consecutive Losses** | {risk_s.max_consecutive_losses} | Streak |",
             "",
-        ]
+        ])
 
         # Top Drawdowns Table
         if risk_s.top_drawdowns:
@@ -170,40 +229,114 @@ class HTMLReportRenderer(AbstractReportRenderer):
         status_color = "#10B981" if stat_s.is_statistically_significant else "#EF4444"
         status_badge = "PASSED" if stat_s.is_statistically_significant else "FAILED"
 
+        # Escaped metadata & strings for HTML injection prevention
+        esc_exp_id = html.escape(str(exec_s.experiment_id), quote=True)
+        esc_sym = html.escape(str(exec_s.symbol), quote=True)
+        esc_tf = html.escape(str(exec_s.timeframe), quote=True)
+        esc_strat = html.escape(str(exec_s.strategy_name), quote=True)
+        esc_val_method = html.escape(str(exec_s.validation_method), quote=True)
+        esc_commit = html.escape(str(meta_s.git_commit_hash), quote=True)
+        esc_ds_sha = html.escape(str(meta_s.dataset_sha256), quote=True)
+        esc_cfg_sha = html.escape(str(meta_s.config_sha256), quote=True)
+        esc_ts = html.escape(str(meta_s.timestamp_utc), quote=True)
+        esc_py = html.escape(str(meta_s.python_version), quote=True)
+        esc_ath = html.escape(str(meta_s.athena_version), quote=True)
+
         # Inline SVG Charts markup
         charts_html: list[str] = []
         for viz in data.visualizations:
             charts_html.append(
-                f'<div class="card chart-card"><h2>{viz.title}</h2><div class="svg-container">{viz.svg_content}</div></div>'
+                f'<div class="card chart-card"><h2>{html.escape(viz.title, quote=True)}</h2><div class="svg-container">{viz.svg_content}</div></div>'
             )
 
         # Drawdowns Table HTML
         dd_rows: list[str] = []
         for dd in risk_s.top_drawdowns:
             dd_rows.append(
-                f"<tr><td>{dd.rank}</td><td class=\"negative\">{dd.depth*100.0:.2f}%</td><td>{dd.duration_periods}</td><td>{dd.peak_date}</td><td>{dd.valley_date}</td><td>{dd.recovery_date}</td></tr>"
+                f"<tr><td>{dd.rank}</td><td class=\"negative\">{dd.depth*100.0:.2f}%</td><td>{dd.duration_periods}</td>"
+                f"<td>{html.escape(str(dd.peak_date), quote=True)}</td>"
+                f"<td>{html.escape(str(dd.valley_date), quote=True)}</td>"
+                f"<td>{html.escape(str(dd.recovery_date), quote=True)}</td></tr>"
             )
 
         # Best Trades HTML
         best_rows: list[str] = []
         for t in risk_s.best_trades:
             best_rows.append(
-                f"<tr><td>{t.trade_id}</td><td>{t.entry_time}</td><td>{t.exit_time}</td><td class=\"positive\">${t.pnl:,.2f}</td><td class=\"positive\">{t.return_pct*100.0:.2f}%</td><td>{t.duration_periods}</td></tr>"
+                f"<tr><td>{t.trade_id}</td>"
+                f"<td>{html.escape(str(t.entry_time), quote=True)}</td>"
+                f"<td>{html.escape(str(t.exit_time), quote=True)}</td>"
+                f"<td class=\"positive\">${t.pnl:,.2f}</td><td class=\"positive\">{t.return_pct*100.0:.2f}%</td><td>{t.duration_periods}</td></tr>"
             )
 
         # Worst Trades HTML
         worst_rows: list[str] = []
         for t in risk_s.worst_trades:
             worst_rows.append(
-                f"<tr><td>{t.trade_id}</td><td>{t.entry_time}</td><td>{t.exit_time}</td><td class=\"negative\">${t.pnl:,.2f}</td><td class=\"negative\">{t.return_pct*100.0:.2f}%</td><td>{t.duration_periods}</td></tr>"
+                f"<tr><td>{t.trade_id}</td>"
+                f"<td>{html.escape(str(t.entry_time), quote=True)}</td>"
+                f"<td>{html.escape(str(t.exit_time), quote=True)}</td>"
+                f"<td class=\"negative\">${t.pnl:,.2f}</td><td class=\"negative\">{t.return_pct*100.0:.2f}%</td><td>{t.duration_periods}</td></tr>"
             )
 
-        html = f"""<!DOCTYPE html>
+        # Validation Summary Cards HTML
+        val_cards: list[str] = []
+        if stat_s.walk_forward_details:
+            wf = stat_s.walk_forward_details
+            val_cards.append(f"""
+        <div class="card">
+            <h2>Walk-Forward Validation Summary</h2>
+            <table>
+                <tr><td>Folds Evaluated</td><td>{wf.n_folds}</td></tr>
+                <tr><td>Mean OOS Sharpe</td><td>{wf.mean_oos_sharpe:.4f}</td></tr>
+                <tr><td>Std Dev OOS Sharpe</td><td>{wf.std_oos_sharpe:.4f}</td></tr>
+                <tr><td>Positive Folds Ratio</td><td>{wf.positive_folds_ratio * 100.0:.1f}%</td></tr>
+                <tr><td>Total Chained OOS Return</td><td>{wf.total_oos_return * 100.0:.2f}%</td></tr>
+                <tr><td>Stability Status</td><td>{"STABLE" if wf.is_stable else "UNSTABLE"}</td></tr>
+            </table>
+        </div>""")
+
+        if stat_s.cpcv_details:
+            cpcv = stat_s.cpcv_details
+            val_cards.append(f"""
+        <div class="card">
+            <h2>CPCV Validation Summary</h2>
+            <p style="color:var(--text-muted); font-size:12px; margin:4px 0 10px 0;">Notice: Reconstructed OOS paths share historical bars and are not statistically independent.</p>
+            <table>
+                <tr><td>Reconstructed Paths</td><td>{cpcv.n_paths} (N={cpcv.n_splits}, k={cpcv.k_test})</td></tr>
+                <tr><td>Probability of Overfitting (PBO)</td><td>{cpcv.pbo * 100.0:.2f}%</td></tr>
+                <tr><td>Median Path Sharpe</td><td>{cpcv.median_sharpe:.4f}</td></tr>
+                <tr><td>Mean Path Sharpe</td><td>{cpcv.mean_sharpe:.4f}</td></tr>
+                <tr><td>Sharpe IQR (Q75 - Q25)</td><td>{cpcv.iqr_sharpe:.4f}</td></tr>
+                <tr><td>Sharpe Std Dev</td><td>{cpcv.std_sharpe:.4f}</td></tr>
+                <tr><td>Path Probability of Loss</td><td>{cpcv.prob_loss * 100.0:.2f}%</td></tr>
+            </table>
+        </div>""")
+
+        if stat_s.monte_carlo_details:
+            mc = stat_s.monte_carlo_details
+            val_cards.append(f"""
+        <div class="card">
+            <h2>Monte Carlo Resampling Summary</h2>
+            <p style="color:var(--text-muted); font-size:12px; margin:4px 0 10px 0;">Notice: Resampling preserves statistical moments but breaks serial correlation structure.</p>
+            <table>
+                <tr><td>Simulations</td><td>{mc.n_simulations:,}</td></tr>
+                <tr><td>Confidence Level</td><td>{mc.confidence_level * 100.0:.1f}%</td></tr>
+                <tr><td>5% VaR Sharpe Ratio</td><td>{mc.var_sharpe_5pct:.4f}</td></tr>
+                <tr><td>P(Sharpe &le; 0)</td><td>{mc.prob_underperforming_rf * 100.0:.2f}%</td></tr>
+                <tr><td>95% CI Worst Drawdown</td><td>{mc.max_drawdown_95ci * 100.0:.2f}%</td></tr>
+            </table>
+        </div>""")
+
+        val_cards_section = f'<div class="grid">{"".join(val_cards)}</div>' if val_cards else ""
+
+        html_content = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ATHENA Research Tearsheet — {exec_s.experiment_id}</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none';">
+    <title>ATHENA Research Tearsheet — {esc_exp_id}</title>
     <style>
         :root {{
             --bg: #0F172A;
@@ -266,7 +399,7 @@ class HTMLReportRenderer(AbstractReportRenderer):
     <div class="header">
         <div>
             <h1>ATHENA v2 Quantitative Research Tearsheet</h1>
-            <p style="color:var(--text-muted); margin:4px 0 0 0;">Experiment ID: <code>{exec_s.experiment_id}</code></p>
+            <p style="color:var(--text-muted); margin:4px 0 0 0;">Experiment ID: <code>{esc_exp_id}</code></p>
         </div>
         <span class="badge">{status_badge}</span>
     </div>
@@ -275,11 +408,11 @@ class HTMLReportRenderer(AbstractReportRenderer):
         <div class="card">
             <h2>Executive Summary</h2>
             <table>
-                <tr><td>Symbol</td><td><code>{exec_s.symbol}</code></td></tr>
-                <tr><td>Timeframe</td><td><code>{exec_s.timeframe}</code></td></tr>
+                <tr><td>Symbol</td><td><code>{esc_sym}</code></td></tr>
+                <tr><td>Timeframe</td><td><code>{esc_tf}</code></td></tr>
                 <tr><td>Dataset Rows</td><td>{exec_s.row_count:,}</td></tr>
-                <tr><td>Strategy</td><td><code>{exec_s.strategy_name}</code></td></tr>
-                <tr><td>Validation Method</td><td><code>{exec_s.validation_method}</code></td></tr>
+                <tr><td>Strategy</td><td><code>{esc_strat}</code></td></tr>
+                <tr><td>Validation Method</td><td><code>{esc_val_method}</code></td></tr>
                 <tr><td>Execution Runtime</td><td>{exec_s.execution_time_seconds:.2f}s</td></tr>
             </table>
         </div>
@@ -323,6 +456,8 @@ class HTMLReportRenderer(AbstractReportRenderer):
         </div>
     </div>
 
+    {val_cards_section}
+
     <div class="grid">
         {''.join(charts_html)}
     </div>
@@ -355,17 +490,17 @@ class HTMLReportRenderer(AbstractReportRenderer):
     <div class="card" style="margin-top:24px;">
         <h2>Experiment Metadata & Integrity Digest</h2>
         <table>
-            <tr><td>Git Commit Hash</td><td class="hash">{meta_s.git_commit_hash}</td></tr>
-            <tr><td>Dataset SHA256</td><td class="hash">{meta_s.dataset_sha256}</td></tr>
-            <tr><td>Config SHA256</td><td class="hash">{meta_s.config_sha256}</td></tr>
-            <tr><td>Timestamp (UTC)</td><td>{meta_s.timestamp_utc}</td></tr>
-            <tr><td>Python Version</td><td>{meta_s.python_version}</td></tr>
-            <tr><td>ATHENA Version</td><td>{meta_s.athena_version}</td></tr>
+            <tr><td>Git Commit Hash</td><td class="hash">{esc_commit}</td></tr>
+            <tr><td>Dataset SHA256</td><td class="hash">{esc_ds_sha}</td></tr>
+            <tr><td>Config SHA256</td><td class="hash">{esc_cfg_sha}</td></tr>
+            <tr><td>Timestamp (UTC)</td><td>{esc_ts}</td></tr>
+            <tr><td>Python Version</td><td>{esc_py}</td></tr>
+            <tr><td>ATHENA Version</td><td>{esc_ath}</td></tr>
         </table>
     </div>
 </body>
 </html>"""
-        return html
+        return html_content
 
 
 class JSONReportRenderer(AbstractReportRenderer):

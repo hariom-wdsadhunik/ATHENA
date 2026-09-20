@@ -2,6 +2,23 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-20] DL-0038: Pure-Python Vector Diagnostic Charting and Unified Tearsheet Architecture (ENG-12)
+
+- **Context**: Statistical validation engines (Walk-Forward, CPCV, Monte Carlo) and multi-experiment sweeps require visual diagnosis in tearsheets (`tearsheet.html`, `report.md`, `sweep_tearsheet.html`). Technical debt item `ENG-12` mandates rich diagnostic visualizations without adding foreign dependencies, without fabricating synthetic data, and adhering strictly to the mathematical definition of the Deflated Sharpe Ratio (DSR).
+- **Decision**:
+  - **Zero-Dependency Vector SVG Visualizer**: Implement `SVGVisualizer` (`src/athena/reporting/visualizer.py`) emitting clean, standalone vector SVGs for all diagnostic charts. Ban third-party plotting libraries (`matplotlib`, `seaborn`, `plotly`, `bokeh`).
+  - **Strict Scientific Integrity (Zero Synthetics)**: Completely purge mock/random fallbacks. Enforce fail-closed diagnostic warning cards (`DATA_UNAVAILABLE`, `INSUFFICIENT_SAMPLE_SIZE`) for missing, empty, or non-finite series. Verified via AST testing in CI.
+  - **DSR Probabilistic Semantics**: Model DSR strictly as a probability $P \in [0, 1]$ on a dedicated probabilistic gauge with qualitative confidence bands ($P < 0.50$, $0.50 \le P < 0.95$, $P \ge 0.95$). Never describe DSR as "Deflated Sharpe" or a haircut value, and never plot it on the same axis as Sharpe. Emit explicit diagnostics when $N_{\text{valid\_sharpe}} < 2$ (`INSUFFICIENT_VARIANCE_SAMPLES`).
+  - **Large Series Decimation**: Apply deterministic min-max decimation (`decimate_min_max`) to time series exceeding 1,000 points, preserving peak and trough extrema without analytical distortion.
+  - **Monthly Returns Compounding**: Compound monthly returns strictly from calendar-month closing equity deltas using UTC timestamps.
+  - **Diagnostic Suite Expansion**: Add Walk-Forward fold timeline and chained OOS equity, CPCV quantile fan ($\le 20$ paths) and path Sharpe distribution, Monte Carlo return distribution histogram with 95% CI bands, and Sweep parameter scatter.
+  - **Pipeline Unification & Sweep Reporting**: Unify `ReportGenerator` to delegate to `ResearchReportEngine` for standard backtests, and implement `SweepReportGenerator` emitting dedicated sweep tearsheets (`sweep_tearsheet.html`, `sweep_report.md`, `sweep_report.json`).
+  - **Security & Sandboxing**: Enforce HTTP CSP headers (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none';`), iframe sandboxing (`sandbox="allow-same-origin"`), server-side `html.escape(..., quote=True)`, and regex validation on report IDs (`^[A-Za-z0-9_-]+$`).
+  - **ADR-0008**: Formally ratified and documented in `docs/decisions/ADR-0008-pure-python-vector-diagnostic-charting.md`.
+- **Approval Status**: Implemented and ratified under ENG-12 mandate.
+
+---
+
 ### [2026-09-19] DL-0037: Multi-Experiment Sweep Orchestration Architecture and DSR Accounting Contract (ENG-11)
 
 - **Context**: Hyperparameter exploration across trading strategies requires evaluating multiple candidate configurations without data snooping or multiple testing bias. Technical debt item `ENG-11` mandates a multi-experiment grid and random search orchestrator with Deflated Sharpe Ratio (DSR) multiple testing correction, crash recovery, and catalog integration.

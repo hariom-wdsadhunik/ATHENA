@@ -15,6 +15,7 @@ from athena.reporting.sections import (
     AbstractReportSectionGenerator,
     ReportSectionRegistry,
 )
+from athena.reporting.sweep import SweepReportBuilder, SweepReportGenerator
 from athena.reporting.tearsheet import ReportGenerator
 from athena.reporting.visualizer import SVGVisualizer
 
@@ -29,4 +30,6 @@ __all__ = [
     "SVGVisualizer",
     "AbstractReportSectionGenerator",
     "ReportSectionRegistry",
+    "SweepReportBuilder",
+    "SweepReportGenerator",
 ]

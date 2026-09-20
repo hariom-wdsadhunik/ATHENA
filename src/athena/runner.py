@@ -144,9 +144,9 @@ class PipelineRunner:
 
             reporter = ReportGenerator()
             exp_dir = Path(output_dir) / exp_id
-            reporter.generate_markdown_report(val_result, sim_result, exp_dir / "report.md")
-            reporter.generate_json_report(val_result, sim_result, exp_dir / "report.json")
-            reporter.generate_tearsheet(val_result, sim_result, exp_dir / "tearsheet.html")
+            reporter.generate_markdown_report(val_result, sim_result, exp_dir / "report.md", config=exp_config)
+            reporter.generate_json_report(val_result, sim_result, exp_dir / "report.json", config=exp_config)
+            reporter.generate_tearsheet(val_result, sim_result, exp_dir / "tearsheet.html", config=exp_config)
             storage.save_table(cleaned_table, exp_dir / "cleaned_data.parquet")
 
             logger.info("Artifact storage and reporting complete", sha256=sha256_hash)

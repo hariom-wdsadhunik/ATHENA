@@ -45,17 +45,58 @@ class PerformanceMetricsData(BaseModel):
     total_trades: int
 
 
+class WalkForwardSummaryData(BaseModel):
+    """Walk-Forward validation summary data."""
+    model_config = ConfigDict(frozen=True)
+
+    n_folds: int
+    mean_oos_sharpe: float
+    std_oos_sharpe: float
+    positive_folds_ratio: float
+    total_oos_return: float
+    is_stable: bool
+
+
+class CPCVSummaryData(BaseModel):
+    """CPCV validation summary data."""
+    model_config = ConfigDict(frozen=True)
+
+    n_paths: int
+    n_splits: int
+    k_test: int
+    pbo: float
+    mean_sharpe: float
+    median_sharpe: float
+    std_sharpe: float
+    iqr_sharpe: float
+    prob_loss: float
+
+
+class MonteCarloSummaryData(BaseModel):
+    """Monte Carlo validation summary data."""
+    model_config = ConfigDict(frozen=True)
+
+    n_simulations: int
+    confidence_level: float
+    var_sharpe_5pct: float
+    prob_underperforming_rf: float
+    max_drawdown_95ci: float
+
+
 class StatisticalValidationData(BaseModel):
     """Statistical Validation section schema."""
     model_config = ConfigDict(frozen=True)
 
     probabilistic_sharpe_ratio: float
-    deflated_sharpe_ratio: float
+    deflated_sharpe_ratio: float  # Deflated Sharpe Ratio probability in [0, 1]
     p_value: float
     is_statistically_significant: bool
     walk_forward_summary: dict[str, Any] = Field(default_factory=dict)
     cpcv_summary: dict[str, Any] = Field(default_factory=dict)
     monte_carlo_summary: dict[str, Any] = Field(default_factory=dict)
+    walk_forward_details: WalkForwardSummaryData | None = None
+    cpcv_details: CPCVSummaryData | None = None
+    monte_carlo_details: MonteCarloSummaryData | None = None
 
 
 class DrawdownDetails(BaseModel):
@@ -129,4 +170,43 @@ class EnhancedReportData(BaseModel):
     statistical_validation: StatisticalValidationData
     risk_analysis: RiskAnalysisData
     experiment_metadata: ExperimentMetadataData
+    visualizations: list[VisualizationArtifact] = Field(default_factory=list)
+
+
+class SweepCandidateSummary(BaseModel):
+    """Single candidate summary in a multi-experiment sweep report."""
+    model_config = ConfigDict(frozen=True)
+
+    candidate_id: str
+    params: dict[str, Any]
+    sharpe_ratio: float
+    total_return: float
+    max_drawdown: float
+    win_rate: float
+    is_pareto_optimal: bool = False
+    is_best: bool = False
+
+
+class SweepReportData(BaseModel):
+    """Master root container for sweep reports."""
+    model_config = ConfigDict(frozen=True)
+
+    sweep_id: str
+    timestamp_utc: str
+    strategy_name: str
+    symbol: str
+    timeframe: str
+    search_type: str
+    total_candidates_evaluated: int
+    valid_sharpe_candidates: int
+    best_candidate_id: str
+    best_candidate_params: dict[str, Any]
+    best_nominal_sharpe: float
+    mean_sharpe: float
+    std_sharpe: float
+    sharpe_variance: float
+    dsr_probability: float  # Deflated Sharpe Ratio probability in [0, 1]
+    dsr_reliable: bool
+    dsr_status: str
+    top_candidates: list[SweepCandidateSummary]
     visualizations: list[VisualizationArtifact] = Field(default_factory=list)
