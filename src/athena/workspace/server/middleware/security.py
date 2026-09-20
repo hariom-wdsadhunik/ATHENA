@@ -203,11 +203,7 @@ class AthenaSecurityMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         method = request.method.upper()
 
-        # 1. CORS preflight OPTIONS requests bypass rate limiting & ingress secret checks
-        if method == "OPTIONS":
-            return await call_next(request)
-
-        # 2. Loopback binding verification
+        # 1. Loopback binding verification (network trust boundary)
         client_host = request.client.host if request.client else None
         if not is_loopback_address(client_host):
             logger.warning(
@@ -219,6 +215,10 @@ class AthenaSecurityMiddleware(BaseHTTPMiddleware):
                 status_code=403,
                 content={"detail": "Forbidden: Direct non-loopback access not permitted."},
             )
+
+        # 2. CORS preflight OPTIONS requests bypass rate limiting & ingress secret checks on loopback
+        if method == "OPTIONS":
+            return await call_next(request)
 
         # 3. Dual-zone ingress trust model & secret verification
         tunnel_secret_header = request.headers.get("X-Athena-Tunnel-Secret")

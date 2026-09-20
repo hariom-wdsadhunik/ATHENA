@@ -186,10 +186,13 @@ def classify_endpoint(method: str, path: str) -> EndpointTier:
     # Expensive operations (Tier 3)
     if (
         norm_path == "/api/v1/research/validate"
-        or (norm_method == "POST" and norm_path.startswith("/api/v1/intelligence"))
-        or (norm_method == "POST" and norm_path.startswith("/api/v1/reports"))
-        or norm_path == "/api/v1/catalog/compare"
-        or norm_path == "/api/v1/catalog/pareto"
+        or norm_path == "/api/v1/experiments/compare"
+        or norm_path in ("/api/v1/catalog/compare", "/api/v1/catalog/pareto")
+        or norm_path.startswith("/api/v1/intelligence")
+        or norm_path.endswith("/exploration")
+        or norm_path.startswith("/api/v1/reports/sweeps")
+        or (norm_method == "POST" and norm_path.startswith("/api/v1/scientist/"))
+        or (norm_method == "POST" and norm_path.startswith("/api/v1/storage/verify"))
     ):
         return EndpointTier.EXPENSIVE_OPERATION
 

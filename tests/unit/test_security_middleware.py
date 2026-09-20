@@ -157,13 +157,29 @@ class TestSmokeAndConfiguration:
         assert classify_endpoint("GET", "/static/app.js") == EndpointTier.STATIC_ASSET
         assert classify_endpoint("GET", "/api/v1/catalog/records") == EndpointTier.STANDARD_READ
         assert classify_endpoint("GET", "/api/v1/dashboard/stats") == EndpointTier.STANDARD_READ
+        assert classify_endpoint("GET", "/api/v1/experiments/EXP_001") == EndpointTier.STANDARD_READ
+        assert classify_endpoint("GET", "/api/v1/datasets/summary") == EndpointTier.STANDARD_READ
+        assert classify_endpoint("GET", "/api/v1/knowledge/graph") == EndpointTier.STANDARD_READ
+        assert classify_endpoint("GET", "/api/v1/scientist/settings") == EndpointTier.STANDARD_READ
         assert classify_endpoint("POST", "/api/v1/research/validate") == EndpointTier.EXPENSIVE_OPERATION
-        assert classify_endpoint("POST", "/api/v1/catalog/compare") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("GET", "/api/v1/catalog/compare") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("GET", "/api/v1/catalog/pareto") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("POST", "/api/v1/experiments/compare") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("GET", "/api/v1/intelligence/recommendations") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("GET", "/api/v1/intelligence/leaderboard") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("GET", "/api/v1/datasets/DS_001/exploration") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("GET", "/api/v1/reports/sweeps/SWEEP_001") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("POST", "/api/v1/scientist/reason") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("POST", "/api/v1/scientist/evidence") == EndpointTier.EXPENSIVE_OPERATION
+        assert classify_endpoint("POST", "/api/v1/storage/verify/EXP_001") == EndpointTier.EXPENSIVE_OPERATION
         assert classify_endpoint("POST", "/api/v1/research/submit") == EndpointTier.EXECUTION
         assert classify_endpoint("POST", "/api/v1/campaigns/CMP_001/start") == EndpointTier.EXECUTION
         assert classify_endpoint("POST", "/api/v1/campaigns") == EndpointTier.ADMIN_MUTATION
         assert classify_endpoint("POST", "/api/v1/campaigns/CMP_001/pause") == EndpointTier.ADMIN_MUTATION
         assert classify_endpoint("POST", "/api/v1/research/jobs/JOB_001/cancel") == EndpointTier.ADMIN_MUTATION
+        assert classify_endpoint("POST", "/api/v1/director/approve") == EndpointTier.ADMIN_MUTATION
+        assert classify_endpoint("POST", "/api/v1/datasets/import") == EndpointTier.ADMIN_MUTATION
+        assert classify_endpoint("DELETE", "/api/v1/datasets/DS_001") == EndpointTier.ADMIN_MUTATION
 
 
 # =============================================================================
@@ -858,3 +874,113 @@ class TestRateLimitHeadersAndCorsEnforcement:
                 r_rej = client.get(path) if method == "GET" else client.post(path)
                 assert r_rej.status_code == 429, f"Tier {tier_name} request {burst+1} was not rejected with 429: {r_rej.status_code}"
                 assert r_rej.headers.get("Retry-After") is not None
+
+
+# =============================================================================
+# Category I: CORS & OPTIONS Security Boundary Verification (ENG-32.2)
+# =============================================================================
+
+
+class TestCorsAndOptionsSecurityBoundary:
+    """Rigorous verification of CORS preflight and OPTIONS security semantics.
+
+    Guarantees:
+      1. CORS restricts browser cross-origin access; it does not provide independent CSRF protection.
+      2. Valid preflights from allowed origins succeed with 200 OK and appropriate Access-Control-* headers.
+      3. Disallowed origins are rejected with 400 Bad Request and zero access-control authorization.
+      4. Preflight OPTIONS requests NEVER expose protected application data (zero payload response).
+      5. Protected GET/POST/PUT/DELETE operations strictly enforce ingress authentication & rate limiting.
+      6. OPTIONS requests cannot execute quantitative research jobs, mutate state, or bypass execution guards.
+      7. Direct non-loopback callers attempting OPTIONS are rejected with 403 Forbidden.
+    """
+
+    def test_allowed_origin_valid_preflight(self) -> None:
+        """Verify allowed origin receives 200 OK preflight response with CORS headers."""
+        app = create_workspace_app()
+        client = TestClient(app)
+        headers = {
+            "Origin": "http://127.0.0.1:8000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type, x-athena-tunnel-secret",
+        }
+        response = client.options("/api/v1/research/submit", headers=headers)
+        assert response.status_code == 200
+        assert response.headers.get("access-control-allow-origin") == "http://127.0.0.1:8000"
+        assert "POST" in response.headers.get("access-control-allow-methods", "")
+        assert response.text == "OK" or response.text == ""
+
+    def test_disallowed_origin_preflight_rejected(self) -> None:
+        """Verify disallowed origin preflight is rejected and receives no CORS authorization."""
+        app = create_workspace_app()
+        client = TestClient(app)
+        headers = {
+            "Origin": "https://malicious-external-site.com",
+            "Access-Control-Request-Method": "POST",
+        }
+        response = client.options("/api/v1/research/submit", headers=headers)
+        assert response.status_code == 400
+        assert response.headers.get("access-control-allow-origin") is None
+
+    def test_preflight_does_not_expose_application_data(self) -> None:
+        """Verify preflight response returns zero application payload."""
+        app = create_workspace_app()
+        client = TestClient(app)
+        headers = {
+            "Origin": "http://localhost:8000",
+            "Access-Control-Request-Method": "GET",
+        }
+        response = client.options("/api/v1/catalog/records", headers=headers)
+        assert response.status_code == 200
+        # Body contains no sensitive or application data
+        assert "records" not in response.text
+        assert "catalog" not in response.text
+
+    def test_actual_requests_still_enforce_ingress_security(self) -> None:
+        """Verify that actual POST/GET requests from allowed origin still require valid ingress auth."""
+        app = create_workspace_app(custom_tunnel_secret=TEST_SECRET)
+        client = TestClient(app)
+        # Remote request claiming allowed origin but with invalid secret
+        headers = {
+            "Origin": "http://127.0.0.1:8000",
+            "X-Athena-Tunnel-Secret": "invalid-forged-secret",
+        }
+        response = client.post("/api/v1/research/submit", headers=headers, json={})
+        assert response.status_code == 403
+        assert "Invalid ingress tunnel secret" in response.json()["detail"]
+
+    def test_options_cannot_execute_research_operations(self) -> None:
+        """Verify OPTIONS verb cannot trigger research execution or mutate state."""
+        app = create_workspace_app()
+        client = TestClient(app)
+        # Non-preflight OPTIONS request directly to execution route
+        response = client.options("/api/v1/research/submit")
+        # FastAPI router returns 405 Method Not Allowed because no OPTIONS handler exists
+        assert response.status_code == 405
+
+    def test_direct_non_loopback_options_rejected_403(self) -> None:
+        """Verify direct non-loopback connection attempting OPTIONS is rejected with 403."""
+        from starlette.requests import Request
+
+        scope = {
+            "type": "http",
+            "method": "OPTIONS",
+            "path": "/api/v1/test",
+            "headers": [],
+            "client": ("192.168.1.100", 54321),
+            "scheme": "http",
+            "server": ("127.0.0.1", 8000),
+        }
+        req = Request(scope)
+
+        middleware = AthenaSecurityMiddleware(app=FastAPI())
+        import asyncio
+
+        async def fake_next(r: Request) -> Any:
+            return None
+
+        resp = asyncio.run(middleware.dispatch(req, fake_next))
+        assert resp.status_code == 403
+        import json
+
+        body = json.loads(resp.body.decode("utf-8"))
+        assert "Direct non-loopback access not permitted" in body["detail"]

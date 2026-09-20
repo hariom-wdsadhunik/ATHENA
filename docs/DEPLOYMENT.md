@@ -331,9 +331,9 @@ The following initial values are approved operational defaults (not empirically 
 | **Tier 0** | `HEALTH` | `GET /api/v1/health` | 120/min | 20 | High-frequency deployment and readiness probes |
 | **Tier 1** | `STATIC_ASSET` | `/`, `/favicon.ico`, `/static/*` | 300/min | 50 | UI HTML, CSS, JavaScript delivery |
 | **Tier 2** | `STANDARD_READ` | `GET /api/v1/*` (catalog, dashboard, experiments) | 120/min | 30 | Standard research data exploration |
-| **Tier 3** | `EXPENSIVE_OPERATION` | `POST /api/v1/research/validate`, `POST /api/v1/intelligence/*`, `POST /api/v1/reports/*`, `GET /api/v1/catalog/compare` | 30/min | 5 | Resource-heavy computations, sweeps, sensitivity |
+| **Tier 3** | `EXPENSIVE_OPERATION` | `POST /api/v1/research/validate`, `POST /api/v1/experiments/compare`, `GET /api/v1/catalog/compare`, `GET /api/v1/catalog/pareto`, `GET /api/v1/intelligence/*`, `GET /api/v1/datasets/{id}/exploration`, `GET /api/v1/reports/sweeps/*`, `POST /api/v1/scientist/*`, `POST /api/v1/storage/verify/*` | 30/min | 5 | Resource-heavy computations, sweeps, sensitivity, AI reasoning |
 | **Tier 4** | `EXECUTION` | `POST /api/v1/research/submit`, `POST /api/v1/campaigns/{id}/start` | 6/min | 2 | Quantitative research execution triggers |
-| **Tier 5** | `ADMIN_MUTATION` | `POST /api/v1/campaigns`, `POST /api/v1/director/*`, pauses, cancels, deletes | 20/min | 5 | Administrative campaign and system state mutations |
+| **Tier 5** | `ADMIN_MUTATION` | `POST /api/v1/campaigns`, `POST /api/v1/director/*`, `POST /api/v1/datasets/import`, deletes, pauses, cancels | 20/min | 5 | Administrative campaign and system state mutations |
 
 *Rate Limit Headers*: Successful requests include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY`. When rate limits are exceeded, ATHENA returns `HTTP 429 Too Many Requests` with a standard `Retry-After: <seconds>` header.
 
@@ -352,7 +352,7 @@ Real-time telemetry subscriptions on `/ws/events` enforce connection ceilings:
 - **Fail-Closed Rejection**: Connections exceeding limits are closed with **WebSocket Status Code 1008 (Policy Violation)** *before* `websocket.accept()`, guaranteeing zero connection leaks.
 - Cleanup occurs deterministically in a `finally` block on disconnect. Authentication semantics match HTTP.
 
-### 8.7 CORS Hardening
+### 8.7 CORS Hardening & Preflight Security Boundary
 
 CORS restricts browser cross-origin access from wildcard `*` to approved internal origins:
 - `http://127.0.0.1:8000`
@@ -360,7 +360,12 @@ CORS restricts browser cross-origin access from wildcard `*` to approved interna
 - `http://athena.internal:8000`
 - `https://athena.internal:8000`
 - Custom origins configured via `ATHENA_ALLOWED_ORIGINS` (comma-separated).
-- CORS preflight `OPTIONS` requests bypass rate limits and authentication checks.
+
+**Middleware Ordering and Preflight Semantics**:
+- `CORSMiddleware` wraps `AthenaSecurityMiddleware` (outer layer).
+- Browser preflight `OPTIONS` requests from allowed origins are handled directly by `CORSMiddleware`, returning `200 OK` with CORS headers and zero application payload. Disallowed origins receive `400 Bad Request` without CORS headers.
+- Direct non-loopback connections attempting `OPTIONS` are intercepted by `AthenaSecurityMiddleware` and rejected with **HTTP 403 Forbidden**.
+- Non-preflight `OPTIONS` requests reach FastAPI route handlers and return `405 Method Not Allowed`, ensuring `OPTIONS` can never execute quantitative research or access protected application functionality.
 
 > [!NOTE]
 > CORS restricts browser cross-origin access; it does not provide independent CSRF protection.
