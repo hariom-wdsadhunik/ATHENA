@@ -2,6 +2,19 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-20] DL-0039: Post-v1.0 Documentation and Architectural Specification Synchronization (ENG-36)
+
+- **Context**: Following the completion of major post-v1.0 infrastructure and research subsystems—specifically Multi-Experiment Sweep Orchestration (`ENG-11`, ADR-0007), Pure-Python Vector Diagnostic Charting & Tearsheets (`ENG-12`/`ENG-12.1`, ADR-0008), and Offsite Secondary Backup Replication (`ENG-31`, ADR-0002)—the canonical architecture documentation (`docs/02_Architecture.md`), public API references (`docs/07_API_Reference.md`), implementation roadmap (`docs/06_Implementation_Roadmap.md`), and top-level README (`README.md`) required comprehensive synchronization. An initial proposal suggested reusing the historical identifier `ENG-13`, but governance verification confirmed that historical `ENG-13` had been permanently closed during pre-v1.0 documentation synchronization (`TASK-04 / BLK-05`, commit `47f821c`). Reopening or mutating historical task identifiers violates ATHENA governance invariants.
+- **Decision**:
+  - **Governance Isolation (ENG-36)**: Ratified `ENG-36 — Post-v1.0 Documentation Synchronization` as the canonical task identifier. Historical `ENG-13` remains permanently closed and immutable.
+  - **Architecture Specification Alignment**: Updated `docs/02_Architecture.md` to document Section 5.16 (`athena.orchestration`), expand Section 5.7 (`athena.reporting`), incorporate `athena sweep` in Section 5.9, reflect `orchestration/` in the Section 7.1 directory tree, and register `athena.orchestration` at Level 7 in the Section 7.2 layer table.
+  - **Public API Reference Alignment**: Updated `docs/07_API_Reference.md` to document `SVGVisualizer` with all 10 pure-Python diagnostic chart generation methods (with exact canonical names such as `generate_cpcv_paths_svg`, `generate_sweep_parameter_scatter_svg`, `generate_sweep_dsr_diagnostic_svg`, and `render_unavailable_card`), `SweepReportBuilder`, `SweepReportGenerator`, `MultiExperimentOrchestrator`, `SweepConfig`, `TrialResult`, `SweepResult`, CLI sweep options, and sweep report REST endpoints.
+  - **DSR Mathematical Rigor**: Formally codified that DSR is strictly a probability $P \in [0, 1]$ on a dedicated gauge with qualitative confidence thresholds, never a nominal Sharpe ratio or haircut value. Documented trial count penalization using $N_{\text{attempted}}$ across all started trials and Sharpe variance $V(\widehat{SR})$ strictly over valid trials ($N_{\text{valid\_sharpe}} \ge 2$).
+  - **Implementation Roadmap & Backlog Synchronization**: Updated `docs/06_Implementation_Roadmap.md` with post-v1.0 milestones (v1.1-M1 through v1.1-M4) and synchronized `README.md`, `docs/V1_1_BACKLOG.md`, and `TECHNICAL_DEBT.md`.
+- **Approval Status**: Ratified and implemented under ENG-36 authorization.
+
+---
+
 ### [2026-09-20] DL-0038: Pure-Python Vector Diagnostic Charting and Unified Tearsheet Architecture (ENG-12)
 
 - **Context**: Statistical validation engines (Walk-Forward, CPCV, Monte Carlo) and multi-experiment sweeps require visual diagnosis in tearsheets (`tearsheet.html`, `report.md`, `sweep_tearsheet.html`). Technical debt item `ENG-12` mandates rich diagnostic visualizations without adding foreign dependencies, without fabricating synthetic data, and adhering strictly to the mathematical definition of the Deflated Sharpe Ratio (DSR).

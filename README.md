@@ -61,12 +61,14 @@ The LLM Scientist acts strictly as an **evidence interpreter** and **research pr
 | **Dataset Management** | **COMPLETE** | Immutable MT5 raw data ingestion, Parquet conversion, SHA256 integrity verification, 24-cell corpus matrix formalization. |
 | **Experiment Execution** | **COMPLETE** | Dynamic component registration, zero-leakage feature pipeline audits, trade simulation. |
 | **Statistical Validation** | **COMPLETE** | Probabilistic Sharpe Ratio (PSR), Deflated Sharpe Ratio (DSR), CPCV, Walk-Forward, Monte Carlo. |
+| **Parameter Sweep Orchestrator** | **COMPLETE** | High-dimensional parameter exploration (`athena.orchestration`) supporting Grid/Random search, in-memory dataset reuse, atomic checkpointing, and DSR multiple-testing corrections (ENG-11). |
+| **Diagnostic Charting & Tearsheets**| **COMPLETE** | Zero-dependency pure-Python vector SVG visualizer emitting 10 standalone diagnostic charts (Walk-Forward, CPCV, Monte Carlo, DSR probability gauge) and responsive HTML tearsheets (ENG-12). |
 | **Campaign Manager** | **COMPLETE** | Multi-experiment grid/random search orchestration with atomic state persistence. |
 | **Knowledge Graph** | **COMPLETE** | Research provenance graph indexing, contradiction engine, SVG interactive visualizer (`graph.js`). |
 | **Scientist / LLM Integration** | **COMPLETE** | Grounded `EvidenceBundle`, offline `CitationValidator`, NVIDIA NIM provider, deterministic fallback. |
 | **Autonomous Research Loop** | **COMPLETE** | Human-gated proposal-to-campaign dispatch bridge with strict authorization boundaries. |
 | **Private Host Deployment** | **COMPLETE** | FastAPI server bound to loopback `127.0.0.1:8000`, Cloudflare Tunnel & Zero Trust SSO ingress. |
-| **Backup & Recovery System** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine with disk space safeguards (`D:\Athena_Backups\`). |
+| **Backup & Recovery System** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine (`D:\Athena_Backups\`) and offsite secondary replication (`scripts/replicate_athena_backup.ps1`, ENG-31). |
 | **Research Program (R001)** | **COMPLETE** | Market Session Structure empirically verified and closed under independent audit (PASS WITH SCIENTIFIC QUALIFICATIONS). |
 | **Research Program (R002)** | **COMPLETE** | Session Volatility Hierarchy & Scale Invariance closed under independent audit (PASS WITH SCIENTIFIC QUALIFICATIONS). |
 
@@ -247,14 +249,17 @@ Clone the repository and initialize the Python 3.12 virtual environment:
 # Navigate to workspace
 cd D:\Athena
 
-# Run full automated test suite (665 passed)
+# Run full automated test suite (740 passed)
 D:\Athena\.venv312\Scripts\python.exe -m pytest
 
-# Run strict type check (0 errors across 217 files)
+# Run strict type check (0 errors across 224 files)
 D:\Athena\.venv312\Scripts\python.exe -m mypy src --strict
 
 # Run linter
 D:\Athena\.venv312\Scripts\python.exe -m ruff check .
+
+# Execute parameter sweep orchestration (ENG-11)
+D:\Athena\.venv312\Scripts\python.exe -m athena.cli sweep --config configs/sweeps/example_sweep.yaml
 
 # Launch FastAPI Workspace Server (Loopback 127.0.0.1:8000)
 D:\Athena\.venv312\Scripts\python.exe -m uvicorn athena.workspace.server.app:create_workspace_app --factory --host 127.0.0.1 --port 8000
@@ -269,15 +274,15 @@ D:\Athena\.venv312\Scripts\python.exe -m uvicorn athena.workspace.server.app:cre
 
 ATHENA enforces strict quality gates across all commits. Code changes must pass unit testing, strict type checking, and linting before merge.
 
-- **Pytest Suite**: **665 passed**, 1 deselected, 2 warnings (100% pass rate)
+- **Pytest Suite**: **740 passed**, 2 deselected, 2 warnings (100% pass rate)
 - **Research Program Tests**: **155 research tests passed** covering data contracts, statistical reference cases, session builders, bootstrap estimators, and hypothesis engines.
-- **Mypy Type Coverage**: **0 errors across 217 source files** (`mypy src --strict`).
+- **Mypy Type Coverage**: **0 errors across 224 source files** (`mypy --strict src/athena`).
 - **Ruff Lint Coverage**: **0 errors** (`ruff check .`).
 
 ```powershell
 # Execute full quality gate pipeline
 .venv312\Scripts\python.exe -m pytest
-.venv312\Scripts\python.exe -m mypy src --strict
+.venv312\Scripts\python.exe -m mypy --strict src/athena
 .venv312\Scripts\python.exe -m ruff check .
 ```
 
@@ -321,12 +326,14 @@ ATHENA is deployed on private host infrastructure backed by Cloudflare Tunnel (`
 | **Dataset Platform** | **COMPLETE** | 18 MT5 datasets imported, SHA256 checksums, formal 24-cell matrix |
 | **Experiment Platform** | **COMPLETE** | PipelineRunner, feature engineering, zero-leakage verification |
 | **Statistical Validation** | **COMPLETE** | PSR, DSR, CPCV, Walk-Forward, Monte Carlo engines |
+| **Sweep Orchestrator** | **COMPLETE** | Multi-experiment sweep engine (`athena.orchestration`), atomic checkpointing, DSR multi-testing penalty (ENG-11) |
+| **Diagnostic Visualizer** | **COMPLETE** | Pure-Python vector SVG visualizer emitting 10 diagnostic charts, min-max decimation, sweep tearsheets (ENG-12) |
 | **Campaign Manager** | **COMPLETE** | Multi-experiment grid search, atomic persistence |
 | **Knowledge Graph** | **COMPLETE** | Invariant provenance tracking, SVG visualizer UI (`graph.js`) |
 | **Scientist Integration** | **COMPLETE** | Grounded `EvidenceBundle`, Citation Validator, NVIDIA NIM provider |
 | **Autonomous Research Loop** | **COMPLETE** | Human-gated proposal-to-campaign dispatch bridge |
 | **Private Host Deployment** | **COMPLETE** | Uvicorn on 127.0.0.1:8000, Cloudflare Zero Trust |
-| **Backup & Recovery** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine with disk safeguards |
+| **Backup & Recovery** | **COMPLETE** | Local 2-phase atomic staging PowerShell backup engine with disk safeguards and secondary offsite replication (ENG-31) |
 | **Research Program (R001)** | **COMPLETE** | Market Session Structure (PASS WITH SCIENTIFIC QUALIFICATIONS) |
 | **Research Program (R002)** | **COMPLETE** | Session Volatility Hierarchy & Scale Invariance (PASS WITH SCIENTIFIC QUALIFICATIONS) |
 
@@ -352,9 +359,10 @@ All internal surfaces (FastAPI metadata, `/api/v1/health` endpoint, Workspace UI
 
 1. **Production Platform Release**: Officially completed and ratified under immutable release tag `v1.0.0` (`TASK-06`).
 2. **Institutional Data Feed Acquisition**: Acquire genuine MT5 broker exports for the 6 unavailable combinations (`EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m) under ENG-35.
-3. **Offsite Secondary Backup Replication**: Implement automated secondary offsite replication for `D:\Athena_Backups\` under ENG-31.
+3. **Offsite Secondary Backup Replication**: Completed and verified via native PowerShell secondary replication engine under ENG-31.
 4. **Remote Access Middleware Hardening**: Implement rate limiting and Cloudflare Access JWT header validation under ENG-32.
 5. **Scale-Dependent Volatility Estimator**: Build continuous sampling estimators (realized variance, signature plots) to complement fixed-window extremum diagnostics under ENG-34.
+6. **Post-v1.0 Documentation Synchronization**: Synchronize core architecture and API reference documentation with completed post-v1.0 engines under ENG-36.
 
 ---
 
@@ -397,7 +405,7 @@ Scientific research specifications and system architecture designs are formally 
 ## Current Limitations
 
 - **Corpus Availability**: 18 out of 24 target MT5 combinations are currently registered and research-eligible; 6 combinations await institutional broker export acquisition ([`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md) ENG-35).
-- **Offsite Disaster Recovery**: Backup engine currently targets local `D:\Athena_Backups\`; automated offsite USB/cloud replication is logged as an open item ([`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md) ENG-31).
+- **Offsite Disaster Recovery**: Primary local backup engine targets `D:\Athena_Backups\`; secondary offsite replication engine (`scripts/replicate_athena_backup.ps1`) is operational and requires external secondary storage media mounting when executed (ENG-31).
 - **Hardware Resources**: Host environment operates within modest workstation compute allocations.
 - **WARP Remote Access Verification**: Client-side Cloudflare WARP network testing remains pending final remote device verification.
 

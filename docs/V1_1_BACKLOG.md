@@ -36,45 +36,34 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 
 ### ENG-11 — Multi-Experiment Grid/Random Orchestrator
 - **Category / Area**: ENGINEERING / RESEARCH ENGINE
-- **Current Status**: Open
-- **Original Reason**: To enable automated hyperparameter optimization across parameter grids or random distributions with multi-hypothesis statistical corrections.
-- **Why Deferred**: The manual single-hypothesis pipeline runner and campaign-level grid search within `ResearchExecutionEngine` were fully sufficient for R001 and R002.
-- **Current Relevance**: High for future strategy research (R003+). Facilitates systematic parameter exploration without ad-hoc scripting.
-- **Dependencies**: Depends on `athena.validation.dsr` (Deflated Sharpe Ratio) and `athena.runner.PipelineRunner`.
-- **Risk if Implemented Incorrectly**: Selection bias / p-hacking if multi-testing corrections (DSR, Family-Wise Error Rate) fail to properly account for the effective number of trials ($N$).
-- **Suggested Priority**: MEDIUM
+- **Current Status**: Completed
+- **Completion Summary**: Implemented high-dimensional hyperparameter sweep orchestrator (`src/athena/orchestration/`) supporting Grid and Random search spaces, single-threaded sequential execution (`concurrency = 1`), in-memory PyArrow dataset reuse, append-only `trials.jsonl` ledger, atomic `checkpoint.json` persistence, automatic circuit breakers, and Bailey & López de Prado Deflated Sharpe Ratio (DSR) multiple-testing correction ($N_{\text{attempted}}$ penalty, $N_{\text{valid\_sharpe}} \ge 2$ variance calculation). Formally ratified in ADR-0007 (`docs/decisions/ADR-0007-multi-experiment-sweep-orchestration-and-dsr-contract.md`) and recorded in `DL-0037`.
 - **Suggested v1.1 Milestone**: v1.1.0-M2 (Strategy Optimization & Calibration Engine)
-- **Governance Approval Required**: YES — ADR required to formalize search space bounding, sampling seed determinism, and multiple testing penalties.
-- **Human / User Decision Required**: YES — Approval of exploration bounds and computational budget.
-- **External Data / Infrastructure Required**: NO — Operates on existing local datasets.
 
 ### ENG-12 — Diagnostic Charting & Tearsheet Visualizations
 - **Category / Area**: UX / REPORTING
-- **Current Status**: Open
-- **Original Reason**: To embed interactive or static SVG/PNG charts (Walk Forward windows, CPCV path reconstructions, Monte Carlo distributions) directly into HTML tearsheets and Markdown summaries.
-- **Why Deferred**: Existing text/table-based Markdown reports and HTML tearsheets present all quantitative statistical metrics and p-values accurately without visualization dependencies.
-- **Current Relevance**: Medium. Enhances visual inspection of non-linear drawdowns and bootstrap tails for quantitative researchers.
-- **Dependencies**: Depends on existing validation artifact JSON schemas emitted by `WalkForwardValidator`, `CPCVValidator`, and `MonteCarloValidator`.
-- **Risk if Implemented Incorrectly**: Visual misrepresentation of un-rebased equity curves or heavy-tail quantiles; introduction of heavy browser dependencies.
-- **Suggested Priority**: LOW
+- **Current Status**: Completed
+- **Completion Summary**: Implemented zero-dependency pure-Python vector SVG visualizer (`src/athena/reporting/visualizer.py`) emitting 10 standalone SVG diagnostic charts (Walk-Forward fold partition timeline & chained OOS equity, CPCV path overlays & path Sharpe distribution, Monte Carlo simulated distribution with 95% CI bands, Parameter sensitivity scatter, and DSR probabilistic diagnostic gauge). Enforced strict scientific integrity: DSR is modeled strictly as a probability $P \in [0, 1]$, series exceeding 1,000 observations undergo deterministic two-pass min-max decimation, calendar-month returns compound strictly from closing equity deltas, and missing data renders fail-closed warning cards. Implemented `SweepReportGenerator` emitting standalone HTML tearsheets (`sweep_tearsheet.html`) with strict CSP sandboxing. Formally ratified in ADR-0008 (`docs/decisions/ADR-0008-pure-python-vector-diagnostic-charting.md`) and recorded in `DL-0038`.
 - **Suggested v1.1 Milestone**: v1.1.0-M3 (Reporting Diagnostics)
-- **Governance Approval Required**: NO — Reporting enhancements do not alter inferential statistics or data contracts.
-- **Human / User Decision Required**: NO — Standard frontend/reporting polish.
-- **External Data / Infrastructure Required**: NO.
 
 ### ENG-31 — Offsite Secondary Backup Replication
 - **Category / Area**: INFRASTRUCTURE / DISASTER RECOVERY
-- **Current Status**: Open
-- **Original Reason**: `scripts/backup_athena.ps1` creates atomic backups in `D:\Athena_Backups\`, which resides on the same physical NVMe drive (D:) as the primary repository.
-- **Why Deferred**: The primary backup engine functions reliably, validates SHA-256 manifests, enforces disk space safeguards, and passed isolated unit tests.
-- **Current Relevance**: High for operational survivability against physical hardware failure.
-- **Dependencies**: Requires secondary physical storage media (external USB NVMe drive) or private network-attached storage (NAS).
-- **Risk if Implemented Incorrectly**: Risk of backup job stalling if remote mount drops; accidental credential leakage if cloud sync is misconfigured.
-- **Suggested Priority**: HIGH
+- **Current Status**: Completed
+- **Completion Summary**: Implemented native PowerShell secondary backup replication engine (`scripts/replicate_athena_backup.ps1`) and integrated secondary replication triggers into `scripts/backup_athena.ps1` and restore verification into `scripts/restore_athena.ps1`. Enforces two-phase atomic staging (`<Secondary>\.staging\<backup_id>`), direct SHA-256 integrity streaming verification, atomic promotion (`Move-Item`), `.replication_complete` publication marker, bounded retention, global concurrency mutex (`Global\ATHENA_BACKUP_ENGINE_MUTEX`), and 20 dedicated unit tests (`tests/unit/test_backup_secondary.py`). Formally ratified in ADR-0002 (`docs/decisions/ADR-0002-offsite-secondary-backup-replication.md`) and recorded in `DL-0037`.
 - **Suggested v1.1 Milestone**: v1.1.0-M1 (Operational Hardening)
-- **Governance Approval Required**: NO — Operational infrastructure task.
-- **Human / User Decision Required**: YES — Selection and provisioning of target secondary physical drive or remote path.
-- **External Data / Infrastructure Required**: YES — Secondary storage device or endpoint.
+
+### ENG-36 — Post-v1.0 Documentation Synchronization
+- **Category / Area**: DOCUMENTATION / GOVERNANCE
+- **Current Status**: Completed
+- **Completion Summary**: Synchronized public API references (`athena.orchestration`, expanded `SVGVisualizer`, sweep tearsheets, CLI, and REST endpoints in `docs/07_API_Reference.md`), 9-level architecture specification in `docs/02_Architecture.md`, milestone roadmap timeline in `docs/06_Implementation_Roadmap.md`, and project status in `README.md` with post-v1.0 completed capabilities (`ENG-11`, `ENG-12`, `ENG-31`). Recorded `DL-0039` in `docs/DECISION_LOG.md` and registered `ENG-36` in `TECHNICAL_DEBT.md`. Reaffirmed permanent closure of historical pre-v1.0 task `ENG-13`.
+- **Original Reason**: Following the completion of post-v1.0 research engines (ENG-11 Sweep Orchestrator, ENG-12/12.1 Diagnostic Charting & Tearsheets, and ENG-31 Secondary Backup Replication), foundational architectural and API documentation required synchronization to match implementation.
+- **Why Distinct from Historical ENG-13**: Historical ENG-13 was closed pre-v1.0 during TASK-04 (commit 47f821c) and cannot be reopened. ENG-36 addresses post-v1.0 documentation synchronization exclusively.
+- **Dependencies**: Depends on completed implementations in `athena.orchestration`, `athena.reporting`, and `scripts/replicate_athena_backup.ps1`.
+- **Suggested Priority**: MEDIUM
+- **Suggested v1.1 Milestone**: v1.1.0-M4 (Post-v1.0 Documentation Synchronization)
+- **Governance Approval Required**: NO — Pure documentation and specification alignment.
+- **Human / User Decision Required**: YES — Review and acceptance of synchronized documentation.
+- **External Data / Infrastructure Required**: NO.
 
 ### ENG-32 — Remote API Ingress Rate Limiting & Zero Trust Header Validation
 - **Category / Area**: SECURITY / ZERO TRUST
@@ -136,15 +125,16 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 
 ## Backlog Classification Matrix
 
-| ID | Area | Description | Priority | Dependency | Governance Required | External Dependency |
-|:---:|:---|:---|:---:|:---|:---:|:---:|
-| **ENG-31** | INFRASTRUCTURE | Secondary offsite/external USB backup replication engine | HIGH | Storage hardware | NO | Secondary Storage (USB/NAS) |
-| **ENG-32** | SECURITY | Ingress rate limiting & Cloudflare Access header validation | MEDIUM | None (Middleware) | NO | None |
-| **ENG-35** | DATA | Institutional MT5 broker export acquisition for 6 missing cells | MEDIUM | None (Broker Feed) | YES | Institutional MT5 Broker Terminal |
-| **ENG-11** | ENGINEERING | Multi-experiment grid/random orchestrator with DSR | MEDIUM | None | YES | None |
-| **ENG-34** | RESEARCH | Scale-dependent volatility estimators (Realized Variance, Hurst) | MEDIUM | None | YES | None |
-| **ENG-33** | RESEARCH | Causal Lag-1 ATR pre-sample warm-up ($\ge 14$ days) for R003+ | LOW | None | YES | None |
-| **ENG-12** | UX / REPORTING | Diagnostic charts (Walk Forward, CPCV, Monte Carlo) in tearsheets | LOW | None | NO | None |
+| ID | Area | Description | Priority | Status | Dependency | Governance Required | External Dependency |
+|:---:|:---|:---|:---:|:---:|:---|:---:|:---:|
+| **ENG-11** | ENGINEERING | Multi-experiment grid/random orchestrator with DSR | MEDIUM | **Completed** | None | YES | None |
+| **ENG-12** | UX / REPORTING | Diagnostic charts (Walk Forward, CPCV, Monte Carlo) in tearsheets | LOW | **Completed** | None | NO | None |
+| **ENG-31** | INFRASTRUCTURE | Secondary offsite/external USB backup replication engine | HIGH | **Completed** | Storage hardware | NO | Secondary Storage (USB/NAS) |
+| **ENG-32** | SECURITY | Ingress rate limiting & Cloudflare Access header validation | MEDIUM | Open | None (Middleware) | NO | None |
+| **ENG-33** | RESEARCH | Causal Lag-1 ATR pre-sample warm-up ($\ge 14$ days) for R003+ | LOW | Open | None | YES | None |
+| **ENG-34** | RESEARCH | Scale-dependent volatility estimators (Realized Variance, Hurst) | MEDIUM | Open | None | YES | None |
+| **ENG-35** | DATA | Institutional MT5 broker export acquisition for 6 missing cells | MEDIUM | Deferred | None (Broker Feed) | YES | Institutional MT5 Broker Terminal |
+| **ENG-36** | DOCUMENTATION | Post-v1.0 Documentation Synchronization | MEDIUM | **Completed** | None | NO | None |
 
 ---
 

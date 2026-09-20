@@ -202,25 +202,68 @@ config = ExperimentConfig.from_yaml("configs/experiment_001.yaml")
 ## 11. Research Report Enhancement Engine API (`athena.reporting`)
 
 ### 11.1 `ResearchReportEngine`
-* **Package**: `athena.reporting`
-* **Purpose**: Master facade for generating institutional research reports (Markdown, HTML Tearsheet, JSON).
+* **Package**: `athena.reporting.engine`
+* **Purpose**: Master facade for generating institutional research reports (Markdown, HTML Tearsheet, JSON) for single backtests.
 
 #### Methods
 * `generate_report_data(config: ExperimentConfig, sim_result: SimulationResult, val_result: ValidationResult, dataset_metadata: dict[str, Any] | None = None, feature_metadata: dict[str, Any] | None = None, execution_time: float = 0.0, dataset_table: pa.Table | None = None) -> EnhancedReportData`
 * `generate_reports(config: ExperimentConfig, sim_result: SimulationResult, val_result: ValidationResult, output_dir: str | Path, ...) -> dict[str, Path]`
 
-### 11.2 Support Classes
-* `SVGVisualizer`: Generates pure SVG charts (`generate_equity_curve_svg`, `generate_drawdown_svg`, `generate_monthly_heatmap_svg`, `generate_return_distribution_svg`, `generate_trade_duration_svg`, `generate_rolling_sharpe_svg`).
-* `EnhancedReportBuilder`: Assembles `EnhancedReportData` Pydantic root model.
+### 11.2 `SVGVisualizer`
+* **Package**: `athena.reporting.visualizer`
+* **Purpose**: Zero-dependency pure-Python vector SVG chart generator for backtests, statistical validation, and sweep diagnostics.
+
+#### Constructor
+* `__init__(width: int = 800, height: int = 400) -> None`
+
+#### Core Chart Generation Methods
+* `generate_equity_curve_svg(equity: np.ndarray) -> str` — Render cumulative portfolio equity curve.
+* `generate_drawdown_curve_svg(equity: np.ndarray) -> str` — Render underwater drawdown percentage curve.
+* `generate_monthly_heatmap_svg(equity: np.ndarray, timestamps: list[str] | None = None) -> str` — Render calendar-month return heatmap compounded strictly from calendar-month closing equity deltas using UTC timestamps.
+* `generate_return_distribution_svg(returns: np.ndarray) -> str` — Render frequency distribution histogram of returns.
+* `generate_trade_duration_svg(trade_durations: np.ndarray | None = None) -> str` — Render trade duration distribution.
+* `generate_rolling_sharpe_svg(returns: np.ndarray, window: int = 60) -> str` — Render rolling window Sharpe ratio timeline.
+
+#### Diagnostic Validation Chart Methods (ENG-12)
+* `generate_walk_forward_folds_svg(fold_results: list[Any]) -> str` — Render Walk-Forward train/test window partition timeline across folds.
+* `generate_walk_forward_equity_svg(fold_results: list[Any]) -> str` — Render chained out-of-sample equity curve across Walk-Forward folds.
+* `generate_cpcv_paths_svg(path_results: list[Any]) -> str` — Render combinatorial purged cross-validation (CPCV) reconstructed equity paths.
+* `generate_cpcv_sharpe_dist_svg(path_sharpes: list[float] | np.ndarray) -> str` — Render frequency histogram of CPCV path Sharpe ratios.
+* `generate_monte_carlo_distribution_svg(mc_metrics: dict[str, Any]) -> str` — Render Monte Carlo simulated return distribution with 95% confidence interval bands.
+* `generate_sweep_parameter_scatter_svg(trials: list[Any], x_param: str, y_metric: str = "sharpe_ratio") -> str` — Render 2D scatter plot of candidate parameter values against performance metrics.
+* `generate_sweep_dsr_diagnostic_svg(sweep_data: dict[str, Any]) -> str` — Render Deflated Sharpe Ratio (DSR) probabilistic diagnostic gauge with qualitative confidence thresholds ($P < 0.50$, $0.50 \le P < 0.95$, $P \ge 0.95$). DSR is strictly formatted as probability $P \in [0, 1]$.
+* `generate_all_visualizations(report_data: EnhancedReportData) -> dict[str, str]` — Convenience method rendering all standard backtest charts.
+
+#### Utility & Decimation Methods
+* `decimate_min_max(series: np.ndarray, max_points: int = 1000) -> tuple[np.ndarray, np.ndarray]` — Deterministic two-pass min-max downsampling preserving peak and trough extrema without analytical distortion.
+* `render_unavailable_card(title: str, reason: str, width: int = 800, height: int = 400) -> str` — Fail-closed SVG warning card for unavailable or insufficient data.
+
+### 11.3 Sweep Reporting Engine (`athena.reporting.sweep`)
+* **Package**: `athena.reporting.sweep`
+* **Purpose**: Generates standalone HTML tearsheets, Markdown executive summaries, and structured JSON exports for multi-experiment parameter sweeps.
+
+#### `SweepReportBuilder`
+* `__init__(visualizer: SVGVisualizer | None = None) -> None`
+* `build(sweep_result: SweepResult, strategy_name: str = "MultiCandidateStrategy", symbol: str = "PORTFOLIO", timeframe: str = "1d") -> SweepReportData` — Assemble validated `SweepReportData` root model from orchestrated sweep results.
+
+#### `SweepReportGenerator`
+* `__init__(builder: SweepReportBuilder | None = None) -> None`
+* `generate_html_report(data: SweepReportData, output_path: str | Path) -> Path` — Render standalone HTML tearsheet (`sweep_tearsheet.html`) with embedded vector SVG charts and strict CSP header enforcement.
+* `generate_markdown_report(data: SweepReportData, output_path: str | Path) -> Path` — Render comprehensive Markdown summary report (`sweep_report.md`).
+* `generate_json_report(data: SweepReportData, output_path: str | Path) -> Path` — Export complete structured JSON report (`sweep_report.json`).
+* `generate_sweep_reports(sweep_result: SweepResult, output_dir: str | Path, strategy_name: str = "MultiCandidateStrategy", symbol: str = "PORTFOLIO", timeframe: str = "1d") -> dict[str, Path]` — Generate all three formats into target directory.
+
+### 11.4 Support Renderers & Models
+* `EnhancedReportBuilder`: Assembles `EnhancedReportData` Pydantic model.
 * `MarkdownReportRenderer`, `HTMLReportRenderer`, `JSONReportRenderer`: Polymorphic renderers deriving from `AbstractReportRenderer`.
 
 ---
 
-## 12. Experiment Orchestrator API (`athena.orchestrator`)
+## 12. Experiment Orchestration APIs
 
-### 12.1 `ExperimentOrchestrator`
+### 12.1 Single Experiment Orchestrator (`athena.orchestrator`)
 * **Package**: `athena.orchestrator`
-* **Purpose**: Coordinates end-to-end research lifecycle execution.
+* **Purpose**: Coordinates single-experiment research lifecycle execution.
 
 #### Methods
 * `run_experiment(config: ExperimentConfig | str | Path, output_dir: str | Path = "artifacts") -> ExperimentResult`
@@ -233,6 +276,50 @@ orchestrator = ExperimentOrchestrator()
 result = orchestrator.run_experiment("configs/experiment_001.yaml", output_dir="artifacts/")
 print(f"Sharpe Ratio: {result.sim_result.sharpe_ratio:.2f}")
 ```
+
+### 12.2 Multi-Experiment Sweep Orchestrator (`athena.orchestration`)
+* **Package**: `athena.orchestration`
+* **Purpose**: High-dimensional hyperparameter sweep orchestrator supporting Grid and Random exploration with Deflated Sharpe Ratio (DSR) multiple-testing correction, crash recovery, and catalog integration.
+
+#### `MultiExperimentOrchestrator`
+* **Module**: `athena.orchestration.engine`
+* **Constructor**:
+  ```python
+  MultiExperimentOrchestrator(
+      output_base_dir: str | Path = "artifacts/sweeps",
+      trial_artifacts_dir: str | Path = "artifacts",
+      event_bus: EventBus | None = None,
+  ) -> None
+  ```
+* **Methods**:
+  * `run_sweep(config: SweepConfig, resume: bool = False) -> SweepResult` — Execute sweep sequentially. When `resume=True`, verifies SHA-256 configuration digest before resuming.
+
+#### Sweep Configuration & Models (`athena.orchestration.models`)
+* `SweepConfig`: Immutable frozen Pydantic model defining sweep parameters.
+  * Fields: `sweep_id: str`, `base_config: ExperimentConfig | dict[str, Any] | str | Path`, `search_type: Literal["grid", "random"]`, `search_space: dict[str, Any]`, `n_trials: int = 10`, `random_seed: int = 42`, `metric_name: str = "sharpe_ratio"`, `mode: Literal["max", "min"] = "max"`, `max_failure_rate: float = 0.05`, `consecutive_failure_limit: int = 5`, `min_trials_for_failure_rate: int = 20`, `per_trial_timeout_seconds: float = 60.0`, `sweep_timeout_seconds: float = 7200.0`, `allow_extended_trials: bool = False`, `is_autonomous: bool = False`, `operator_identity: str | None = None`, `tags: list[str] = []`.
+  * Class Methods: `from_yaml(file_path: str | Path, allow_extended_trials: bool = False) -> SweepConfig`, `to_yaml(file_path: str | Path) -> None`.
+* `TrialResult`: Frozen Pydantic model for an individual trial.
+  * Fields: `trial_id: str`, `trial_index: int`, `parameters: dict[str, Any]`, `status: TrialStatus`, `nominal_sharpe: float | None`, `metrics: dict[str, float]`, `duration_seconds: float`, `error_type: str | None`, `error_message: str | None`, `stack_trace: str | None`, `artifact_path: str | None`.
+* `SweepResult`: Master result container for the completed or aborted sweep.
+  * Fields: `sweep_id: str`, `status: SweepStatus`, `search_type: str`, `search_seed: int`, `configuration_digest: str`, `n_planned: int`, `n_attempted: int`, `n_successful: int`, `n_failed: int`, `n_valid_sharpe: int`, `trials_count: int`, `best_trial_id: str | None`, `best_nominal_sharpe: float | None`, `best_dsr: float | None`, `sharpe_variance: float | None`, `dsr_reliable: bool`, `diagnostic: str | None`, `is_statistically_significant: bool`, `validation_status: str`, `total_duration_seconds: float`, `abort_reason: str | None`, `extended_trials_authorized: bool`, `operator_identity: str | None`, `manifest_path: str`, `checkpoint_path: str`, `trials: list[TrialResult]`.
+* Constants: `MAX_ORCHESTRATION_TRIALS = 500`, `ABSOLUTE_MAX_TRIALS = 2000`, `DEFAULT_CONSECUTIVE_FAILURE_LIMIT = 5`, `DEFAULT_MAX_FAILURE_RATE = 0.05`, `DEFAULT_MIN_TRIALS_FOR_FAILURE_RATE = 20`.
+* Enums:
+  * `TrialStatus(StrEnum)`: `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`, `SKIPPED`.
+  * `SweepStatus(StrEnum)`: `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED`, `CANCELLED`, `ABORTED`.
+
+#### Orchestration Exceptions (`athena.orchestration.exceptions`)
+* `OrchestrationError(AthenaError)` — Base exception for all orchestration errors.
+* `SweepGuardrailError(OrchestrationError)` — Raised when trial limits, autonomous ceilings, or empty search spaces are violated.
+* `SweepResumeError(OrchestrationError)` — Raised when resume fails configuration digest or checkpoint integrity checks.
+* `SweepCircuitBreakerError(OrchestrationError)` — Raised when execution halts due to consecutive failures or error rate thresholds.
+* `SweepTimeoutError(OrchestrationError)` — Raised when trial or sweep execution exceeds allocated timeouts.
+
+#### Checkpoint Manager (`athena.orchestration.checkpoint`)
+* `SweepCheckpointManager(sweep_dir: Path)`
+  * `save_checkpoint(...) -> Path` — Atomically write `checkpoint.json` using `.tmp` and atomic rename.
+  * `load_checkpoint_for_resume(expected_digest: str) -> dict[str, Any]` — Load and validate existing checkpoint against configuration digest.
+  * `append_trial_result(trial: TrialResult) -> None` — Append individual trial result line to `trials.jsonl`.
+  * `read_recorded_trials() -> list[TrialResult]` — Read all recorded trial results from `trials.jsonl`.
 
 ---
 
@@ -250,10 +337,16 @@ print(f"Sharpe Ratio: {result.sim_result.sharpe_ratio:.2f}")
 ## 14. CLI Entry Points API (`athena.cli`)
 
 ### 14.1 CLI Commands (`athena.cli`)
-- `athena run --config <path> [--output <dir>]` — Run end-to-end experiment lifecycle.
+- `athena run --config <path> [--output <dir>]` — Run end-to-end single experiment lifecycle.
 - `athena validate-config <path>` — Validate YAML configuration file against Pydantic schema.
 - `athena version` — Output platform version string (`ATHENA Quantitative Research Laboratory v{__version__}`).
 - `athena workspace [--host 127.0.0.1] [--port 8080]` — Launch FastAPI workspace server.
+- `athena sweep --config <path> [--output <dir>] [--allow-extended-trials] [--resume]` — Execute multi-experiment hyperparameter optimization sweep (ENG-11).
+  - `--config / -c <path>`: Required. Path to YAML sweep specification file (`SweepConfig`).
+  - `--output / -o <dir>`: Optional. Base output directory for sweep artifacts (default: `artifacts/sweeps`).
+  - `--allow-extended-trials`: Optional flag. Operator authorization required to execute between 501 and 2,000 trials.
+  - `--resume / -r`: Optional flag. Resume interrupted sweep from `checkpoint.json` after verifying cryptographic SHA-256 configuration digest.
+  - Exit Behavior: Returns code `0` on successful completion; exits with code `1` upon invalid configuration, circuit breaker tripping, or unhandled errors.
 
 ---
 
@@ -426,6 +519,13 @@ The ATHENA Workspace Server (`src/athena/workspace/server/app.py`) provides a co
   * **Purpose**: Render the standalone visual HTML tearsheet with embedded vector SVG charts.
 * **`GET /api/v1/reports/metrics/{experiment_id}`**
   * **Purpose**: Fetch raw JSON performance metrics for programmatic consumption.
+* **`GET /api/v1/reports/sweeps/{sweep_id}`**
+  * **Purpose**: Serve pre-generated standalone responsive HTML tearsheet for a multi-experiment sweep (`artifacts/sweeps/{sweep_id}/sweep_tearsheet.html`).
+  * **Security**: Enforces strict Content Security Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none';`).
+  * **Response**: `HTMLResponse` (HTTP 200). Fails with HTTP 400 if `sweep_id` does not match regex `^[A-Za-z0-9_-]+$`, or HTTP 404 if tearsheet not found.
+* **`GET /api/v1/reports/sweeps/{sweep_id}/markdown`**
+  * **Purpose**: Serve pre-generated Markdown research report summary for a multi-experiment sweep (`artifacts/sweeps/{sweep_id}/sweep_report.md`).
+  * **Response**: `PlainTextResponse` (HTTP 200). Fails with HTTP 400 on invalid ID format or HTTP 404 if report not found.
 * **`GET /api/v1/storage/artifacts/{experiment_id}`**
   * **Purpose**: List physical artifact files stored on disk for an experiment.
 * **`GET /api/v1/storage/artifacts/{experiment_id}/view`**
@@ -475,3 +575,4 @@ The ATHENA Workspace Server (`src/athena/workspace/server/app.py`) provides a co
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial public API specification release for ATHENA v2. |
 | **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization across all 9-level architecture APIs. |
 | **v1.0.0** | 2026-09-15 | Lead Research Systems Engineer | Synchronized full Workspace REST & WebSocket API specification (Section 15, 80+ endpoints), formal 24-cell dataset corpus matrix endpoints, and `DatasetUnavailableError` exception hierarchy for ATHENA v1.0 release-ready candidate. |
+| **v1.1.0** | 2026-09-20 | Lead Research Systems Engineer | ENG-36: Synchronized public API reference with completed post-v1.0 implementations: documented `athena.orchestration` package (`MultiExperimentOrchestrator`, `SweepConfig`, models, exceptions, checkpointing), expanded `SVGVisualizer` diagnostic methods, `SweepReportGenerator`, `athena sweep` CLI, and `/api/v1/reports/sweeps/*` REST endpoints. |

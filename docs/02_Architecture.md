@@ -36,6 +36,7 @@ The architecture guarantees strict compliance with `01_Constitution.md`, ensurin
    * [5.13 AI Scientist Subsystem (`athena.scientist`)](#513-ai-scientist-subsystem-athenascientist)
    * [5.14 Knowledge Graph Provenance Engine (`athena.knowledge`)](#514-knowledge-graph-provenance-engine-athenaknowledge)
    * [5.15 Workspace & API Service Layer (`athena.workspace`)](#515-workspace--api-service-layer-athenaworkspace)
+   * [5.16 Multi-Experiment Sweep Orchestration Platform (`athena.orchestration`)](#516-multi-experiment-sweep-orchestration-platform-athenaorchestration)
 6. [Data Flow Architecture](#6-data-flow-architecture)
 7. [Repository Folder Structure](#7-repository-folder-structure)
 8. [Cross References](#8-cross-references)
@@ -116,16 +117,22 @@ The following diagram illustrates the high-level component topology and data flo
 * **Responsibility**: Evaluates backtest performance metrics against statistical significance thresholds. Computes Deflated Sharpe Ratio (DSR), Probabilistic Sharpe Ratio (PSR), Walk-Forward Validation (Rolling, Anchored, Expanding windows), Combinatorial Purged Cross-Validation (CPCV with Purging & Embargoing), and Monte Carlo Resampling (Trade Order Shuffle, Bootstrap, Stationary Bootstrap).
 * **Key Contracts**: `AbstractValidator`, `StatisticalValidator`, `WalkForwardValidator`, `CPCVValidator`, `MonteCarloValidator`, `VALIDATOR_REGISTRY`, `create_validator`.
 
-### 5.7 Reporting & Storage Layer
-* **Responsibility**: Persists experimental artifacts, exports structural data to Parquet/Arrow, generates institutional quantitative research reports (Markdown, HTML Tearsheet, JSON), and produces standalone SVG vector charts.
-* **Key Contracts**: `StorageRepository`, `ResearchReportEngine`, `EnhancedReportBuilder`, `SVGVisualizer`, `MarkdownReportRenderer`, `HTMLReportRenderer`, `JSONReportRenderer`.
+### 5.7 Reporting & Diagnostic Visualization Subsystem (`athena.reporting`)
+* **Responsibility**: Persists experimental artifacts, exports structural data to Parquet/Arrow, generates institutional quantitative research reports (Markdown, HTML Tearsheet, JSON), and produces standalone vector SVG charts across backtest, statistical validation, and sweep workflows.
+* **Key Contracts**: `StorageRepository`, `ResearchReportEngine`, `ReportGenerator`, `EnhancedReportBuilder`, `SweepReportGenerator`, `SweepReportBuilder`, `SVGVisualizer`, `MarkdownReportRenderer`, `HTMLReportRenderer`, `JSONReportRenderer`.
+* **Diagnostic Visualization Engine (`SVGVisualizer`)**:
+  - Pure Python vector SVG generation with zero external plotting dependencies.
+  - Implements standalone vector charts: Equity Curve, Drawdown Underwater Curve, Monthly Return Heatmap (compounded strictly from calendar-month closing equity deltas using UTC timestamps), Return Distribution Histogram, Trade Duration, Rolling Sharpe, Walk-Forward Fold Timeline, Walk-Forward Chained OOS Equity, CPCV Path Overlay, CPCV Path Sharpe Distribution, Monte Carlo Return Distribution with 95% CI bands, Parameter Sensitivity Scatter, and Sweep Deflated Sharpe Ratio (DSR) Diagnostic.
+  - Scientific Integrity & Decimation: Applies deterministic two-pass min-max decimation (`decimate_min_max`) on series exceeding 1,000 observations to preserve peak and trough extrema without analytical distortion. Renders fail-closed diagnostic warning cards (`render_unavailable_card`) for missing, empty, or non-finite series (`DATA_UNAVAILABLE`, `INSUFFICIENT_SAMPLE_SIZE`).
+  - DSR Presentation Invariant: Models Deflated Sharpe Ratio strictly as a probability $P \in [0, 1]$ on a dedicated probabilistic gauge with qualitative confidence thresholds ($P < 0.50$, $0.50 \le P < 0.95$, $P \ge 0.95$). DSR is never presented as a nominal Sharpe ratio, haircut value, or replacement score.
+  - Security & Sandboxing: Standalone HTML tearsheets enforce HTTP Content Security Policy (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none';`), iframe sandboxing (`sandbox="allow-same-origin"`), server-side HTML entity escaping, and strict alphanumeric ID validation.
 
 ### 5.8 Hyperparameter Optimization Engine
 * **Responsibility**: Provides production-grade hyperparameter optimization supporting Grid Search, Random Search, Bayesian Optimization (stub for ENG-16), early stopping, parallel execution, deterministic random seeds, and polymorphic integration into `ExperimentOrchestrator`.
 * **Key Contracts**: `AbstractOptimizer`, `GridSearchOptimizer`, `RandomSearchOptimizer`, `BayesianOptimizer`, `OptimizationTrial`, `OptimizationResult`, `OPTIMIZER_REGISTRY`, `create_optimizer`.
 
 ### 5.9 Experiment Orchestration & CLI Engine
-* **Responsibility**: Coordinates complete research lifecycle execution (Dataset -> Hyperparameter Optimization -> Features -> Strategy -> Simulation -> Out-of-Sample Validation -> Reporting & Storage), enforces immutability, handles error propagation, and exposes CLI commands (`athena run`, `athena validate-config`, `athena version`).
+* **Responsibility**: Coordinates complete research lifecycle execution (Dataset -> Hyperparameter Optimization -> Features -> Strategy -> Simulation -> Out-of-Sample Validation -> Reporting & Storage), enforces immutability, handles error propagation, and exposes CLI commands (`athena run`, `athena validate-config`, `athena version`, `athena sweep`).
 * **Key Contracts**: `ExperimentOrchestrator`, `CLI`.
 
 ### 5.10 Dataset Management Platform (`athena.datasets`)
@@ -151,6 +158,18 @@ The following diagram illustrates the high-level component topology and data flo
 ### 5.15 Workspace & API Service Layer (`athena.workspace`)
 * **Responsibility**: FastAPI application layer exposing REST endpoints (80+ routes across datasets, experiments, campaigns, knowledge, scientist, director, reports, storage, intelligence) and full-duplex WebSocket stream (`/ws/events`). Strictly bound to private loopback `127.0.0.1:8000`, serving the single-page application (SPA) client interface.
 * **Key Contracts**: `create_workspace_app`, `WorkspaceContext`, `ConnectionManager`, `AthenaApiClient`.
+
+### 5.16 Multi-Experiment Sweep Orchestration Platform (`athena.orchestration`)
+* **Responsibility**: High-dimensional hyperparameter sweep orchestrator executing Grid and Random search sweeps over declarative `SearchSpace` specifications with Deflated Sharpe Ratio (DSR) multiple-testing correction, crash recovery, and catalog integration.
+* **Key Contracts**: `MultiExperimentOrchestrator`, `SweepConfig`, `SearchSpace`, `SweepResult`, `TrialResult`, `SweepStatus`, `TrialStatus`, `SweepCheckpointManager`.
+* **Architectural Invariants**:
+  - **Sequential Candidate Execution**: Executes trials in single-threaded sequence (`concurrency = 1`), eliminating race conditions on shared ledgers and guaranteeing deterministic execution order.
+  - **In-Memory Dataset Re-use**: Pre-loads and cleans the target dataset once into an immutable PyArrow Table (`DataTable`), injecting it into `PipelineRunner` via `data_table_override` to eliminate redundant disk I/O across trials.
+  - **DSR Multiple Testing Correction**: Calculates the Deflated Sharpe Ratio (Bailey & López de Prado) passing total attempted trials ($N_{\text{attempted}}$, including completed, failed, and timed-out executions) to `trials_count`. Computes empirical Sharpe variance $V(\widehat{SR})$ strictly across completed trials with valid, finite Sharpe ratios ($N_{\text{valid\_sharpe}} \ge 2$). If $N_{\text{attempted}} > 1$ and $N_{\text{valid\_sharpe}} < 2$, safely falls back to default variance $V(\widehat{SR}) = 1.0$ with `dsr_reliable = False` and diagnostic `"INSUFFICIENT_VARIANCE_SAMPLES"`.
+  - **Two-Tier Safety Ceilings**: Enforces a 500-trial standard ceiling (strictly enforced in autonomous Director/Scientist loops without override) and a 2000-trial absolute hard ceiling (requiring explicit `--allow-extended-trials` operator authorization).
+  - **Automated Circuit Breakers**: Aborts sweep execution fail-closed if 5 consecutive trials fail or if the failure rate exceeds 5% after $\ge 20$ attempted trials.
+  - **Atomic Checkpoint & Ledger Streaming**: Emits trial results to an append-only JSONL transaction stream (`trials.jsonl`) and atomically persists `checkpoint.json` via `.tmp` write and atomic filesystem replacement. Enforces SHA-256 configuration digest verification on resume.
+  - **CLI & REST Surfaces**: Exposes `athena sweep` CLI command (`--config`, `--output`, `--allow-extended-trials`, `--resume`) and dedicated REST endpoints (`/api/v1/reports/sweeps/{sweep_id}`).
 
 ---
 
@@ -209,8 +228,9 @@ src/athena/
 ├── knowledge/      # Knowledge graph nodes, edges, contradiction engine & UI
 ├── models/         # Canonical domain models (Trade, Signal, Experiment, Campaign)
 ├── optimization/   # Parameter grid/random search generators
-├── orchestrator.py # Master experiment grid execution orchestrator
-├── reporting/      # Markdown & HTML tearsheet generator, SVG visualizer
+├── orchestration/  # Multi-experiment sweep orchestrator, checkpointing, & CLI (ENG-11)
+├── orchestrator.py # Master experiment lifecycle execution orchestrator
+├── reporting/      # Markdown, HTML & JSON tearsheet generators, vector SVG visualizer (ENG-12)
 ├── research/       # R001 & R002 empirical programs, hypothesis engines, stats
 ├── runner.py       # PipelineRunner execution engine
 ├── scientist/      # Evidence bundles, citation validator, LLM & fallback engines
@@ -236,7 +256,7 @@ As established in [ADR-0002](decisions/ADR-0002-package-structure-and-layered-ar
 | **Level 4** | `athena.strategy` | `Level 0..3` | Strategy abstractions (`AbstractStrategy`) & signals. |
 | **Level 5** | `athena.simulation` | `Level 0..4` | Backtest engine (`Simulator`) & market drag models. |
 | **Level 6** | `athena.validation` | `Level 0..5` | Statistical metrics & OOS validators (`StatisticalValidator`, `WalkForwardValidator`, `CPCVValidator`, `MonteCarloValidator`). |
-| **Level 7** | `athena.campaign`, `athena.knowledge`, `athena.scientist`, `athena.intelligence`, `athena.catalog`, `athena.storage`, `athena.reporting`, `athena.orchestrator` | `Level 0..6` | Research campaign engine, knowledge graph, grounded AI Scientist, research catalog, reporting engine, and orchestrators. |
+| **Level 7** | `athena.campaign`, `athena.knowledge`, `athena.scientist`, `athena.intelligence`, `athena.catalog`, `athena.storage`, `athena.reporting`, `athena.orchestration`, `athena.orchestrator` | `Level 0..6` | Research campaign engine, knowledge graph, grounded AI Scientist, research catalog, reporting engine, sweep orchestrator, and lifecycle orchestrators. |
 | **Level 8** | `athena.runner`, `athena.director`, `athena.workspace`, `athena.cli` | `Level 0..7` | PipelineRunner, HumanApprovalGate, CampaignDispatcherBridge, FastAPI REST server, Web UI SPA, and CLI commands. |
 
 ### 7.3 Formal Proof of Acyclic Dependencies (Zero Circular Imports)
@@ -261,6 +281,8 @@ Let $G = (V, E)$ be the directed import graph where $V = \{L_0, L_1, \dots, L_8\
 * [07_API_Reference.md](07_API_Reference.md) — Public API specifications for all modules.
 * [09_QA_Handbook.md](09_QA_Handbook.md) — Verification protocols for component architecture.
 * [decisions/ADR-0002-package-structure-and-layered-architecture.md](decisions/ADR-0002-package-structure-and-layered-architecture.md) — Architectural decision record on layered architecture.
+* [decisions/ADR-0007-multi-experiment-sweep-orchestration-and-dsr-contract.md](decisions/ADR-0007-multi-experiment-sweep-orchestration-and-dsr-contract.md) — Architectural decision record on multi-experiment sweep orchestration and DSR contract.
+* [decisions/ADR-0008-pure-python-vector-diagnostic-charting.md](decisions/ADR-0008-pure-python-vector-diagnostic-charting.md) — Architectural decision record on pure-Python vector diagnostic charting.
 
 
 ---
@@ -272,6 +294,7 @@ Let $G = (V, E)$ be the directed import graph where $V = \{L_0, L_1, \dots, L_8\
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial architectural specification release for ATHENA v2. |
 | **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization for WalkForward, CPCV, MonteCarlo, Orchestrator, & Reporting Engine. |
 | **v1.0.0** | 2026-09-15 | Lead Research Systems Engineer | Architectural synchronization for ATHENA v1.0 candidate: integrated `athena.datasets` canonical platform, `athena.campaign`, `athena.director`, `athena.scientist`, `athena.knowledge`, and `athena.workspace` layers with updated 9-level acyclic hierarchy. |
+| **v1.1.0** | 2026-09-20 | Lead Research Systems Engineer | ENG-36: Synchronized architecture guide with post-v1.0 completed research engines: documented `athena.orchestration` sweep platform, expanded `athena.reporting` SVG diagnostic suite, tearsheet generators, and sweep CLI/REST surfaces. |
 
 ---
 

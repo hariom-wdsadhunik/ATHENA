@@ -158,9 +158,14 @@ Phase 4: Research Workbench & Analytics Catalog
 | Milestone | Phase | Target Date | Primary Focus | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **M 1.0** | Phase 1 | Q3 2026 | Data Ingestion, Cleaning & Immutable Storage (ENG-01 to ENG-07) | **COMPLETED** |
-| **M 2.0** | Phase 2 | Q4 2026 | Feature Pipeline, Walk-Forward, CPCV, Monte Carlo & Reporting (ENG-08 to ENG-12) | **COMPLETED** |
-| **M 3.0** | Phase 3 | Q1 2027 | Documentation Sync & Hyperparameter Optimization Engine (ENG-13, ENG-14) | **COMPLETED** |
-| **M 4.0** | Phase 4 | Q2 2027 | Distributed Cloud Cluster & Live Research Replay Engine (ENG-15 to ENG-16) | **IN PROGRESS** |
+| **M 2.0** | Phase 2 | Q4 2026 | Feature Pipeline, Walk-Forward, CPCV, Monte Carlo & Reporting (ENG-08 to ENG-10) | **COMPLETED** |
+| **M 3.0** | Phase 3 | Q1 2027 | Documentation Sync (TASK-04 / ENG-13) & Campaign Manager (ENG-14 to ENG-30) | **COMPLETED** |
+| **v1.0.0** | Release | 2026-09-16 | Immutable v1.0.0 Platform Baseline Release (Tag `v1.0.0`) | **COMPLETED** |
+| **v1.1-M1** | Phase 5 | Q3 2026 | Disaster Recovery & Operational Hardening (ENG-31 Completed; ENG-32 Open) | **IN PROGRESS** |
+| **v1.1-M2** | Phase 5 | Q3 2026 | Multi-Experiment Sweep Orchestrator & Parameter Exploration (ENG-11 Completed) | **COMPLETED** |
+| **v1.1-M3** | Phase 5 | Q3 2026 | Diagnostic Reporting, Vector SVG Visualizer & Tearsheets (ENG-12, ENG-12.1 Completed) | **COMPLETED** |
+| **v1.1-M4** | Phase 5 | Q3 2026 | Post-v1.0 Documentation Synchronization (ENG-36) | **IN PROGRESS** |
+| **v1.1-M5** | Phase 5 | Q4 2026 | Next Research Program Methodology & Data Acquisition (ENG-33, ENG-34 Open; ENG-35 Deferred) | **PLANNED** |
 
 ---
 
@@ -180,6 +185,7 @@ Phase 4: Research Workbench & Analytics Catalog
 | :--- | :--- | :--- | :--- |
 | **v2.0.0** | 2026-07-31 | Lead Architect & Technical Writer | Initial release of implementation roadmap for ATHENA v2. |
 | **v2.1.0** | 2026-08-02 | Lead Architect & Technical Writer | Milestone M3 Documentation Synchronization across all implementation milestones. |
+| **v2.2.0** | 2026-09-20 | Lead Research Systems Engineer | ENG-36: Synchronized roadmap with completed post-v1.0 engineering milestones (ENG-11, ENG-12, ENG-12.1, ENG-31) and registered ENG-36 documentation synchronization. |
 
 ---
 
