@@ -79,12 +79,10 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 
 ### ENG-33 — R002 ATR Day-0 Pre-Sample Warm-Up (DEF-R002-04)
 - **Category / Area**: RESEARCH / DATA QUALITY
-- **Current Status**: Open
+- **Current Status**: Resolved (Architecture Implemented; Awaiting Research Lead Ratification for Future Programs)
 - **Original Reason**: Day 0 of Gate 4 ATR(14) calculation currently falls back to contemporaneous $TR_0$ (<0.2% edge condition).
-- **Why Deferred**: Formally audited in `docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md`; impact was confirmed negligible (<0.2% of sample), and R002 passed audit under explicit qualification.
-- **Current Relevance**: Medium. Ensures future research programs (R003+) initialize causal Lag-1 ATR using a dedicated pre-sample window of $\ge 14$ days.
+- **Resolution**: Implemented shared causal pre-sample warm-up infrastructure in `src/athena/research/common/` (`CausalATRCalculator`, `PreSampleWindowConfig`, `InsufficientPreSampleError`). Enforces canonical minimum pre-sample window of $K \ge 14$ trading days, supports optional $K=28$ target configuration, guarantees zero contemporaneous session leakage on Day 0 ($\text{output}[i] = \text{ATR}_{14, i-1} \in \mathcal{F}_{i-1}$), strictly fails closed on deficient data without runtime bypasses, reuses existing domain session builders, and preserves 100% immutability of historical R001/R002 code and empirical checkpoints. Formalized in `docs/adr/ADR-0009-causal-presample-warmup.md` and `DL-0041`.
 - **Dependencies**: Applied only to future research program pipelines. R001 and R002 code and results remain frozen.
-- **Risk if Implemented Incorrectly**: Modifying frozen R001 or R002 source code or invalidating historical study hashes.
 - **Suggested Priority**: LOW
 - **Suggested v1.1 Milestone**: v1.1.0-M2 (Future Research Framework)
 - **Governance Approval Required**: YES — Research program specification update for subsequent studies.

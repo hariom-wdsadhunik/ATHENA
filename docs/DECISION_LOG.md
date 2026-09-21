@@ -802,3 +802,17 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   6. **CORS Preflight & OPTIONS Security Boundary**: CORS restricts browser cross-origin access from wildcard `*` to approved internal origins. Preflight `OPTIONS` requests from allowed origins are handled by outer `CORSMiddleware` without touching protected application state. Direct non-loopback `OPTIONS` requests are rejected with `HTTP 403 Forbidden`. Non-preflight `OPTIONS` return `HTTP 405 Method Not Allowed`.
   7. **Secret Hygiene & Backup Exclusion**: Secrets generated via 32-byte CSPRNG (`RandomNumberGenerator`), stored outside the repository in `C:\ProgramData\cloudflared\`, never logged or returned in API/frontend assets, and explicitly excluded from backup payloads in `scripts/backup_athena.ps1`.
 - **Impact**: Closes technical debt item `ENG-32`. Total test suite passes 791/791 tests with 51 dedicated security tests and 5 backup tests, 0 mypy strict errors across 227 files, and 0 ruff violations.
+
+---
+
+### [2026-09-21] DL-0041: Causal Pre-Sample ATR Warm-Up Architecture for Future Research Programs (ENG-33 / DEF-R002-04)
+
+- **Status**: IMPLEMENTED ARCHITECTURE (Awaiting Research Lead Ratification for Future Program Specifications)
+- **Context**: During ATHENA Research Program R002, Day 0 of Gate 4 Lag-1 ATR fell back to contemporaneous True Range ($TR_0 = H_0 - L_0$) due to the lack of a pre-sample lead-in window (`DEF-R002-04`). While formally audited in `docs/research/R002_POST_EXECUTION_SCIENTIFIC_AUDIT.md` and confirmed to have negligible impact (<0.2% of observations) on R002's macroscopic findings, future research programs require complete causal purity and filter stabilization.
+- **Decision**:
+  1. **Canonical Minimum vs Optional Target**: Enforced canonical minimum pre-sample window of $K \ge 14$ trading days (`CANONICAL_MINIMUM_WARMUP_DAYS = 14`). Supported $K = 28$ trading days as an optional engineering target to reduce initial-state influence (providing ~87.3% attenuation of initial condition under Wilder's recursive smoothing). Explicitly recorded that 28 days is NOT a mandatory research standard until formally ratified by the Research Lead in future study specifications.
+  2. **Strict Causal Output Contract**: Emitted volatility proxy is $\text{output}[i] = \text{ATR}_{14, i-1} \in \mathcal{F}_{i-1}$, evaluated strictly at the beginning of study day $i$. Zero contemporaneous session information ($H_i, L_i, C_i$) from day $i$ enters $\text{output}[i]$.
+  3. **Mandatory Fail-Closed Semantics**: If pre-sample trading days $< \text{warmup\_days\_required}$, raises `InsufficientPreSampleError` and aborts execution immediately with zero study results emitted. No `fail_closed=False` bypass is exposed.
+  4. **Architectural Reuse & Domain Composition**: Reused existing session builders (`R001`'s `SessionBuilder` and `R002SessionBuilder`) rather than creating duplicate session-building systems. Implemented shared infrastructure in `src/athena/research/common/`.
+  5. **Permanent Immutability of R001/R002**: R001 and R002 source code, test suites, and empirical checkpoint artifacts remain strictly frozen and unaltered. No synthetic or external unverified market data is introduced.
+- **Impact**: Closes technical debt item `ENG-33`. Documented in `ADR-0009`. Verification suite in `tests/research/test_causal_warmup.py` passes 15/15 tests (100% green), total test suite 806/806 tests, strict mypy clean (230 files), and ruff clean.
