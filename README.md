@@ -131,13 +131,13 @@ The research corpus defines a 24-cell matrix across 4 symbols and 6 canonical ti
 | Symbol | M1 | M5 | M15 | H1 | H4 | D1 | Available / Intended |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **XAUUSD** | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 6 / 6 |
-| **EURUSD** | AVAILABLE | AVAILABLE | UNAVAILABLE | UNAVAILABLE | UNAVAILABLE | AVAILABLE | 3 / 6 |
-| **GBPUSD** | UNAVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 5 / 6 |
-| **USDJPY** | UNAVAILABLE | UNAVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 4 / 6 |
-| **Total** | 2 / 4 | 3 / 4 | 3 / 4 | 3 / 4 | 3 / 4 | 4 / 4 | **18 / 24** |
+| **EURUSD** | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 6 / 6 |
+| **GBPUSD** | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 6 / 6 |
+| **USDJPY** | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | AVAILABLE | 6 / 6 |
+| **Total** | 4 / 4 | 4 / 4 | 4 / 4 | 4 / 4 | 4 / 4 | 4 / 4 | **24 / 24** |
 
-- **Available Combinations (18 / 24)**: Backed by validated, immutable ZSTD Parquet tables and cryptographic SHA-256 checksums (`research_eligible: true`, ~5.8M rows total).
-- **Unavailable Combinations (6 / 24)**: Explicitly marked `SOURCE_EXPORT_MISSING` (`research_eligible: false`). These represent unpopulated broker exports (ENG-35) and are not software defects.
+- **Available Combinations (24 / 24)**: Backed by validated, immutable ZSTD Parquet tables and cryptographic SHA-256 checksums (`research_eligible: true`, ~7.7M rows total).
+- **Unavailable Combinations (0 / 24)**: Complete 24-cell corpus matrix achieved via authentic institutional MetaTrader 5 broker exports (ENG-35).
 - **Fail-Closed Research Safety Firewall**: `ResearchExecutionEngine` enforces `DatasetService.validate_for_research()`, immediately failing closed (`ResearchJobStatus.FAILED`) if an experiment targets an unavailable or zero-byte dataset, preventing empty statistics or silent proxy substitutions.
 - **Data Invariants**: Raw CSV data is authoritative and immutable; synthetic data is strictly restricted to automated unit tests. Zero synthetic or surrogate data is ever used in research.
 
@@ -358,7 +358,7 @@ All internal surfaces (FastAPI metadata, `/api/v1/health` endpoint, Workspace UI
 ## Roadmap
 
 1. **Production Platform Release**: Officially completed and ratified under immutable release tag `v1.0.0` (`TASK-06`).
-2. **Institutional Data Feed Acquisition**: Acquire genuine MT5 broker exports for the 6 unavailable combinations (`EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m) under ENG-35.
+2. **Institutional Data Feed Acquisition**: Completed authentic MT5 broker export acquisition for all 6 missing combinations under ENG-35, achieving 100% 24-cell matrix coverage.
 3. **Offsite Secondary Backup Replication**: Completed and verified via native PowerShell secondary replication engine under ENG-31.
 4. **Remote Access Middleware Hardening**: Implement rate limiting and Cloudflare Access JWT header validation under ENG-32.
 5. **Scale-Dependent Volatility Estimator**: Build continuous sampling estimators (realized variance, signature plots) to complement fixed-window extremum diagnostics under ENG-34.
@@ -404,7 +404,6 @@ Scientific research specifications and system architecture designs are formally 
 
 ## Current Limitations
 
-- **Corpus Availability**: 18 out of 24 target MT5 combinations are currently registered and research-eligible; 6 combinations await institutional broker export acquisition ([`TECHNICAL_DEBT.md`](TECHNICAL_DEBT.md) ENG-35).
 - **Offsite Disaster Recovery**: Primary local backup engine targets `D:\Athena_Backups\`; secondary offsite replication engine (`scripts/replicate_athena_backup.ps1`) is operational and requires external secondary storage media mounting when executed (ENG-31).
 - **Hardware Resources**: Host environment operates within modest workstation compute allocations.
 - **WARP Remote Access Verification**: Client-side Cloudflare WARP network testing remains pending final remote device verification.

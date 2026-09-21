@@ -106,17 +106,15 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 
 ### ENG-35 — Institutional MT5 Export Acquisition for 6 Corpus Combinations
 - **Category / Area**: DATA ACQUISITION / CORPUS
-- **Current Status**: Deferred
-- **Original Reason**: 6 out of 24 planned target matrix cells (EURUSD 15m/1h/4h, GBPUSD 1m, USDJPY 1m/5m) lack raw broker exports.
-- **Why Deferred**: ATHENA scientific governance strictly forbids synthetic data, web scraping proxies, or unverified public CSVs. Requires genuine institutional MT5 terminal exports.
-- **Current Relevance**: High for achieving complete 24/24 corpus matrix coverage.
-- **Dependencies**: Requires manual or automated export from a live institutional MetaTrader 5 broker terminal.
-- **Risk if Implemented Incorrectly**: Ingestion of low-quality or corrupt broker data; timestamp desynchronization across brokers.
+- **Current Status**: **Completed** (v1.1.0-M1)
+- **Original Reason**: 6 out of 24 planned target matrix cells (EURUSD 15m/1h/4h, GBPUSD 1m, USDJPY 1m/5m) lacked raw broker exports.
+- **Resolution**: Acquired authentic native terminal exports from local institutional MetaTrader 5 broker terminal (MaziMatic Financial Services) under explicit human authorization. Validated timestamp monotonicity and OHLC consistency. Ingested via canonical `DatasetService` pipeline as `DS_000019` through `DS_000024` with ZSTD Parquet tables and cryptographic SHA-256 fingerprints. Achieving 100% (24/24) available and research-eligible corpus coverage. Verified 100% bit-for-bit immutability of existing datasets (`DS_000001` through `DS_000018`).
+- **Dependencies**: MetaTrader 5 institutional broker terminal connection (resolved).
 - **Suggested Priority**: MEDIUM
 - **Suggested v1.1 Milestone**: v1.1.0-M1 (Data Acquisition)
-- **Governance Approval Required**: YES — Formal data contract verification and SHA-256 ingestion audit.
-- **Human / User Decision Required**: YES — Sourcing and exporting from broker terminal.
-- **External Data / Infrastructure Required**: YES — MetaTrader 5 institutional broker terminal connection.
+- **Governance Approval Required**: YES — Formal data contract verification and SHA-256 ingestion audit (completed).
+- **Human / User Decision Required**: YES — Authorized and executed.
+- **External Data / Infrastructure Required**: YES — MetaTrader 5 institutional broker terminal connection (completed).
 
 ---
 
@@ -130,7 +128,7 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 | **ENG-32** | SECURITY | Ingress rate limiting & Cloudflare Access header validation | MEDIUM | Open | None (Middleware) | NO | None |
 | **ENG-33** | RESEARCH | Causal Lag-1 ATR pre-sample warm-up ($\ge 14$ days) for R003+ | LOW | Open | None | YES | None |
 | **ENG-34** | RESEARCH | Scale-dependent volatility estimators (Realized Variance, Hurst) | MEDIUM | Open | None | YES | None |
-| **ENG-35** | DATA | Institutional MT5 broker export acquisition for 6 missing cells | MEDIUM | Deferred | None (Broker Feed) | YES | Institutional MT5 Broker Terminal |
+| **ENG-35** | DATA | Institutional MT5 broker export acquisition for 6 missing cells | MEDIUM | **Completed** | None (Broker Feed) | YES | Institutional MT5 Broker Terminal |
 | **ENG-36** | DOCUMENTATION | Post-v1.0 Documentation Synchronization | MEDIUM | **Completed** | None | NO | None |
 
 ---
@@ -198,19 +196,14 @@ flowchart TD
 
 The canonical target matrix consists of 24 combinations (4 instruments $\times$ 6 intraday timeframes):
 
-1. **Available & Eligible (18 Combinations)**:
-   - `XAUUSD`: M1, M5, M15, H1, H4, D1 (6/6 Complete)
-   - `EURUSD`: M1, M5, D1 (3/6 Complete)
-   - `GBPUSD`: M5, M15, H1, H4, D1 (5/6 Complete)
-   - `USDJPY`: M15, H1, H4, D1 (4/6 Complete)
+1. **Available & Eligible (24 Combinations — 100% Complete)**:
+   - `XAUUSD`: M1, M5, M15, H1, H4, D1 (6/6 Complete — `DS_000001` to `DS_000006`)
+   - `EURUSD`: M1, M5, M15, H1, H4, D1 (6/6 Complete — `DS_000007`, `DS_000008`, `DS_000019`, `DS_000020`, `DS_000021`, `DS_000009`)
+   - `GBPUSD`: M1, M5, M15, H1, H4, D1 (6/6 Complete — `DS_000022`, `DS_000010` to `DS_000014`)
+   - `USDJPY`: M1, M5, M15, H1, H4, D1 (6/6 Complete — `DS_000023`, `DS_000024`, `DS_000015` to `DS_000018`)
 
-2. **Unavailable & Deferred under ENG-35 (6 Combinations)**:
-   - `EURUSD` M15 (`DS_000019`) — Source export missing
-   - `EURUSD` H1 (`DS_000020`) — Source export missing
-   - `EURUSD` H4 (`DS_000021`) — Source export missing
-   - `GBPUSD` M1 (`DS_000022`) — Source export missing
-   - `USDJPY` M1 (`DS_000023`) — Source export missing
-   - `USDJPY` M5 (`DS_000024`) — Source export missing
+2. **Unavailable & Deferred under ENG-35 (0 Combinations — Resolved)**:
+   - All 6 previously missing cells successfully acquired from local MT5 broker feed and registered under ENG-35.
 
 ### Data Acquisition Governance Rules:
 - **Zero Synthetic Data**: Synthetic data is strictly barred from empirical research.
@@ -272,8 +265,8 @@ The canonical target matrix consists of 24 combinations (4 instruments $\times$ 
 
 ## Deferred Items
 
-The following items are officially deferred from v1.0 and tracked in this v1.1 backlog:
-- **`ENG-35`**: Institutional MT5 Export Acquisition for 6 Corpus Combinations (deferred pending external broker export availability).
+The following items are officially tracked in this v1.1 backlog:
+- **`ENG-35`**: Completed (v1.1.0-M1) — All 6 missing corpus combinations acquired from local MT5 feed and ingested into catalog.
 - **Research Program R003**: Formalization and execution deferred pending human scientific direction and methodology dossier approval.
 
 ---

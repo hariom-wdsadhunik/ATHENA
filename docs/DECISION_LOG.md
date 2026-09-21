@@ -2,6 +2,26 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-21] DL-0043: Institutional MetaTrader 5 Historical Export Acquisition & 24-Cell Corpus Completion (ENG-35)
+
+- **Context**: The canonical Target Quantitative Research Corpus Matrix defines 24 combinations (4 instruments $\times$ 6 timeframes). In v1.0.0, 18 combinations were registered as available while 6 combinations (`EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m) were unpopulated (`status: UNAVAILABLE`, `reason: SOURCE_EXPORT_MISSING`) under technical debt item `ENG-35`. ATHENA scientific governance strictly forbids synthetic data, proxy substitutions, or third-party web scraping. Following human operator authorization to access the locally installed institutional MetaTrader 5 terminal (`terminal64.exe` Build 6182, broker feed MaziMatic Financial Services), authentic historical bar exports were acquired to complete the 24-cell matrix.
+- **Decision**:
+  - **Authentic Native MT5 Export**: Acquired genuine historical bars via the Python `MetaTrader5` API directly from the local MT5 terminal. Aligned query windows to preserve standard EET server time (UTC+2 / UTC+3), matching the exact timestamping conventions of existing datasets (`2024-01-02 00:00:00` start, ending `2026-05-11` or `2026-03-27`).
+  - **Pre-Ingestion Quality Audit**: Validated all 6 staged export CSVs prior to catalog entry: verified strictly positive byte counts, canonical tab-delimited headers, strictly monotonic timestamps, zero duplicate timestamps, zero OHLC relationship violations ($\text{Low} \le \min(\text{Open}, \text{Close}) \le \max(\text{Open}, \text{Close}) \le \text{High}$), and zero negative volumes.
+  - **Canonical Pipeline Ingestion**: Ingested all 6 files sequentially through `DatasetService.import_dataset()`:
+    - `DS_000019`: `EURUSD` 15m (58,093 rows, health 97.87/100, SHA-256 `6c89e2d07a72a885b1174f5bb8c1e3d5a29e9a0baecf2b1ce0ff8d887b089a5d`)
+    - `DS_000020`: `EURUSD` 1h (14,536 rows, health 99.63/100, SHA-256 `3504f54768b1606f3a5badb0e27a41a26bce8a53ba5aca09bbcd7aa27721ec3f`)
+    - `DS_000021`: `EURUSD` 4h (3,764 rows, health 99.86/100, SHA-256 `9cf739ba13bc1b416d8ebe8d634c49884c0e401150128d38de84378b0ede4e4d`)
+    - `DS_000022`: `GBPUSD` 1m (821,859 rows, health 97.53/100, SHA-256 `591bdba6d04313d2acaf0cd889fa510460914f7a0fc1936e4c60b4a02b43c1c6`)
+    - `DS_000023`: `USDJPY` 1m (864,192 rows, health 97.77/100, SHA-256 `c31e85b65e938ceafac2c9125e37263b935258dfabe5cf2009fbb7d759b43d95`)
+    - `DS_000024`: `USDJPY` 5m (173,787 rows, health 97.94/100, SHA-256 `aa9276cf13858b949e2c3eca49a6ab652c156dea26b2a022e60110d5081ae94c`)
+    Generated immutable raw files in `datasets/raw/`, compressed ZSTD Parquet tables in `datasets/parquet/`, metadata JSONs in `datasets/metadata/`, validation scores in `datasets/validation/`, and incremented `counter.json` atomically to 24.
+  - **100% Immutable Preservation of Existing Corpus & Research**: Verified cryptographic SHA-256 checksums of all 18 existing raw CSVs and 18 existing Parquet tables (`DS_000001` through `DS_000018`), confirming bit-for-bit identity. Preserved absolute immutability of historical research packages `src/athena/research/r001/` and `src/athena/research/r002/`.
+  - **Authoritative Corpus Manifest**: Updated `CorpusManifest` (`version: 3.0`) in `datasets/registry/registry.json`: `total_intended: 24`, `available_count: 24` (100%), `unavailable_count: 0` (0%), `research_eligible_count: 24` (100%).
+- **Approval Status**: Executed under explicit human operator authorization; closed technical debt item ENG-35.
+
+---
+
 ### [2026-09-20] DL-0040: Remote API Ingress Rate Limiting & Zero Trust Dual-Zone Architecture (ENG-32 / ENG-32.1)
 
 - **Context**: ATHENA v2 private host deployment operates with FastAPI/Uvicorn bound strictly to loopback `127.0.0.1:8000`, with remote ingress tunneled through Cloudflare Zero Trust (`cloudflared`). While the network perimeter is secure, application-layer defense-in-depth is required to protect loopback endpoints against local/remote request floods, CPU starvation during intensive research job execution, header spoofing, and excessive WebSocket connections. Technical debt item `ENG-32` mandates a zero-trust ingress validation and token bucket rate limiting architecture without introducing third-party dependencies (no Redis, no SQLite, no PyJWT, no slowapi).

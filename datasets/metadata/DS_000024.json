@@ -1,0 +1,34 @@
+{
+  "dataset_id": "DS_000024",
+  "dataset_name": "USDJPY_5M_DS_000024",
+  "asset_class": "forex",
+  "symbol": "USDJPY",
+  "timeframe": "5m",
+  "broker": "MetaTrader 5",
+  "timezone": "UTC",
+  "source_file": "raw\\DS_000024.csv",
+  "parquet_file": "parquet\\DS_000024.parquet",
+  "sha256": "aa9276cf13858b949e2c3eca49a6ab652c156dea26b2a022e60110d5081ae94c",
+  "rows": 173787,
+  "columns": [
+    "timestamp",
+    "symbol",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "start_timestamp": "2024-01-02 00:00:00+00:00",
+  "end_timestamp": "2026-05-11 08:45:00+00:00",
+  "imported_at": "2026-09-21T07:45:58.645245+00:00",
+  "validation_score": 97.94,
+  "tags": [
+    "forex",
+    "USDJPY",
+    "5m"
+  ],
+  "notes": "MT5 Historical Corpus Export (USDJPY 5M)",
+  "status": "AVAILABLE",
+  "research_eligible": true
+}

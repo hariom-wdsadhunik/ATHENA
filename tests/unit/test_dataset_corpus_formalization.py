@@ -95,8 +95,9 @@ def test_available_dataset_storage_missing_fails_closed(
     assert exc_info.value.context["status"] == DatasetAvailabilityStatus.CORRUPT.value
 
 
-def test_unavailable_dataset_rejected_by_firewall(service: DatasetService) -> None:
-    """Verify all 6 unavailable combinations are rejected with explicit diagnostic context."""
+def test_unavailable_dataset_rejected_by_firewall(tmp_path: Path) -> None:
+    """Verify unpopulated/unavailable combinations in an unpopulated catalog are rejected with explicit diagnostic context."""
+    service = DatasetService(base_dir=tmp_path)
     unavailable_queries = [
         ("EURUSD_15M", "EURUSD", "15m"),
         ("EURUSD_1H", "EURUSD", "1h"),
@@ -147,19 +148,20 @@ def test_zero_byte_placeholder_cannot_be_imported(tmp_path: Path) -> None:
 
 
 def test_no_dataset_substitution_occurs(service: DatasetService) -> None:
-    """Verify requesting an unavailable cell does not substitute an available sibling timeframe."""
+    """Verify distinct timeframes maintain separate identities without cross-timeframe substitution."""
     cell_15m = service.get_corpus_cell("EURUSD", "15m")
     assert cell_15m is not None
-    assert cell_15m.status == DatasetAvailabilityStatus.UNAVAILABLE
-    assert cell_15m.dataset_id is None
-    assert cell_15m.research_eligible is False
+    assert cell_15m.status == DatasetAvailabilityStatus.AVAILABLE
+    assert cell_15m.dataset_id == "DS_000019"
+    assert cell_15m.research_eligible is True
 
-    # Check available sibling exists independently
+    # Check sibling timeframe exists independently with its own dataset ID
     cell_5m = service.get_corpus_cell("EURUSD", "5m")
     assert cell_5m is not None
     assert cell_5m.status == DatasetAvailabilityStatus.AVAILABLE
     assert cell_5m.dataset_id == "DS_000008"
     assert cell_5m.research_eligible is True
+    assert cell_15m.dataset_id != cell_5m.dataset_id
 
 
 def test_research_execution_firewall_fails_closed_on_unavailable_dataset() -> None:
@@ -191,9 +193,9 @@ def test_research_execution_firewall_fails_closed_on_unavailable_dataset() -> No
     assert "firewall rejected" in (final_job.progress.error_message or "")
 
 
-def test_all_18_canonical_registry_metadata_valid(service: DatasetService) -> None:
-    """Verify all 18 canonical datasets (DS_000001 through DS_000018) in registry are AVAILABLE and eligible."""
-    for i in range(1, 19):
+def test_all_24_canonical_registry_metadata_valid(service: DatasetService) -> None:
+    """Verify all 24 canonical datasets (DS_000001 through DS_000024) in registry are AVAILABLE and eligible."""
+    for i in range(1, 25):
         ds_id = f"DS_{i:06d}"
         meta = service.get_dataset(ds_id)
         assert meta is not None, f"Dataset {ds_id} not found"
@@ -203,13 +205,13 @@ def test_all_18_canonical_registry_metadata_valid(service: DatasetService) -> No
 
 
 @pytest.mark.corpus
-def test_all_18_production_datasets_physically_present(service: DatasetService) -> None:
-    """Verify all 18 physical Parquet and raw CSV files exist in the local research environment.
+def test_all_24_production_datasets_physically_present(service: DatasetService) -> None:
+    """Verify all 24 physical Parquet and raw CSV files exist in the local research environment.
 
     This empirical research corpus verification requires the private MT5 export files
     and is intended for local developer / research execution, not clean CI checkout.
     """
-    for i in range(1, 19):
+    for i in range(1, 25):
         ds_id = f"DS_{i:06d}"
         meta = service.get_dataset(ds_id)
         assert meta is not None, f"Dataset {ds_id} not found in registry"
@@ -252,26 +254,26 @@ def test_corpus_manifest_serialization_roundtrip(service: DatasetService) -> Non
 
     assert isinstance(d, dict)
     assert d["total_intended"] == 24
-    assert d["available_count"] == 18
-    assert d["unavailable_count"] == 6
+    assert d["available_count"] == 24
+    assert d["unavailable_count"] == 0
 
     # Roundtrip validation
     reconstructed = CorpusManifest.model_validate(d)
     assert reconstructed.total_intended == 24
     assert len(reconstructed.cells) == 24
-    assert reconstructed.available_count == 18
+    assert reconstructed.available_count == 24
 
 
 def test_corpus_matrix_counts_are_exact(service: DatasetService) -> None:
-    """Verify exact target matrix breakdown: 24 total, 18 available, 6 unavailable, 0 invalid."""
+    """Verify exact target matrix breakdown: 24 total, 24 available, 0 unavailable, 0 invalid."""
     manifest = service.get_corpus_manifest()
 
     assert manifest.total_intended == 24
-    assert manifest.available_count == 18
-    assert manifest.unavailable_count == 6
+    assert manifest.available_count == 24
+    assert manifest.unavailable_count == 0
     assert manifest.invalid_count == 0
     assert manifest.deferred_count == 0
-    assert manifest.research_eligible_count == 18
+    assert manifest.research_eligible_count == 24
 
     # Detailed cell breakdown
     symbols = {"XAUUSD", "EURUSD", "GBPUSD", "USDJPY"}
@@ -295,16 +297,16 @@ def test_corpus_api_endpoint(api_client: TestClient) -> None:
     data = res.json()
 
     assert data["total_intended"] == 24
-    assert data["available_count"] == 18
-    assert data["unavailable_count"] == 6
-    assert data["research_eligible_count"] == 18
+    assert data["available_count"] == 24
+    assert data["unavailable_count"] == 0
+    assert data["research_eligible_count"] == 24
     assert len(data["cells"]) == 24
 
     # Verify list datasets includes status and research_eligible
     list_res = api_client.get("/api/v1/datasets")
     assert list_res.status_code == 200
     list_data = list_res.json()
-    assert len(list_data) == 18
+    assert len(list_data) == 24
     for ds in list_data:
         assert ds["status"] == "AVAILABLE"
         assert ds["research_eligible"] is True
