@@ -816,3 +816,20 @@ This log tracks lightweight engineering design choices, refactoring decisions, a
   4. **Architectural Reuse & Domain Composition**: Reused existing session builders (`R001`'s `SessionBuilder` and `R002SessionBuilder`) rather than creating duplicate session-building systems. Implemented shared infrastructure in `src/athena/research/common/`.
   5. **Permanent Immutability of R001/R002**: R001 and R002 source code, test suites, and empirical checkpoint artifacts remain strictly frozen and unaltered. No synthetic or external unverified market data is introduced.
 - **Impact**: Closes technical debt item `ENG-33`. Documented in `ADR-0009`. Verification suite in `tests/research/test_causal_warmup.py` passes 15/15 tests (100% green), total test suite 806/806 tests, strict mypy clean (230 files), and ruff clean.
+
+---
+
+### [2026-09-21] DL-0042: Scale-Dependent Volatility Estimator Infrastructure (ENG-34)
+
+- **Status**: IMPLEMENTED ARCHITECTURE (Awaiting Research Lead Ratification for Future Program Specifications)
+- **Context**: In ATHENA Research Program R002, Gate 2 evaluated timeframe consistency across $1\text{m}, 5\text{m}, 15\text{m}$, and $1\text{h}$ candles using the Normalized Session Range ($\text{NSR} = (H - L) / O$). Empirical testing revealed identical session ranges across timeframes for complete data sessions. As recognized in `TECHNICAL_DEBT.md` (ENG-34), `docs/V1_1_BACKLOG.md`, and `DL-0032`, this concordance is a mathematical artifact of the extremum operator over a fixed interval: $\max(A \cup B) = \max(\max A, \max B)$. Fixed-window extremum statistics cannot detect physical scale dependence, diffusion variations, or market microstructure noise.
+- **Decision**:
+  1. **Core Mathematical Estimators**: Implemented pure, deterministic calculators for Realized Variance ($RV = \sum r_k^2$), Realized Volatility ($RVOL = \sqrt{RV}$), and finite-sample corrected Bipower Variation ($BV = \frac{\pi}{2} \frac{N}{N-1} \sum |r_k||r_{k-1}|$) alongside jump variation ($JV = \max(0, RV - BV)$) in `src/athena/research/common/scale/`.
+  2. **Strict Scale Semantics**: Explicitly distinguished and serialized `SAMPLING_INTERVAL` ($\Delta t$), `AGGREGATION_HORIZON` ($\tau$), and `ROLLING_WINDOW`. Every result and provenance record specifies its exact scale definition.
+  3. **Session and Gap Isolation**: Intersession jumps, weekend gaps (Friday close to Monday open), and overnight halts are strictly separated from intrasession returns. Intersession variance is tracked independently and never conflated with intraday continuous path variance.
+  4. **Deterministic Scale Sampling & Subsampling**: Non-overlapping aggregation groups high-frequency bars into integer-multiple target scales. Deterministic shifted-grid subsampling averages realized variance across all $k$ partition shifts without stochastic elements.
+  5. **Multi-Scale Diagnostics**: Implemented `VolatilitySignatureAnalyzer` to produce signature curves and estimate microstructure noise variance $\hat{\sigma}_\epsilon^2$. Implemented `VarianceScalingEstimator` for multi-horizon variance ratios $VR(q)$ and OLS scaling exponent $\alpha = 2H$, with explicit disclaimers that $\alpha$ is a descriptive scaling diagnostic, not causal proof of momentum or mean-reversion.
+  6. **Fail-Closed Semantics & Provenance**: Non-chronological timestamps, duplicates, non-finite values (`NaN`, `Inf`), non-positive prices, and invalid scales raise explicit domain errors (`TimestampOrderError`, `InvalidPriceError`, `UnsupportedScaleError`, `InsufficientObservationsError`). Every result produces a deterministic SHA-256 cryptographic provenance hash.
+  7. **Preservation of Historical Assets**: R001 and R002 remain 100% frozen and immutable. ENG-34 does not alter R002 Gate 2 results post-hoc.
+- **Impact**: Closes technical debt item `ENG-34`. Documented in `ADR-0010`. Verification suite in `tests/research/test_scale_estimators.py` passes 26/26 tests (100% green), full test suite 832/832 tests, mypy strict clean (236 source files), and ruff clean.
+

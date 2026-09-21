@@ -91,9 +91,10 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 
 ### ENG-34 — Scale-Dependent Volatility Estimator Infrastructure
 - **Category / Area**: RESEARCH METHODOLOGY
-- **Current Status**: Open
+- **Current Status**: Completed (v1.1.0-M2)
 - **Original Reason**: R002 Gate 2 demonstrated that fixed-window extremum ranges $(H - L)$ over 8-hour sessions are mathematically identical regardless of candle discretization. True physical scale invariance requires sampling-frequency-dependent estimators (realized variance at step $\Delta t$, signature plots, Hurst exponent estimators).
-- **Why Deferred**: R002 was frozen to test its ratified hypothesis specifications; redefining the test post-hoc would constitute Texas Sharpshooter fallacy.
+- **Implementation Resolution**: Implemented dedicated subsystem `src/athena/research/common/scale/` (`RealizedVarianceEstimator`, `BipowerVariationEstimator`, `ScaleEstimator`, `VolatilitySignatureAnalyzer`, `VarianceScalingEstimator`) with full cryptographic provenance, fail-closed error handling, session/gap boundary isolation, and 26 unit tests (`tests/research/test_scale_estimators.py`). Formalized via ADR-0010 and DL-0042.
+- **Why Deferred (Originally)**: R002 was frozen to test its ratified hypothesis specifications; redefining the test post-hoc would constitute Texas Sharpshooter fallacy.
 - **Current Relevance**: High for theoretical quantitative market structure research.
 - **Dependencies**: High-frequency intraday datasets (M1, M5).
 - **Risk if Implemented Incorrectly**: High risk of numerical instability, microstructure noise contamination, or biased volatility signatures at fine timescales ($\Delta t \to 0$).

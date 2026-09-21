@@ -29,3 +29,24 @@ class InsufficientPreSampleError(DataError):
         self.symbol = symbol
         self.available_days = available_days
         self.required_days = required_days
+
+
+class TimestampOrderError(DataError):
+    """Raised when time series timestamps are non-chronological or contain duplicates."""
+
+
+class InvalidPriceError(DataError):
+    """Raised when prices are non-finite, non-positive, or violate OHLC inequalities."""
+
+
+class UnsupportedScaleError(DataError):
+    """Raised when a requested sampling scale cannot be represented by the base timeframe."""
+
+
+class InsufficientObservationsError(DataError):
+    """Raised when observation count is below the minimum required for statistical estimation."""
+
+
+class ExcessiveMissingDataError(DataError):
+    """Raised when missing observations exceed the maximum allowable missingness threshold."""
+
