@@ -61,7 +61,7 @@ jobs:
 
       - name: Run Pytest Suite with Coverage
         run: |
-          python -m pytest --cov=src --cov-report=xml --cov-report=term
+          python -m pytest -m "not corpus and not live_nvidia" --cov=src --cov-report=xml --cov-report=term
 
       - name: Run Benchmark Workload & OS Regression Check
         run: |
