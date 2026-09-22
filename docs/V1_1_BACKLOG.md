@@ -125,9 +125,9 @@ All 7 technical debt items open at the release of v1.0.0 were explicitly classif
 | **ENG-11** | ENGINEERING | Multi-experiment grid/random orchestrator with DSR | MEDIUM | **Completed** | None | YES | None |
 | **ENG-12** | UX / REPORTING | Diagnostic charts (Walk Forward, CPCV, Monte Carlo) in tearsheets | LOW | **Completed** | None | NO | None |
 | **ENG-31** | INFRASTRUCTURE | Secondary offsite/external USB backup replication engine | HIGH | **Completed** | Storage hardware | NO | Secondary Storage (USB/NAS) |
-| **ENG-32** | SECURITY | Ingress rate limiting & Cloudflare Access header validation | MEDIUM | Open | None (Middleware) | NO | None |
-| **ENG-33** | RESEARCH | Causal Lag-1 ATR pre-sample warm-up ($\ge 14$ days) for R003+ | LOW | Open | None | YES | None |
-| **ENG-34** | RESEARCH | Scale-dependent volatility estimators (Realized Variance, Hurst) | MEDIUM | Open | None | YES | None |
+| **ENG-32** | SECURITY | Ingress rate limiting & Cloudflare Access header validation | MEDIUM | **Completed** | None (Middleware) | NO | None |
+| **ENG-33** | RESEARCH | Causal Lag-1 ATR pre-sample warm-up ($\ge 14$ days) for R003+ | LOW | **Completed** | None | YES | None |
+| **ENG-34** | RESEARCH | Scale-dependent volatility estimators (Realized Variance, Hurst) | MEDIUM | **Completed** | None | YES | None |
 | **ENG-35** | DATA | Institutional MT5 broker export acquisition for 6 missing cells | MEDIUM | **Completed** | None (Broker Feed) | YES | Institutional MT5 Broker Terminal |
 | **ENG-36** | DOCUMENTATION | Post-v1.0 Documentation Synchronization | MEDIUM | **Completed** | None | NO | None |
 

@@ -3,8 +3,8 @@ message: "If you use ATHENA v2 in your quantitative research papers or academic 
 authors:
   - name: "ATHENA Core Quantitative Architecture Team"
 title: "ATHENA v2: Quantitative Research Laboratory"
-version: 0.1.0
-date-released: 2026-07-31
+version: 1.0.0
+date-released: 2026-09-16
 url: "https://github.com/ATHENA-Research-Lab/ATHENA"
 repository-code: "https://github.com/ATHENA-Research-Lab/ATHENA"
 license: MIT
