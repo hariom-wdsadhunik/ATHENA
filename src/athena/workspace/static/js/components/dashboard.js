@@ -12,24 +12,24 @@ export async function renderDashboardView(container, store) {
       <!-- Title Header & Quick Actions Bar -->
       <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-athena-700 pb-4 gap-4">
         <div>
-          <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-400 via-emerald-400 to-purple-400 bg-clip-text text-transparent flex items-center space-x-2">
-            <span>🏠</span> <span>Research OS Home Dashboard</span>
+          <h1 class="text-xl font-bold text-gray-100 flex items-center space-x-2 font-mono">
+            <span class="text-gray-400 font-bold">[//]</span> <span>Research OS Home Dashboard</span>
           </h1>
-          <p class="text-sm text-gray-400 mt-1">Central operating system landing view for quantitative research, model health, and execution telemetry.</p>
+          <p class="text-xs text-gray-400 mt-1">Central operating system landing view for quantitative research, model health, and execution telemetry.</p>
         </div>
         <!-- Quick Actions -->
         <div class="flex items-center space-x-2 flex-wrap gap-2">
-          <button id="qa-import-ds" class="px-3 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 border border-blue-500/50 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
-            <span>📦</span> <span>Import Dataset</span>
+          <button id="qa-import-ds" class="btn-terminal-secondary text-xs px-3 py-1.5 flex items-center space-x-1 font-mono">
+            <span>[ IMPORT DATASET ]</span>
           </button>
-          <button id="qa-new-research" class="px-3 py-1.5 bg-purple-600/30 hover:bg-purple-600/50 text-purple-300 border border-purple-500/50 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
-            <span>🧪</span> <span>New Research</span>
+          <button id="qa-new-research" class="btn-terminal-primary text-xs px-3 py-1.5 flex items-center space-x-1 font-mono">
+            <span>[ + NEW RESEARCH ]</span>
           </button>
-          <button id="qa-run-campaign" class="px-3 py-1.5 bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/50 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
-            <span>🚀</span> <span>Run Campaign</span>
+          <button id="qa-run-campaign" class="btn-terminal-secondary text-xs px-3 py-1.5 flex items-center space-x-1 font-mono">
+            <span>[ RUN CAMPAIGN ]</span>
           </button>
-          <button id="qa-open-reports" class="px-3 py-1.5 bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 border border-amber-500/50 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
-            <span>📄</span> <span>Open Reports</span>
+          <button id="qa-open-reports" class="btn-terminal-secondary text-xs px-3 py-1.5 flex items-center space-x-1 font-mono">
+            <span>[ OPEN REPORTS ]</span>
           </button>
         </div>
       </div>
@@ -133,10 +133,10 @@ export async function renderDashboardView(container, store) {
           <!-- Section 1: Recent Experiments -->
           <div class="bg-athena-800/80 border border-athena-700 rounded-xl p-5 shadow-lg backdrop-blur space-y-3">
             <div class="flex items-center justify-between border-b border-athena-700 pb-3">
-              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2">
-                <span>📊</span> <span>Recent Experiments</span>
+              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2 font-mono">
+                <span class="text-gray-400 font-bold">[EXP]</span> <span>Recent Experiments</span>
               </h2>
-              <button id="link-timeline" class="text-xs text-blue-400 hover:underline">View All →</button>
+              <button id="link-timeline" class="text-xs text-gray-300 hover:text-white font-mono hover:underline">[ View All → ]</button>
             </div>
             <div id="dash-recent-experiments-body">
               <!-- Rendered dynamically -->
@@ -146,10 +146,10 @@ export async function renderDashboardView(container, store) {
           <!-- Section 2: Running Research & Director Status -->
           <div class="bg-athena-800/80 border border-athena-700 rounded-xl p-5 shadow-lg backdrop-blur space-y-3">
             <div class="flex items-center justify-between border-b border-athena-700 pb-3">
-              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2">
-                <span>🎯</span> <span>Director Status & Active Research</span>
+              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2 font-mono">
+                <span class="text-gray-400 font-bold">[DIR]</span> <span>Director Status & Active Research</span>
               </h2>
-              <button id="link-director" class="text-xs text-blue-400 hover:underline">Open Director →</button>
+              <button id="link-director" class="text-xs text-gray-300 hover:text-white font-mono hover:underline">[ Open Director → ]</button>
             </div>
             <div id="dash-director-body">
               <!-- Rendered dynamically -->
@@ -159,10 +159,10 @@ export async function renderDashboardView(container, store) {
           <!-- Section 3: Scientist Recommendations -->
           <div class="bg-athena-800/80 border border-athena-700 rounded-xl p-5 shadow-lg backdrop-blur space-y-3">
             <div class="flex items-center justify-between border-b border-athena-700 pb-3">
-              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2">
-                <span>🤖</span> <span>AI Scientist EVOI Recommendations</span>
+              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2 font-mono">
+                <span class="text-gray-400 font-bold">[SCI]</span> <span>AI Scientist EVOI Recommendations</span>
               </h2>
-              <button id="link-scientist" class="text-xs text-purple-400 hover:underline">Open Scientist →</button>
+              <button id="link-scientist" class="text-xs text-gray-300 hover:text-white font-mono hover:underline">[ Open Scientist → ]</button>
             </div>
             <div id="dash-scientist-body">
               <!-- Rendered dynamically -->
@@ -177,10 +177,10 @@ export async function renderDashboardView(container, store) {
           <!-- Section 4: Latest Knowledge Discoveries -->
           <div class="bg-athena-800/80 border border-athena-700 rounded-xl p-5 shadow-lg backdrop-blur space-y-3">
             <div class="flex items-center justify-between border-b border-athena-700 pb-3">
-              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2">
-                <span>🕸️</span> <span>Latest Knowledge Discoveries</span>
+              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2 font-mono">
+                <span class="text-gray-400 font-bold">[KNG]</span> <span>Latest Knowledge Discoveries</span>
               </h2>
-              <button id="link-graph" class="text-xs text-emerald-400 hover:underline">Open Graph →</button>
+              <button id="link-graph" class="text-xs text-gray-300 hover:text-white font-mono hover:underline">[ Open Graph → ]</button>
             </div>
             <div id="dash-knowledge-body">
               <!-- Rendered dynamically -->
@@ -190,10 +190,10 @@ export async function renderDashboardView(container, store) {
           <!-- Section 5: Recent Reports -->
           <div class="bg-athena-800/80 border border-athena-700 rounded-xl p-5 shadow-lg backdrop-blur space-y-3">
             <div class="flex items-center justify-between border-b border-athena-700 pb-3">
-              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2">
-                <span>📄</span> <span>Recent TearSheet Reports</span>
+              <h2 class="text-sm font-bold text-gray-200 flex items-center space-x-2 font-mono">
+                <span class="text-gray-400 font-bold">[REP]</span> <span>Recent TearSheet Reports</span>
               </h2>
-              <button id="link-reports" class="text-xs text-amber-400 hover:underline">View TearSheets →</button>
+              <button id="link-reports" class="text-xs text-gray-300 hover:text-white font-mono hover:underline">[ View TearSheets → ]</button>
             </div>
             <div id="dash-reports-body">
               <!-- Rendered dynamically -->
@@ -363,11 +363,11 @@ function renderRecentExperiments(container, stats) {
   if (recs.length === 0) {
     el.innerHTML = `
       <div class="p-6 text-center space-y-3 bg-athena-900/50 border border-athena-700/50 rounded-lg">
-        <span class="text-2xl">📊</span>
+        <span class="text-base font-mono text-gray-500">[Ø]</span>
         <div class="text-xs text-gray-300 font-semibold">No experiments executed yet.</div>
         <p class="text-[11px] text-gray-400">Launch a research campaign or experiment run to populate the catalog.</p>
-        <button onclick="window.location.hash='#/research'" class="px-3 py-1.5 bg-blue-600/40 hover:bg-blue-600/60 text-blue-300 border border-blue-500/50 rounded text-xs transition">
-          + New Research
+        <button onclick="window.location.hash='#/research'" class="btn-terminal-primary text-xs px-3 py-1.5 font-mono">
+          [ + New Research ]
         </button>
       </div>
     `;
@@ -377,14 +377,14 @@ function renderRecentExperiments(container, stats) {
   el.innerHTML = `
     <div class="space-y-2 font-mono text-xs">
       ${recs.map(r => `
-        <div class="flex items-center justify-between p-2.5 bg-athena-900/60 border border-athena-700/50 rounded-lg hover:border-blue-500/50 transition">
+        <div class="flex items-center justify-between p-2.5 bg-athena-900/60 border border-athena-700/50 rounded-lg hover:border-gray-500 transition">
           <div>
-            <div class="font-semibold text-blue-300">${r.experiment_id} — ${r.strategy_name}</div>
+            <div class="font-semibold text-gray-100">${r.experiment_id} — ${r.strategy_name}</div>
             <div class="text-[10px] text-gray-400">${r.symbol} • DSR: ${r.dsr_score}</div>
           </div>
           <div class="text-right">
-            <div class="text-emerald-400 font-bold">Sharpe ${r.sharpe_ratio}</div>
-            <div class="text-[10px] text-red-400">DD ${r.max_drawdown}%</div>
+            <div class="text-gray-100 font-bold">Sharpe ${r.sharpe_ratio}</div>
+            <div class="text-[10px] text-gray-400">DD ${r.max_drawdown}%</div>
           </div>
         </div>
       `).join('')}
@@ -402,7 +402,7 @@ function renderDirectorBody(container, stats) {
     <div class="p-3 bg-athena-900/60 border border-athena-700/50 rounded-lg space-y-3 text-xs">
       <div class="flex justify-between items-center">
         <span class="text-gray-400">FSM State:</span>
-        <span class="px-2 py-0.5 rounded font-mono font-bold bg-blue-900/50 text-blue-300 border border-blue-700/50">${dir.state || 'IDLE'}</span>
+        <span class="term-badge term-badge-active">${dir.state || 'IDLE'}</span>
       </div>
       <div class="flex justify-between items-center">
         <span class="text-gray-400">Active Compute Threads:</span>
@@ -410,7 +410,7 @@ function renderDirectorBody(container, stats) {
       </div>
       <div class="flex justify-between items-center">
         <span class="text-gray-400">Pending Approvals:</span>
-        <span class="font-mono text-amber-400 font-bold">${dir.pending_approvals_count || 0} Gate Waiting</span>
+        <span class="font-mono text-gray-200 font-bold">${dir.pending_approvals_count || 0} Gate Waiting</span>
       </div>
     </div>
   `;
@@ -425,10 +425,10 @@ function renderScientistBody(container, stats) {
   if (recs.length === 0) {
     el.innerHTML = `
       <div class="p-4 text-center space-y-2 bg-athena-900/50 border border-athena-700/50 rounded-lg">
-        <span class="text-xl">🤖</span>
+        <span class="text-base font-mono text-gray-500">[Ø]</span>
         <div class="text-xs text-gray-300">No active AI Scientist proposals.</div>
-        <button onclick="window.location.hash='#/scientist'" class="px-2.5 py-1 bg-purple-600/30 text-purple-300 rounded text-[11px]">
-          Ask Scientist →
+        <button onclick="window.location.hash='#/scientist'" class="btn-terminal-secondary text-[11px] px-2.5 py-1 font-mono">
+          [ Ask Scientist → ]
         </button>
       </div>
     `;
@@ -440,8 +440,8 @@ function renderScientistBody(container, stats) {
       ${recs.map(p => `
         <div class="p-2.5 bg-athena-900/60 border border-athena-700/50 rounded-lg space-y-1">
           <div class="flex justify-between font-mono">
-            <span class="text-purple-300 font-semibold">${p.title}</span>
-            <span class="text-emerald-400 font-bold">+${p.evoi_bits} bits</span>
+            <span class="text-gray-200 font-semibold">${p.title}</span>
+            <span class="text-gray-100 font-bold">+${p.evoi_bits} bits</span>
           </div>
           <div class="text-[11px] text-gray-400 line-clamp-1">${p.rationale}</div>
         </div>
@@ -459,7 +459,7 @@ function renderKnowledgeBody(container, stats) {
   if (findings.length === 0) {
     el.innerHTML = `
       <div class="p-6 text-center space-y-2 bg-athena-900/50 border border-athena-700/50 rounded-lg">
-        <span class="text-2xl">🕸️</span>
+        <span class="text-base font-mono text-gray-500">[Ø]</span>
         <div class="text-xs text-gray-300 font-semibold">Knowledge Graph is empty.</div>
         <p class="text-[11px] text-gray-400">Run experiments to extract Bayesian finding nodes and contradiction links.</p>
       </div>
@@ -472,8 +472,8 @@ function renderKnowledgeBody(container, stats) {
       ${findings.map(f => `
         <div class="p-2.5 bg-athena-900/60 border border-athena-700/50 rounded-lg space-y-1">
           <div class="flex justify-between font-mono text-[11px]">
-            <span class="text-emerald-300 font-semibold">${f.finding_id}</span>
-            <span class="text-purple-400">Confidence: ${f.confidence_score}</span>
+            <span class="text-gray-200 font-semibold">${f.finding_id}</span>
+            <span class="text-gray-400">Confidence: ${f.confidence_score}</span>
           </div>
           <div class="text-gray-300">${f.statement}</div>
         </div>
@@ -489,11 +489,11 @@ function renderReportsBody(container, stats) {
 
   el.innerHTML = `
     <div class="p-4 text-center space-y-3 bg-athena-900/50 border border-athena-700/50 rounded-lg">
-      <span class="text-xl">📄</span>
+      <span class="text-base font-mono text-gray-500">[DOC]</span>
       <div class="text-xs text-gray-300 font-semibold">HTML TearSheet Reports Ready</div>
       <p class="text-[11px] text-gray-400">View standalone interactive TearSheets for all catalog experiments.</p>
-      <button onclick="window.location.hash='#/reports'" class="px-3 py-1.5 bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 border border-amber-500/50 rounded text-xs font-semibold transition">
-        Open Report Viewer →
+      <button onclick="window.location.hash='#/reports'" class="btn-terminal-secondary text-xs px-3 py-1.5 font-mono">
+        [ Open Report Viewer → ]
       </button>
     </div>
   `;

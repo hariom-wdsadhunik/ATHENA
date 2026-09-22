@@ -36,7 +36,7 @@ export function renderDatasetsView(container, state) {
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-athena-800/60 p-5 rounded-2xl border border-athena-700/60 backdrop-blur-md shadow-xl">
         <div>
           <div class="flex items-center space-x-3">
-            <span class="text-2xl">📦</span>
+            <span class="text-base font-bold font-mono text-gray-400">[//]</span>
             <div>
               <h2 class="text-xl font-bold text-gray-100 tracking-tight">Interactive Dataset Management Workspace</h2>
               <p class="text-xs text-gray-400">Exclusive gateway for validated, health-scored, Parquet quantitative time-series</p>
@@ -44,11 +44,11 @@ export function renderDatasetsView(container, state) {
           </div>
         </div>
         <div class="flex items-center space-x-3">
-          <button id="btn-open-import-modal" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg flex items-center space-x-2 transition shadow-lg shadow-blue-900/30">
-            <span>📥 Import Market CSV</span>
+          <button id="btn-open-import-modal" class="btn-terminal-primary text-xs flex items-center space-x-2 font-mono">
+            <span>[ + IMPORT MARKET CSV ]</span>
           </button>
-          <button id="btn-refresh-datasets" class="px-3 py-2 bg-athena-700 hover:bg-athena-600 text-gray-200 text-xs rounded-lg border border-athena-600 transition flex items-center space-x-1">
-            <span>🔄 Refresh</span>
+          <button id="btn-refresh-datasets" class="btn-terminal-secondary text-xs flex items-center space-x-1 font-mono">
+            <span>[ REFRESH ]</span>
           </button>
         </div>
       </div>
@@ -123,16 +123,16 @@ export function renderDatasetsView(container, state) {
         <!-- Dataset Cards & List View (2 cols) -->
         <div class="lg:col-span-2 space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-gray-200 uppercase tracking-wider flex items-center space-x-2">
-              <span>📋 Registered Datasets</span>
-              <span id="filtered-count-badge" class="px-2 py-0.5 rounded-full bg-athena-700 text-gray-400 text-xs font-mono">0</span>
+            <h3 class="text-sm font-bold text-gray-200 uppercase tracking-wider flex items-center space-x-2 font-mono">
+              <span>[CATALOG] Registered Datasets</span>
+              <span id="filtered-count-badge" class="px-2 py-0.5 rounded bg-athena-700 text-gray-300 text-xs font-mono">0</span>
             </h3>
-            <div class="flex items-center space-x-3">
-              <button id="btn-show-corpus" class="text-xs text-amber-400 hover:text-amber-300 font-medium transition flex items-center space-x-1">
-                <span>🏛️ Target Corpus Matrix (18/24)</span>
+            <div class="flex items-center space-x-3 font-mono">
+              <button id="btn-show-corpus" class="text-xs text-gray-300 hover:text-white font-medium transition flex items-center space-x-1">
+                <span>[ Target Corpus Matrix (24/24) ]</span>
               </button>
-              <button id="btn-show-comparison" class="text-xs text-blue-400 hover:text-blue-300 font-medium transition flex items-center space-x-1">
-                <span>⚖️ Multi-Dataset Comparison</span>
+              <button id="btn-show-comparison" class="text-xs text-gray-300 hover:text-white font-medium transition flex items-center space-x-1">
+                <span>[ Multi-Dataset Comparison ]</span>
               </button>
             </div>
           </div>
@@ -147,15 +147,15 @@ export function renderDatasetsView(container, state) {
 
         <!-- Selected Dataset Inspector Panel (1 col) -->
         <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-gray-200 uppercase tracking-wider">Dataset Inspector</h3>
+          <div class="flex items-center justify-between font-mono">
+            <h3 class="text-sm font-bold text-gray-200 uppercase tracking-wider">[INSPECTOR] Dataset Details</h3>
             <span id="inspector-active-badge" class="text-[10px] px-2 py-0.5 rounded bg-athena-700 text-gray-400 font-mono">No Selection</span>
           </div>
 
           <div id="dataset-inspector-panel" class="bg-athena-800/60 border border-athena-700/60 rounded-xl p-5 backdrop-blur-md min-h-[400px]">
-            <div class="flex flex-col items-center justify-center h-64 text-center text-gray-500 text-xs space-y-2">
-              <span class="text-3xl">👈</span>
-              <p>Select a dataset card to inspect metadata, statistics, data preview, and quantitative exploration.</p>
+            <div class="flex flex-col items-center justify-center h-64 text-center text-gray-500 text-xs space-y-2 font-mono">
+              <span class="text-sm text-gray-400">[ SELECT A DATASET CARD ]</span>
+              <p class="text-gray-500">View metadata, statistical metrics, OHLC data preview, and quantitative exploration.</p>
             </div>
           </div>
         </div>
@@ -517,7 +517,7 @@ export function renderDatasetsView(container, state) {
   function updateCorpusButtonBadge(manifest) {
     const btnCorpus = container.querySelector("#btn-show-corpus span");
     if (btnCorpus && manifest) {
-      btnCorpus.textContent = `🏛️ Target Corpus Matrix (${manifest.available_count}/${manifest.total_intended})`;
+      btnCorpus.textContent = `[ Target Corpus Matrix (${manifest.available_count}/${manifest.total_intended}) ]`;
     }
   }
 
@@ -603,28 +603,28 @@ export function renderDatasetsView(container, state) {
 
       const isEligible = Boolean(d.research_eligible);
       const eligibleBadge = isEligible
-        ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 font-bold border border-cyan-700/50">RESEARCH ELIGIBLE</span>'
-        : '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 font-bold border border-amber-700/50">INELIGIBLE</span>';
+        ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-athena-800 text-gray-200 font-bold border border-athena-600">[✓] RESEARCH ELIGIBLE</span>'
+        : '<span class="text-[9px] px-1.5 py-0.5 rounded bg-athena-900 text-gray-400 font-bold border border-athena-700">[!] INELIGIBLE</span>';
 
       const importedDateStr = d.imported_at ? new Date(d.imported_at).toLocaleString() : "N/A";
 
       cardsHtml += `
         <div class="bg-athena-800/60 border ${
-          isSelected ? "border-blue-500 ring-2 ring-blue-500/20" : "border-athena-700/60 hover:border-athena-600"
+          isSelected ? "border-gray-300 ring-1 ring-gray-400" : "border-athena-700/60 hover:border-athena-500"
         } rounded-xl p-4 transition cursor-pointer flex flex-col justify-between space-y-3" data-card-id="${d.dataset_id}">
           <div class="flex items-start justify-between">
             <div>
-              <div class="flex items-center flex-wrap gap-1.5">
+              <div class="flex items-center flex-wrap gap-1.5 font-mono">
                 <span class="font-mono font-bold text-gray-100 text-xs">${d.dataset_id}</span>
-                <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 font-bold border border-emerald-700/50">${d.status || "AVAILABLE"}</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded bg-athena-800 text-gray-200 font-bold border border-athena-600">[✓] ${d.status || "AVAILABLE"}</span>
                 ${eligibleBadge}
                 ${
                   isActive
-                    ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 font-bold border border-blue-700/50">ACTIVE</span>'
+                    ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white text-black font-bold border border-white">[●] ACTIVE</span>'
                     : ""
                 }
               </div>
-              <h4 class="text-sm font-bold text-blue-400 mt-1">${d.symbol} <span class="text-xs text-gray-400 font-normal">(${d.timeframe})</span></h4>
+              <h4 class="text-sm font-bold text-gray-100 mt-1">${d.symbol} <span class="text-xs text-gray-400 font-normal font-mono">(${d.timeframe})</span></h4>
             </div>
             <span class="text-[10px] px-2 py-0.5 rounded font-mono font-bold border ${scoreBadge}">
               ${d.health_score.toFixed(1)} ${statusText}
@@ -640,15 +640,15 @@ export function renderDatasetsView(container, state) {
           </div>
 
           <div class="flex items-center justify-between pt-1">
-            <button class="btn-set-active text-[11px] px-2.5 py-1 rounded bg-athena-700 hover:bg-athena-600 text-gray-200 font-medium transition" data-id="${d.dataset_id}">
-              ${isActive ? "✓ Active" : "Set Active"}
+            <button class="btn-set-active btn-terminal-secondary text-[11px] px-2.5 py-1 font-mono" data-id="${d.dataset_id}">
+              ${isActive ? "[✓] Active" : "Set Active"}
             </button>
             <div class="flex space-x-2">
-              <button class="btn-inspect text-[11px] px-2.5 py-1 rounded bg-blue-900/40 hover:bg-blue-800/60 text-blue-300 border border-blue-700/50 font-medium transition" data-id="${d.dataset_id}">
+              <button class="btn-inspect btn-terminal-primary text-[11px] px-2.5 py-1 font-mono" data-id="${d.dataset_id}">
                 Inspect
               </button>
-              <button class="btn-delete text-[11px] px-2 py-1 rounded bg-red-900/30 hover:bg-red-800/50 text-red-400 border border-red-700/40 transition" data-id="${d.dataset_id}">
-                🗑️
+              <button class="btn-delete btn-terminal-danger text-[11px] px-2 py-1 font-mono" data-id="${d.dataset_id}" title="Delete dataset">
+                [×]
               </button>
             </div>
           </div>

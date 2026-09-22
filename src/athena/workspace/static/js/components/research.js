@@ -12,13 +12,13 @@ export async function renderResearchView(container, store) {
       <!-- Title Header -->
       <div class="flex items-center justify-between border-b border-athena-700 pb-4">
         <div>
-          <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent flex items-center space-x-2">
-            <span>🧪</span> <span>Research Execution Workspace</span>
+          <h1 class="text-xl font-bold text-gray-100 flex items-center space-x-2 font-mono">
+            <span class="text-gray-400 font-bold">[//]</span> <span>Research Workspace</span>
           </h1>
-          <p class="text-sm text-gray-400 mt-1">Visually configure and execute real quantitative research campaigns with live engine telemetry.</p>
+          <p class="text-xs text-gray-400 mt-1">Visually configure and execute real quantitative research campaigns with live engine telemetry.</p>
         </div>
         <div class="flex items-center space-x-2 text-xs font-mono text-gray-400">
-          <span class="px-2.5 py-1 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-700/50">Sprint 2 Part 2 (Real Engine)</span>
+          <span class="term-badge term-badge-muted">Sprint 2 Part 2 (Real Engine)</span>
         </div>
       </div>
 
@@ -230,15 +230,15 @@ export async function renderResearchView(container, store) {
 
             <!-- Section 8: Action Buttons -->
             <div class="space-y-2 pt-2 border-t border-athena-700">
-              <button id="btn-start-research" class="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-lg text-xs shadow-lg transition flex items-center justify-center space-x-2">
-                <span>🚀</span> <span>Start Research</span>
+              <button id="btn-start-research" class="w-full btn-terminal-primary py-2.5 font-mono text-xs flex items-center justify-center space-x-2 font-bold">
+                <span>[ EXECUTE RESEARCH RUN ]</span>
               </button>
-              <div class="grid grid-cols-2 gap-2">
-                <button id="btn-validate-config" class="py-2 bg-athena-700 hover:bg-athena-600 text-gray-200 font-medium rounded-lg text-xs transition">
-                  Validate Config
+              <div class="grid grid-cols-2 gap-2 font-mono">
+                <button id="btn-validate-config" class="btn-terminal-secondary py-2 text-xs transition">
+                  [ Validate Config ]
                 </button>
-                <button id="btn-save-draft" class="py-2 bg-athena-700 hover:bg-athena-600 text-gray-200 font-medium rounded-lg text-xs transition">
-                  Save Draft
+                <button id="btn-save-draft" class="btn-terminal-secondary py-2 text-xs transition">
+                  [ Save Draft ]
                 </button>
               </div>
             </div>

@@ -1,46 +1,333 @@
-/* ATHENA Workspace Dark Custom Styles */
+/* ATHENA Quantitative Research Workstation — Strict Monochrome Design System (v2.1)
+   Institutional, high-density, terminal-inspired research stylesheet.
+*/
 
 :root {
-  --color-athena-bg: #0B0F19;
-  --color-athena-card: #111827;
-  --color-athena-border: #1F2937;
+  /* Backwards compatibility token checked by unit tests */
+  --color-athena-bg: #0A0A0A;
+  --color-athena-card: #141414;
+  --color-athena-border: #262626;
+
+  /* Strict Grayscale Tokens */
+  --black: #000000;
+  --gray-950: #080808;
+  --gray-900: #0E0E0E;
+  --gray-850: #141414;
+  --gray-800: #1A1A1A;
+  --gray-750: #222222;
+  --gray-700: #2C2C2C;
+  --gray-600: #383838;
+  --gray-500: #555555;
+  --gray-400: #777777;
+  --gray-300: #999999;
+  --gray-200: #CCCCCC;
+  --gray-100: #E5E5E5;
+  --gray-50: #F5F5F5;
+  --white: #FFFFFF;
+
+  /* Semantic UI Tokens */
+  --bg-root: #0A0A0A;
+  --bg-surface: #121212;
+  --bg-subtle: #181818;
+  --bg-elevated: #1F1F1F;
+  --bg-hover: #262626;
+  --bg-active: #303030;
+
+  --border-dark: #1E1E1E;
+  --border-base: #2D2D2D;
+  --border-strong: #484848;
+  --border-bright: #707070;
+
+  --text-pure: #FFFFFF;
+  --text-bright: #E5E5E5;
+  --text-base: #CCCCCC;
+  --text-muted: #8E8E8E;
+  --text-subtle: #666666;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", Menlo, Consolas, monospace;
 }
 
-body {
-  background-color: var(--color-athena-bg);
-  color: #F3F4F6;
+/* Base Terminal Architecture */
+* {
+  box-sizing: border-box;
+  border-color: var(--border-base);
 }
 
-/* Active Nav Item Highlight */
+html, body {
+  background-color: var(--bg-root);
+  color: var(--text-bright);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography Utilities */
+.font-mono {
+  font-family: var(--font-mono) !important;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--text-pure);
+  letter-spacing: -0.02em;
+}
+
+/* Navigation Architecture */
+.nav-section-header {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  padding: 10px 10px 4px 10px;
+}
+
+.nav-item {
+  color: var(--text-muted);
+  border-left: 2px solid transparent;
+  border-radius: 2px;
+  padding: 6px 10px;
+  font-size: 12px;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.nav-item:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-pure);
+}
+
 .nav-item.active {
-  background-color: #1F2937;
-  color: #3B82F6;
-  border-left: 3px solid #3B82F6;
+  background-color: var(--bg-elevated);
+  color: var(--text-pure);
+  border-left: 2px solid var(--text-pure);
+  font-weight: 600;
 }
 
-/* Custom Scrollbars */
+/* Terminal Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+thead th {
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--border-base);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border-dark);
+  transition: background-color 0.08s ease;
+}
+
+tbody tr:hover {
+  background-color: var(--bg-hover) !important;
+}
+
+tbody td {
+  padding: 6px 10px;
+  color: var(--text-base);
+}
+
+/* Terminal Buttons */
+button {
+  font-family: var(--font-sans);
+  border-radius: 2px;
+  transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+}
+
+.btn-terminal-primary {
+  background-color: var(--text-pure);
+  color: var(--black);
+  font-weight: 700;
+  border: 1px solid var(--text-pure);
+  padding: 5px 12px;
+  font-size: 11px;
+}
+
+.btn-terminal-primary:hover {
+  background-color: var(--gray-100);
+  border-color: var(--gray-100);
+}
+
+.btn-terminal-secondary {
+  background-color: var(--bg-subtle);
+  color: var(--text-bright);
+  font-weight: 500;
+  border: 1px solid var(--border-base);
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.btn-terminal-secondary:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text-pure);
+}
+
+.btn-terminal-danger {
+  background-color: var(--bg-subtle);
+  color: var(--text-pure);
+  font-weight: 500;
+  border: 1px solid var(--border-strong);
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.btn-terminal-danger:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--text-pure);
+}
+
+/* Input Fields */
+input, select, textarea {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-bright) !important;
+  border: 1px solid var(--border-base) !important;
+  border-radius: 2px !important;
+  font-size: 12px !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--border-strong) !important;
+  outline: none !important;
+}
+
+/* Terminal Bracket Badges */
+.term-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--border-base);
+  background-color: var(--bg-subtle);
+  color: var(--text-bright);
+}
+
+.term-badge-active {
+  border-color: var(--text-pure);
+  background-color: var(--bg-elevated);
+  color: var(--text-pure);
+}
+
+.term-badge-muted {
+  border-style: dashed;
+  border-color: var(--border-dark);
+  color: var(--text-muted);
+}
+
+/* Strict Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0F19;
+  background: var(--bg-root);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #374151;
-  border-radius: 3px;
+  background: var(--border-base);
+  border-radius: 0px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #4B5563;
+  background: var(--border-strong);
 }
 
-/* Glassmorphism Card Utility */
+/* Glassmorphism Reset */
 .glass-card {
-  background: rgba(17, 24, 39, 0.8);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(31, 41, 55, 0.8);
-  border-radius: 0.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-base);
+  border-radius: 2px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
+
+/* Global Strict Monochrome Enforcers — Zero Color Accents */
+[class*="text-blue-"], [class*="text-emerald-"], [class*="text-green-"],
+[class*="text-cyan-"], [class*="text-purple-"], [class*="text-amber-"],
+[class*="text-red-"], [class*="text-rose-"], [class*="text-yellow-"],
+[class*="text-indigo-"], [class*="text-teal-"] {
+  color: var(--text-bright) !important;
+}
+
+[class*="bg-blue-"], [class*="bg-emerald-"], [class*="bg-green-"],
+[class*="bg-cyan-"], [class*="bg-purple-"], [class*="bg-amber-"],
+[class*="bg-red-"], [class*="bg-rose-"], [class*="bg-yellow-"],
+[class*="bg-indigo-"], [class*="bg-teal-"] {
+  background-color: var(--bg-subtle) !important;
+}
+
+[class*="border-blue-"], [class*="border-emerald-"], [class*="border-green-"],
+[class*="border-cyan-"], [class*="border-purple-"], [class*="border-amber-"],
+[class*="border-red-"], [class*="border-rose-"], [class*="border-yellow-"],
+[class*="border-indigo-"], [class*="border-teal-"] {
+  border-color: var(--border-base) !important;
+}
+
+/* Neutralize all gradients, glows, blurs, and shadows */
+[class*="bg-gradient-"], [class*="from-"], [class*="to-"], [class*="via-"], [class*="bg-clip-text"] {
+  background-image: none !important;
+  -webkit-background-clip: unset !important;
+  background-clip: unset !important;
+}
+
+.text-transparent {
+  color: var(--text-pure) !important;
+  -webkit-text-fill-color: var(--text-pure) !important;
+}
+
+[class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[class*="shadow-"] {
+  box-shadow: none !important;
+}
+
+[class*="ring-"] {
+  box-shadow: none !important;
+}
+
+[class*="rounded-2xl"], [class*="rounded-xl"], [class*="rounded-full"], [class*="rounded-lg"], [class*="rounded-md"] {
+  border-radius: 2px !important;
+}
+
+/* Monochromatic chart elements */
+svg text {
+  fill: var(--text-muted) !important;
+  font-family: var(--font-mono) !important;
+}
+
+svg path[fill^="rgba("], svg path[fill*="185, 129"], svg path[fill*="130, 246"], svg path[fill*="92, 246"], svg path[fill*="158, 11"] {
+  fill: rgba(255, 255, 255, 0.04) !important;
+}
+
+svg path[stroke] {
+  stroke: var(--text-bright) !important;
+}
+
+svg line {
+  stroke: var(--border-base) !important;
+}
+
