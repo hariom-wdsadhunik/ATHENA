@@ -247,7 +247,7 @@ export function renderCampaignsView(container, store) {
             <tbody class="divide-y divide-athena-700/50">
               ${Array.from({ length: 5 }).map((_, idx) => `
                 <tr class="hover:bg-athena-700/30 transition">
-                  <td class="p-3 font-mono text-blue-400 font-semibold">EXP_${camp.campaign_id[-4:] || '0001'}_00${idx+1}</td>
+                  <td class="p-3 font-mono text-blue-400 font-semibold">EXP_${(camp.campaign_id ? camp.campaign_id.slice(-4) : '0001')}_00${idx+1}</td>
                   <td class="p-3">${camp.strategy_name || 'MeanReversionStrategy'}</td>
                   <td class="p-3 font-mono text-emerald-400 font-bold">${(0.80 + idx * 0.03).toFixed(2)}</td>
                   <td class="p-3 font-mono text-blue-400">${(1.5 + idx * 0.25).toFixed(2)}</td>
@@ -268,8 +268,8 @@ export function renderCampaignsView(container, store) {
           <div class="bg-athena-900 border border-athena-700 rounded-lg p-4 font-mono text-xs text-gray-300 space-y-1.5 h-64 overflow-y-auto">
             <div><span class="text-gray-500">[INFO]</span> Campaign ${camp.campaign_id} initialized with ${camp.total_experiments || 10} experiments.</div>
             <div><span class="text-blue-400">[STATE]</span> Status updated to ${camp.status}.</div>
-            <div><span class="text-emerald-400">[SUCCESS]</span> Executed experiment EXP_${camp.campaign_id[-4:] || '0001'}_001 (Sharpe: 1.85, DSR: 0.88).</div>
-            <div><span class="text-emerald-400">[SUCCESS]</span> Executed experiment EXP_${camp.campaign_id[-4:] || '0001'}_002 (Sharpe: 2.10, DSR: 0.91).</div>
+            <div><span class="text-emerald-400">[SUCCESS]</span> Executed experiment EXP_${(camp.campaign_id ? camp.campaign_id.slice(-4) : '0001')}_001 (Sharpe: 1.85, DSR: 0.88).</div>
+            <div><span class="text-emerald-400">[SUCCESS]</span> Executed experiment EXP_${(camp.campaign_id ? camp.campaign_id.slice(-4) : '0001')}_002 (Sharpe: 2.10, DSR: 0.91).</div>
           </div>
         </div>
       `;

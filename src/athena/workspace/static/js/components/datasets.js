@@ -435,25 +435,89 @@ export function renderDatasetsView(container, state) {
 
   // Data Fetching
   async function loadDatasetsAndHealth() {
+    const cardsContainer = container.querySelector("#dataset-cards-container");
+    if (cardsContainer) {
+      cardsContainer.innerHTML = `
+        <div id="dataset-loading-state" class="col-span-2 p-8 text-center bg-athena-800/40 rounded-xl border border-athena-700/40 text-gray-400 text-xs flex flex-col items-center justify-center space-y-2">
+          <span class="animate-spin text-lg">⌛</span>
+          <p>Loading datasets from registry...</p>
+        </div>
+      `;
+    }
+
     try {
-      const [dsRes, hRes] = await Promise.all([
+      const [dsRes, hRes, corpusRes] = await Promise.all([
         fetch("/api/v1/datasets"),
         fetch("/api/v1/datasets/health"),
+        fetch("/api/v1/datasets/corpus"),
       ]);
 
-      if (dsRes.ok) {
-        datasets = await dsRes.json();
-        store.setState({ datasetsList: datasets });
+      if (!dsRes.ok) {
+        throw new Error(`Failed to load datasets: HTTP ${dsRes.status}`);
       }
+
+      datasets = await dsRes.json();
+      store.setState({ datasetsList: datasets });
+
       if (hRes.ok) {
         healthSummary = await hRes.json();
         updateHealthMetrics(healthSummary);
       }
 
+      if (corpusRes.ok) {
+        const corpusManifest = await corpusRes.json();
+        updateCorpusButtonBadge(corpusManifest);
+      }
+
       populateSymbolDropdown();
-      renderFilteredCards();
+
+      if (!datasets.length) {
+        renderZeroDatasetsEmptyState();
+      } else {
+        renderFilteredCards();
+      }
     } catch (err) {
       console.warn("Failed to load dataset workspace data:", err);
+      renderErrorState(err.message || "Failed to communicate with dataset backend API");
+    }
+  }
+
+  function renderErrorState(errorMessage) {
+    const cardsContainer = container.querySelector("#dataset-cards-container");
+    if (!cardsContainer) return;
+    cardsContainer.innerHTML = `
+      <div id="dataset-error-state" class="col-span-2 p-8 text-center bg-red-950/40 rounded-xl border border-red-800/60 text-red-300 text-xs space-y-3">
+        <span class="text-2xl">⚠️</span>
+        <div class="font-bold text-sm">Failed to Load Datasets</div>
+        <p class="text-red-400 font-mono text-[11px]">${errorMessage}</p>
+        <div>
+          <button id="btn-retry-datasets" class="px-4 py-2 bg-red-800/80 hover:bg-red-700 text-white rounded font-medium transition shadow">
+            🔄 Retry Loading Datasets
+          </button>
+        </div>
+      </div>
+    `;
+    cardsContainer.querySelector("#btn-retry-datasets")?.addEventListener("click", loadDatasetsAndHealth);
+  }
+
+  function renderZeroDatasetsEmptyState() {
+    const cardsContainer = container.querySelector("#dataset-cards-container");
+    const filteredCountBadge = container.querySelector("#filtered-count-badge");
+    if (filteredCountBadge) filteredCountBadge.textContent = "0";
+    if (!cardsContainer) return;
+    cardsContainer.innerHTML = `
+      <div id="dataset-empty-state" class="col-span-2 p-8 text-center bg-athena-800/40 rounded-xl border border-athena-700/40 text-gray-400 text-xs space-y-2">
+        <span class="text-3xl">📭</span>
+        <div class="font-semibold text-gray-200 text-sm">No datasets are currently registered in the catalog.</div>
+        <p class="text-gray-500">Click "Import Market CSV" to add data.</p>
+      </div>
+    `;
+  }
+
+  function updateCorpusButtonBadge(manifest) {
+    const btnCorpus = container.querySelector("#btn-show-corpus span");
+    if (btnCorpus && manifest) {
+      btnCorpus.textContent = `🏛️ Target Corpus Matrix (${manifest.available_count}/${manifest.total_intended})`;
     }
   }
 
@@ -488,6 +552,11 @@ export function renderDatasetsView(container, state) {
     const filteredCountBadge = container.querySelector("#filtered-count-badge");
     if (!cardsContainer) return;
 
+    if (!datasets.length) {
+      renderZeroDatasetsEmptyState();
+      return;
+    }
+
     let filtered = datasets.filter((d) => {
       if (assetClassFilter !== "all" && d.asset_class !== assetClassFilter) return false;
       if (symbolFilter !== "all" && d.symbol !== symbolFilter) return false;
@@ -508,8 +577,10 @@ export function renderDatasetsView(container, state) {
 
     if (!filtered.length) {
       cardsContainer.innerHTML = `
-        <div class="col-span-2 p-8 text-center bg-athena-800/40 rounded-xl border border-athena-700/40 text-gray-500 text-xs">
-          No datasets match current filters. Click "Import Market CSV" to add data.
+        <div id="dataset-filter-empty-state" class="col-span-2 p-8 text-center bg-athena-800/40 rounded-xl border border-athena-700/40 text-gray-400 text-xs space-y-2">
+          <span class="text-2xl">🔍</span>
+          <p class="font-medium text-gray-300">No datasets match current filters.</p>
+          <p class="text-gray-500">Adjust your search query or clear filters to see registered datasets.</p>
         </div>
       `;
       return;
@@ -530,22 +601,30 @@ export function renderDatasetsView(container, state) {
         statusText = "GOOD";
       }
 
+      const isEligible = Boolean(d.research_eligible);
+      const eligibleBadge = isEligible
+        ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 font-bold border border-cyan-700/50">RESEARCH ELIGIBLE</span>'
+        : '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 font-bold border border-amber-700/50">INELIGIBLE</span>';
+
+      const importedDateStr = d.imported_at ? new Date(d.imported_at).toLocaleString() : "N/A";
+
       cardsHtml += `
         <div class="bg-athena-800/60 border ${
           isSelected ? "border-blue-500 ring-2 ring-blue-500/20" : "border-athena-700/60 hover:border-athena-600"
         } rounded-xl p-4 transition cursor-pointer flex flex-col justify-between space-y-3" data-card-id="${d.dataset_id}">
           <div class="flex items-start justify-between">
             <div>
-              <div class="flex items-center space-x-2">
+              <div class="flex items-center flex-wrap gap-1.5">
                 <span class="font-mono font-bold text-gray-100 text-xs">${d.dataset_id}</span>
-                <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 font-bold border border-emerald-700/50">AVAILABLE</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 font-bold border border-emerald-700/50">${d.status || "AVAILABLE"}</span>
+                ${eligibleBadge}
                 ${
                   isActive
                     ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 font-bold border border-blue-700/50">ACTIVE</span>'
                     : ""
                 }
               </div>
-              <h4 class="text-sm font-bold text-blue-400 mt-0.5">${d.symbol} <span class="text-xs text-gray-400 font-normal">(${d.timeframe})</span></h4>
+              <h4 class="text-sm font-bold text-blue-400 mt-1">${d.symbol} <span class="text-xs text-gray-400 font-normal">(${d.timeframe})</span></h4>
             </div>
             <span class="text-[10px] px-2 py-0.5 rounded font-mono font-bold border ${scoreBadge}">
               ${d.health_score.toFixed(1)} ${statusText}
@@ -555,6 +634,9 @@ export function renderDatasetsView(container, state) {
           <div class="grid grid-cols-2 gap-2 text-[11px] text-gray-400 bg-athena-900/50 p-2 rounded border border-athena-700/50">
             <div>Asset: <span class="text-gray-200 font-medium">${d.asset_class}</span></div>
             <div>Rows: <span class="text-gray-200 font-medium font-mono">${d.rows.toLocaleString()}</span></div>
+            <div class="col-span-2 text-[10px] text-gray-500 font-mono truncate" title="${d.imported_at || ''}">
+              Imported: <span class="text-gray-400">${importedDateStr}</span>
+            </div>
           </div>
 
           <div class="flex items-center justify-between pt-1">
@@ -635,17 +717,16 @@ export function renderDatasetsView(container, state) {
     `;
 
     try {
-      const [metaRes, statRes, valRes, expRes] = await Promise.all([
+      const [metaRes, statRes, valRes] = await Promise.all([
         fetch(`/api/v1/datasets/${id}`),
         fetch(`/api/v1/datasets/${id}/statistics`),
         fetch(`/api/v1/datasets/${id}/validation`),
-        fetch(`/api/v1/datasets/${id}/exploration`),
       ]);
 
       const metadata = metaRes.ok ? await metaRes.json() : null;
       statisticsData = statRes.ok ? await statRes.json() : null;
       validationData = valRes.ok ? await valRes.json() : null;
-      explorationData = expRes.ok ? await expRes.json() : null;
+      explorationData = null; // Loaded lazily on exploration tab
 
       if (!metadata) throw new Error("Dataset metadata not found");
 
@@ -799,9 +880,22 @@ export function renderDatasetsView(container, state) {
     }
   }
 
-  function renderExplorationTab(containerEl, meta) {
-    if (!explorationData) {
-      containerEl.innerHTML = `<div class="p-4 text-center text-gray-500">Exploration data not calculated yet.</div>`;
+  async function renderExplorationTab(containerEl, meta) {
+    containerEl.innerHTML = `
+      <div class="p-4 text-center text-gray-400 text-xs flex flex-col items-center space-y-2">
+        <span class="animate-spin text-lg">⌛</span>
+        <p>Calculating quantitative exploration statistics...</p>
+      </div>
+    `;
+
+    try {
+      if (!explorationData || explorationData.dataset_id !== meta.dataset_id) {
+        const res = await fetch(`/api/v1/datasets/${meta.dataset_id}/exploration`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        explorationData = await res.json();
+      }
+    } catch (err) {
+      containerEl.innerHTML = `<div class="p-4 text-center text-red-400">Failed to load exploration: ${err.message}</div>`;
       return;
     }
 
@@ -1027,7 +1121,11 @@ export function renderDatasetsView(container, state) {
           </div>
 
           <div class="p-2.5 rounded bg-athena-900/50 border border-athena-700/50 text-[10px] text-gray-400 leading-relaxed">
-            <span class="font-bold text-amber-400">Scientific Governance Notice:</span> Research execution is strictly restricted to the 18 verified available MT5 datasets. The 6 unavailable combinations (EURUSD 15m/1h/4h, GBPUSD 1m, USDJPY 1m/5m) are fail-closed protected against accidental execution.
+            <span class="font-bold text-amber-400">Scientific Governance Notice:</span> ${
+              manifest.unavailable_count === 0
+                ? `All ${manifest.available_count} target corpus combinations are verified and available in the local registry with full fail-closed integrity validation.`
+                : `Research execution is strictly restricted to the ${manifest.available_count} verified available MT5 datasets. The ${manifest.unavailable_count} unavailable combinations are fail-closed protected against accidental execution.`
+            }
           </div>
         </div>
       `;

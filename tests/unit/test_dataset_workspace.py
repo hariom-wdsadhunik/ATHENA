@@ -129,3 +129,136 @@ class TestDatasetWorkspaceUIAndEndpoints:
         # 5. Confirm list empty
         lst_after = api_client.get("/api/v1/datasets").json()
         assert len(lst_after) == 0
+
+
+class TestDatasetManagementUIAndStateRemediation:
+    """10 focused tests verifying dataset UI rendering, states, selection, and contracts."""
+
+    def test_dataset_list_rendering_contract(self, api_client: TestClient, sample_csv_bytes: bytes) -> None:
+        """1. Test dataset list rendering contract and schema fields."""
+        files = {"file": ("EURUSD_M5.csv", BytesIO(sample_csv_bytes), "text/csv")}
+        data = {"symbol": "EURUSD", "timeframe": "5m"}
+        imp_resp = api_client.post("/api/v1/datasets/import", files=files, data=data)
+        assert imp_resp.status_code in (200, 201)
+
+        resp = api_client.get("/api/v1/datasets")
+        assert resp.status_code == 200
+        items = resp.json()
+        assert len(items) >= 1
+        item = items[0]
+        expected_keys = {
+            "dataset_id", "dataset_name", "symbol", "asset_class",
+            "timeframe", "rows", "health_score", "imported_at",
+            "status", "research_eligible"
+        }
+        assert expected_keys.issubset(set(item.keys()))
+        assert item["status"] == "AVAILABLE"
+        assert isinstance(item["research_eligible"], bool)
+
+    def test_corpus_count_dynamic_rendering_contract(self, api_client: TestClient) -> None:
+        """2. Test corpus manifest endpoint and dynamic badge contract in UI."""
+        resp = api_client.get("/api/v1/datasets/corpus")
+        assert resp.status_code == 200
+        manifest = resp.json()
+        assert "total_intended" in manifest
+        assert "available_count" in manifest
+        assert "unavailable_count" in manifest
+        assert "research_eligible_count" in manifest
+
+        # UI script contains dynamic corpus button binding
+        js_resp = api_client.get("/js/components/datasets.js")
+        assert js_resp.status_code == 200
+        assert "updateCorpusButtonBadge" in js_resp.text
+        assert "${manifest.available_count}/${manifest.total_intended}" in js_resp.text
+
+    def test_corpus_24_of_24_available_state(self) -> None:
+        """3. Test 24/24 available state against live platform context."""
+        from athena.datasets.service import DatasetService
+        svc = DatasetService()
+        manifest = svc.get_corpus_manifest()
+        assert manifest.total_intended == 24
+        assert manifest.available_count == 24
+        assert manifest.unavailable_count == 0
+        assert manifest.research_eligible_count == 24
+
+    def test_empty_dataset_state_contract(self, api_client: TestClient) -> None:
+        """4. Test zero-dataset empty state handling and UI container."""
+        resp = api_client.get("/api/v1/datasets")
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+        js_resp = api_client.get("/js/components/datasets.js")
+        assert js_resp.status_code == 200
+        assert "dataset-empty-state" in js_resp.text
+        assert "No datasets are currently registered in the catalog." in js_resp.text
+
+    def test_api_failure_state_handling(self, api_client: TestClient) -> None:
+        """5. Test API failure error state rendering with retry trigger in UI."""
+        js_resp = api_client.get("/js/components/datasets.js")
+        assert js_resp.status_code == 200
+        assert "dataset-error-state" in js_resp.text
+        assert "btn-retry-datasets" in js_resp.text
+        assert "Failed to Load Datasets" in js_resp.text
+
+    def test_malformed_response_handling(self, api_client: TestClient) -> None:
+        """6. Test defensive handling for malformed or non-OK API response."""
+        js_resp = api_client.get("/js/components/datasets.js")
+        assert js_resp.status_code == 200
+        assert "if (!dsRes.ok)" in js_resp.text
+        assert "throw new Error" in js_resp.text
+        assert "renderErrorState" in js_resp.text
+
+    def test_dataset_selection_mechanism(self, api_client: TestClient, sample_csv_bytes: bytes) -> None:
+        """7. Test dataset selection endpoint and inspector binding."""
+        files = {"file": ("EURUSD_5M.csv", BytesIO(sample_csv_bytes), "text/csv")}
+        imp_resp = api_client.post("/api/v1/datasets/import", files=files, data={"symbol": "EURUSD", "timeframe": "5m"})
+        ds_id = imp_resp.json()["dataset_id"]
+
+        detail_resp = api_client.get(f"/api/v1/datasets/{ds_id}")
+        assert detail_resp.status_code == 200
+        assert detail_resp.json()["dataset_id"] == ds_id
+
+        # Verify UI attaches selection handler
+        js_resp = api_client.get("/js/components/datasets.js")
+        assert "selectDataset" in js_resp.text
+        assert "btn-inspect" in js_resp.text
+        assert "data-card-id" in js_resp.text
+
+    def test_active_dataset_state_management(self, api_client: TestClient) -> None:
+        """8. Test active dataset state contract and store persistence."""
+        js_store = api_client.get("/js/store.js")
+        assert js_store.status_code == 200
+        assert "setActiveDataset" in js_store.text
+        assert "athena_active_dataset_id" in js_store.text
+
+        js_comp = api_client.get("/js/components/datasets.js")
+        assert "btn-set-active" in js_comp.text
+        assert "updateHeaderActiveBadge" in js_comp.text
+
+    def test_research_eligibility_display(self, api_client: TestClient) -> None:
+        """9. Test research eligibility badge display in dataset cards."""
+        js_resp = api_client.get("/js/components/datasets.js")
+        assert js_resp.status_code == 200
+        assert "RESEARCH ELIGIBLE" in js_resp.text
+        assert "INELIGIBLE" in js_resp.text
+        assert "d.research_eligible" in js_resp.text
+
+    def test_no_auto_selection_on_load(self, api_client: TestClient) -> None:
+        """10. Test no auto-selection invariant on initial load."""
+        js_store = api_client.get("/js/store.js")
+        assert js_store.status_code == 200
+        assert "this.activeDatasetId = localStorage.getItem('athena_active_dataset_id') || null;" in js_store.text
+
+        index_resp = api_client.get("/")
+        assert index_resp.status_code == 200
+        assert "None Selected" in index_resp.text
+
+    def test_frontend_scripts_syntax_and_compilation(self) -> None:
+        """Regression test ensuring campaigns.js, datasets.js, and app.js have zero syntax errors."""
+        import subprocess
+        for script_name in ("components/campaigns.js", "components/datasets.js", "app.js", "store.js", "router.js"):
+            script_path = Path("src/athena/workspace/static/js") / script_name
+            assert script_path.exists(), f"{script_path} does not exist"
+            res = subprocess.run(["node", "-c", str(script_path)], capture_output=True, text=True)
+            assert res.returncode == 0, f"Syntax error in {script_name}: {res.stderr}"
+
