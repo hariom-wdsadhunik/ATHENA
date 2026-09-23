@@ -59,6 +59,7 @@ docs/
 ├── 07_API_Reference.md          # Comprehensive Public Interface Contracts
 ├── 08_Experiment_Catalog.md     # Standardized Research Experiment Templates
 ├── 09_QA_Handbook.md            # Testing, Benchmarking & Release Verification
+├── ATHENA_OPERATOR_MANUAL.md    # Practical Research Workstation Operator Guide
 ├── diagrams/                    # Native Mermaid & Structural System Visuals
 ├── examples/                    # Configuration Schemas & Reference Workflows
 └── decisions/                   # Architectural Decision Records (ADRs)
@@ -118,6 +119,7 @@ AI Coding Agents operating in this repository MUST comply with the following pro
 * [07_API_Reference.md](07_API_Reference.md) — Interface documentation.
 * [08_Experiment_Catalog.md](08_Experiment_Catalog.md) — Experiment templates.
 * [09_QA_Handbook.md](09_QA_Handbook.md) — QA protocols.
+* [ATHENA_OPERATOR_MANUAL.md](ATHENA_OPERATOR_MANUAL.md) — Definitive practical operator manual for research workstation workflows.
 
 ---
 
