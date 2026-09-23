@@ -17,7 +17,13 @@ class WilliamsFractalIndicator:
     """Computes strict 5-bar Williams Fractals on H4 data with zero look-ahead bias.
 
     Invariants:
-    1. Strict inequalities: High[t] > High[t-2], High[t-1], High[t+1], High[t+2].
+    1. STRICT 5-BAR FRACTAL:
+       - High fractal requires ALL 4 comparisons to be strictly greater:
+         High[t] > High[t-2] and High[t] > High[t-1] and High[t] > High[t+1] and High[t] > High[t+2].
+         If any outer or inner comparison is equal (e.g. High[t] == High[t-2]), fractal is rejected.
+       - Low fractal requires ALL 4 comparisons to be strictly less:
+         Low[t] < Low[t-2] and Low[t] < Low[t-1] and Low[t] < Low[t+1] and Low[t] < Low[t+2].
+         If any outer or inner comparison is equal (e.g. Low[t] == Low[t-2]), fractal is rejected.
     2. Confirmation lag: Fractal at bar t only becomes ACTIVE at/after CloseTimestamp(t+2).
     3. Deduplication: If two active levels of same type form within 0.5 * H4 ATR14,
        the older level is replaced by the newer level (DISCARDED).

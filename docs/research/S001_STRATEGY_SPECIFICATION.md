@@ -17,15 +17,34 @@
 
 ---
 
-## 2. Parameter Provenance: Source Claim vs. ATHENA Baseline
+## 2. Parameter Provenance: Source Claims vs. Source Rules vs. ATHENA Baseline
 
+### A. Source-Reported Reference Metadata (Informational Only)
+* **Reported Win Rate:** Approximately $48.6\%$ ($0.486$)
+* **Reported Sample Size:** $111$ backtested trades
+* **Reported Payoff Ratio:** $1:2$ ($2.0\text{R}$)
+* *Note on Transaction Drag:* The original YouTube source did **not** establish realistic execution friction, slippage models, spread drag, or commission costs. ATHENA applies institutional transaction drag independently.
+
+### B. Source-Specified Structural Rules
+* **Context Timeframe:** H4 (4-Hour) structural market context.
+* **Execution Timeframe:** M5 (5-Minute) intraday execution and confirmation.
+* **Strict 5-Bar Williams Fractal:**
+  * High Fractal at bar $t$:
+    $$High[t] > High[t-2] \quad \land \quad High[t] > High[t-1] \quad \land \quad High[t] > High[t+1] \quad \land \quad High[t] > High[t+2]$$
+  * Low Fractal at bar $t$:
+    $$Low[t] < Low[t-2] \quad \land \quad Low[t] < Low[t-1] \quad \land \quad Low[t] < Low[t+1] \quad \land \quad Low[t] < Low[t+2]$$
+  * ALL FOUR comparisons are strictly inequality-based ($>$ or $<$). If any neighboring high or low is equal (e.g. $High[t] == High[t-2]$ or $High[t] == High[t+2]$), the fractal is strictly rejected.
+* **Liquidity Sweep:** M5 price breaches established H4 fractal extreme and returns inside.
+* **Engulfing Confirmation:** Strict body engulfing candle pattern in the reversal direction.
+* **Next-Bar Execution:** Entry executed on the open of the next M5 bar.
+* **Stop Loss:** Placed beyond the sweep extreme.
+* **Take Profit:** Fixed $1:2$ reward-to-risk ratio ($TP = 2\text{R}$).
+
+### C. ATHENA Quantitative Baseline Parameters (Falsifiable Hypotheses)
 | Parameter | Value | Provenance | Rationale / Mathematical Rule |
 | :--- | :--- | :--- | :--- |
-| **Context Timeframe** | H4 (4-Hour) | Source-Specified | Higher-timeframe liquidity anchor |
-| **Execution Timeframe** | M5 (5-Minute) | Source-Specified | Intraday execution and confirmation |
-| **Williams Fractal** | 5-Bar Strict | Source-Specified | $High[t] > High[t-2, t-1, t+1, t+2]$ |
-| **Confirmation Lag** | $t+2$ Close | ATHENA Baseline | Zero look-ahead leakage firewall ($T \ge CloseTimestamp(t+2)$) |
-| **Fractal Expiry** | 60 H4 Bars | ATHENA Baseline | Finite level relevance horizon |
+| **Fractal Confirmation Lag** | $t+2$ Close | ATHENA Baseline | Zero look-ahead leakage firewall ($T \ge CloseTimestamp(t+2)$) |
+| **Fractal Expiry** | 60 H4 Bars | ATHENA Baseline | Finite level relevance horizon ($240\text{ hours}$) |
 | **Level Deduplication** | $0.5 \times \text{H4 ATR}_{14}$ | ATHENA Baseline | Replacement of older level if within threshold |
 | **Sweep Return Window** | 3 M5 Bars | ATHENA Baseline | Rapid liquidity rejection requirement |
 | **Max Sweep Penetration**| $1.0 \times \text{H4 ATR}_{14}$ | ATHENA Baseline | Beyond $1.0 \times ATR$ is classified as breakout, not sweep |
@@ -33,9 +52,8 @@
 | **Engulfing Multiplier** | $1.1\times$ Previous Body | ATHENA Baseline | Strict body engulfing with momentum threshold |
 | **Boundary Rejection** | Strict Inequality | ATHENA Baseline | Reject confirmation if $Close[k] == Open[k-1]$ |
 | **Entry Timing** | Open of M5 Bar $k+1$ | ATHENA Baseline | Causal entry after bar close; no intrabar fill |
-| **Stop Loss Formula** | Sweep Extreme $\pm 0.1 ATR$ | ATHENA Baseline | Placed beyond sweep range with buffer |
+| **Stop Loss Buffer** | Sweep Extreme $\pm 0.1 ATR$ | ATHENA Baseline | Placed beyond sweep range with buffer |
 | **Minimum Stop Distance**| $> 1.5 \times \text{M5 ATR}_{14}$ | ATHENA Baseline | Strict inequality rejection if $\le 1.5 \times ATR$ |
-| **Reward-to-Risk (RR)** | Exactly 2.0 (2R) | Source-Specified | Fixed $1:2$ asymmetric payoff structure |
 | **Collision Precedence** | Stop Loss Wins | ATHENA Baseline | Pessimistic execution assumption |
 | **Maximum Hold Duration**| 144 M5 Bars | ATHENA Baseline | Exit at open of bar 145 if neither SL/TP touched |
 | **Position Concurrency** | 1 Position / Symbol | ATHENA Baseline | Strict capital allocation ceiling |

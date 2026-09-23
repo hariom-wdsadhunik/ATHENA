@@ -99,11 +99,19 @@ class S001SignalRecord:
 class S001Config:
     """Configuration hyperparameters for S001 strategy.
 
-    Separates Source-Specified parameters from ATHENA Baseline assumptions.
+    Explicitly separates:
+    - SOURCE-REPORTED METADATA: Historical reference values from original YouTube description.
+    - SOURCE-SPECIFIED PARAMETERS: Structural trading rules specified by the source.
+    - ATHENA BASELINE PARAMETERS: Quantitative scientific baseline parameters defined by ATHENA.
     """
 
+    # --- SOURCE-REPORTED METADATA (REFERENCE ONLY) ---
+    source_reported_win_rate: float = 0.486         # Source-reported win rate (~48.6%)
+    source_reported_sample_size: int = 111          # Source-reported sample size (111 backtested trades)
+    source_reported_rr: float = 2.0                 # Source-reported reward-to-risk ratio (1:2)
+
     # --- SOURCE-SPECIFIED PARAMETERS ---
-    fractal_period: int = 2                         # 5-bar Williams Fractal (2 left, 1 center, 2 right)
+    fractal_period: int = 2                         # Strict 5-bar Williams Fractal (2 left, 1 center, 2 right)
     risk_reward: float = 2.0                        # 1:2 Risk-to-Reward ratio
 
     # --- ATHENA BASELINE PARAMETERS ---
@@ -125,6 +133,9 @@ class S001Config:
     def to_dict(self) -> dict[str, Any]:
         """Serialize configuration to a dictionary."""
         return {
+            "source_reported_win_rate": self.source_reported_win_rate,
+            "source_reported_sample_size": self.source_reported_sample_size,
+            "source_reported_rr": self.source_reported_rr,
             "fractal_period": self.fractal_period,
             "risk_reward": self.risk_reward,
             "fractal_expiry_h4": self.fractal_expiry_h4,
@@ -145,6 +156,9 @@ class S001Config:
     def from_dict(cls, data: dict[str, Any]) -> "S001Config":
         """Deserialize configuration from a dictionary."""
         valid_keys = {
+            "source_reported_win_rate",
+            "source_reported_sample_size",
+            "source_reported_rr",
             "fractal_period",
             "risk_reward",
             "fractal_expiry_h4",

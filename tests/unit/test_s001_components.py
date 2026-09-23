@@ -80,44 +80,100 @@ class TestWilliamsFractalIndicator:
         assert high_fractals[0].confirmation_bar_index == 4
         assert high_fractals[0].confirmation_time == h4_times[4] + timedelta(hours=4)
 
-    def test_williams_fractal_high_equal_boundary_rejected(self) -> None:
-        """If High[t] == High[t-1] or High[t+1], strict inequality fails -> no fractal."""
+    def test_williams_fractal_high_equal_t_minus_2_rejected(self) -> None:
+        """High[t] == High[t-2] rejects high fractal (strict inequality required)."""
         base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
         h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is peak candidate (15.0), but bar 0 (t-2) is also 15.0
+        highs = [15.0, 12.0, 15.0, 13.0, 11.0, 10.0, 9.0]
+        h4_table = create_ohlcv_table(h4_times, [9.0] * 7, highs, [8.0] * 7, [9.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.HIGH]) == 0
 
-        # Equal peak at bars 2 and 3: 15.0 and 15.0
+    def test_williams_fractal_high_equal_t_minus_1_rejected(self) -> None:
+        """High[t] == High[t-1] rejects high fractal (strict inequality required)."""
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+        h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is peak candidate (15.0), but bar 1 (t-1) is also 15.0
+        highs = [10.0, 15.0, 15.0, 13.0, 11.0, 10.0, 9.0]
+        h4_table = create_ohlcv_table(h4_times, [9.0] * 7, highs, [8.0] * 7, [9.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.HIGH]) == 0
+
+    def test_williams_fractal_high_equal_t_plus_1_rejected(self) -> None:
+        """High[t] == High[t+1] rejects high fractal (strict inequality required)."""
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+        h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is peak candidate (15.0), but bar 3 (t+1) is also 15.0
         highs = [10.0, 12.0, 15.0, 15.0, 11.0, 10.0, 9.0]
-        lows = [8.0] * 7
-        opens = [9.0] * 7
-        closes = [9.5] * 7
+        h4_table = create_ohlcv_table(h4_times, [9.0] * 7, highs, [8.0] * 7, [9.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.HIGH]) == 0
 
-        h4_table = create_ohlcv_table(h4_times, opens, highs, lows, closes)
-        indicator = WilliamsFractalIndicator()
-        fractals = indicator.detect_fractals(h4_table)
-
-        high_fractals = [f for f in fractals if f.level_type == LevelType.HIGH]
-        assert len(high_fractals) == 0
+    def test_williams_fractal_high_equal_t_plus_2_rejected(self) -> None:
+        """High[t] == High[t+2] rejects high fractal (strict inequality required)."""
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+        h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is peak candidate (15.0), but bar 4 (t+2) is also 15.0
+        highs = [10.0, 12.0, 15.0, 13.0, 15.0, 10.0, 9.0]
+        h4_table = create_ohlcv_table(h4_times, [9.0] * 7, highs, [8.0] * 7, [9.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.HIGH]) == 0
 
     def test_williams_fractal_low_strict_inequality(self) -> None:
         """Low fractal requires strict inequalities: Low[t] < Low[t-2, t-1, t+1, t+2]."""
         base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
         h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
-
         # Bar 2 is trough: 10, 8, 5, 7, 9
         highs = [15.0] * 7
         lows = [10.0, 8.0, 5.0, 7.0, 9.0, 11.0, 12.0]
-        opens = [11.0] * 7
-        closes = [11.5] * 7
-
-        h4_table = create_ohlcv_table(h4_times, opens, highs, lows, closes)
-        indicator = WilliamsFractalIndicator()
-        fractals = indicator.detect_fractals(h4_table)
-
+        h4_table = create_ohlcv_table(h4_times, [11.0] * 7, highs, lows, [11.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
         low_fractals = [f for f in fractals if f.level_type == LevelType.LOW]
         assert len(low_fractals) == 1
         assert low_fractals[0].bar_index == 2
         assert low_fractals[0].price == 5.0
         assert low_fractals[0].confirmation_bar_index == 4
+
+    def test_williams_fractal_low_equal_t_minus_2_rejected(self) -> None:
+        """Low[t] == Low[t-2] rejects low fractal (strict inequality required)."""
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+        h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is trough candidate (5.0), but bar 0 (t-2) is also 5.0
+        lows = [5.0, 8.0, 5.0, 7.0, 9.0, 11.0, 12.0]
+        h4_table = create_ohlcv_table(h4_times, [11.0] * 7, [15.0] * 7, lows, [11.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.LOW]) == 0
+
+    def test_williams_fractal_low_equal_t_minus_1_rejected(self) -> None:
+        """Low[t] == Low[t-1] rejects low fractal (strict inequality required)."""
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+        h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is trough candidate (5.0), but bar 1 (t-1) is also 5.0
+        lows = [10.0, 5.0, 5.0, 7.0, 9.0, 11.0, 12.0]
+        h4_table = create_ohlcv_table(h4_times, [11.0] * 7, [15.0] * 7, lows, [11.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.LOW]) == 0
+
+    def test_williams_fractal_low_equal_t_plus_1_rejected(self) -> None:
+        """Low[t] == Low[t+1] rejects low fractal (strict inequality required)."""
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+        h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is trough candidate (5.0), but bar 3 (t+1) is also 5.0
+        lows = [10.0, 8.0, 5.0, 5.0, 9.0, 11.0, 12.0]
+        h4_table = create_ohlcv_table(h4_times, [11.0] * 7, [15.0] * 7, lows, [11.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.LOW]) == 0
+
+    def test_williams_fractal_low_equal_t_plus_2_rejected(self) -> None:
+        """Low[t] == Low[t+2] rejects low fractal (strict inequality required)."""
+        base_time = datetime(2025, 1, 1, 0, 0, tzinfo=UTC)
+        h4_times = [base_time + timedelta(hours=4 * i) for i in range(7)]
+        # Bar 2 is trough candidate (5.0), but bar 4 (t+2) is also 5.0
+        lows = [10.0, 8.0, 5.0, 7.0, 5.0, 11.0, 12.0]
+        h4_table = create_ohlcv_table(h4_times, [11.0] * 7, [15.0] * 7, lows, [11.5] * 7)
+        fractals = WilliamsFractalIndicator().detect_fractals(h4_table)
+        assert len([f for f in fractals if f.level_type == LevelType.LOW]) == 0
 
     def test_confirmation_lag_enforcement(self) -> None:
         """Fractal at t is unavailable before CloseTimestamp(t+2)."""
@@ -369,6 +425,9 @@ class TestS001StrategyMechanics:
         d = cfg.to_dict()
         assert d["risk_reward"] == 2.0
         assert d["minimum_stop_atr_m5"] == 1.5
+        assert d["source_reported_win_rate"] == 0.486
+        assert d["source_reported_sample_size"] == 111
+        assert d["source_reported_rr"] == 2.0
         restored = S001Config.from_dict(d)
         assert restored == cfg
 
