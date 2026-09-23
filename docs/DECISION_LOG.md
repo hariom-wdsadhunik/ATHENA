@@ -2,6 +2,17 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-23] DL-0045: Strategy S001 Failure-Mechanism Analysis (Descriptive Forensic Closure)
+
+- **Context**: Following completion and acceptance of Strategy S001 baseline backtest B0 and cross-asset validation B1, the operator authorized a descriptive forensic analysis to investigate why the observed empirical results were negative. The task required evaluating only existing, frozen artifacts without running new backtests, modifying strategy logic, or conducting parameter searches.
+- **Decision**:
+  - **Why was the decision made?**: To rigorously decompose the empirical sources of negative expectancy across the 1,159 executed trades from B0 and B1, separating observed empirical facts from plausible interpretations and unestablished claims.
+  - **What alternatives were considered?**: (a) Optimizing strategy parameters (e.g. stop distances, target multipliers) to find profitable configurations (strictly rejected by research governance); (b) Discarding underperforming assets or market regimes (strictly rejected as data snooping / survivorship bias); (c) Restricting analysis to narrative summary without generating reproducible structured data (rejected; comprehensive artifact generation was mandated).
+  - **What are the trade-offs?**: Preserved strict freezing of S001 while producing 9 machine-readable analytical JSON artifacts in `artifacts/s001_failure_analysis/` and a comprehensive research tearsheet `docs/research/S001_FAILURE_MECHANISM_ANALYSIS.md`. Proved that negative expectancy is driven by realized payoff compression (1.28–1.32 vs 2.00 nominal), a persistent ~10%–13% win-rate deficit relative to the break-even threshold, and ~0.18–0.19 R per trade transaction drag, with uniform negative consistency across all 10 evaluated calendar years.
+- **Approval Status**: Executed under explicit human operator authorization; analysis complete, S001 remains frozen.
+
+---
+
 ### [2026-09-23] DL-0044: Strategy S001 B1 Cross-Asset Empirical Validation Execution
 
 - **Context**: Strategy S001 (*H4 Liquidity Sweep + M5 Engulfing*) completed baseline empirical backtest B0 on XAUUSD, followed by a post-execution forensic governance audit (verdict `B0 ACCEPTED WITH DOCUMENTATION CORRECTION`). Under explicit operator authorization, Phase B1 was executed as a pre-registered cross-asset empirical validation across ATHENA's four canonical assets (`XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`) over the common test window (`2024-01-02` to `2026-07-15`), partitioned into In-Sample (IS: `2024-01-02` to `2025-06-30`) and Out-of-Sample (OOS: `2025-07-01` to endpoint).
