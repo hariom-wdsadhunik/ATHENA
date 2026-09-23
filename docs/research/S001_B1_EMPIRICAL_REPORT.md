@@ -122,14 +122,20 @@ Simulations were executed using the optimized $O(M \log N)$ causal multi-timefra
 
 ## 7. Transaction Costs
 
-Asset-specific institutional execution drag models were applied:
+Asset-specific institutional execution drag models were applied using their native simulation parameters without arbitrary basis-point translation:
 
-| Asset | Fixed Spread (Native Units) | Slippage Coefficient | Commission Rate |
+| Asset | Fixed Spread (Native Units) | Slippage Parameter | Commission Parameter |
 | :--- | :--- | :--- | :--- |
-| **XAUUSD** | \$0.25000 / oz | $0.00005$ ($5\text{ bps}$) | $0.00003$ ($3\text{ bps}$) |
-| **EURUSD** | $0.00008$ ($0.8\text{ pips}$) | $0.00002$ ($2\text{ bps}$) | $0.00003$ ($3\text{ bps}$) |
-| **GBPUSD** | $0.00012$ ($1.2\text{ pips}$) | $0.00003$ ($3\text{ bps}$) | $0.00003$ ($3\text{ bps}$) |
-| **USDJPY** | $0.01000$ ($1.0\text{ pip}$) | $0.00002$ ($2\text{ bps}$) | $0.00003$ ($3\text{ bps}$) |
+| **XAUUSD** | \$0.25000 / oz | 0.00005 | 0.00003 |
+| **EURUSD** | 0.00008 (0.8 pips) | 0.00002 | 0.00003 |
+| **GBPUSD** | 0.00012 (1.2 pips) | 0.00003 | 0.00003 |
+| **USDJPY** | 0.01000 (1.0 pip) | 0.00002 | 0.00003 |
+
+Execution Drag Formulation:
+In the simulation engine, costs are computed in their native price and quantity units:
+* **Fixed Spread**: Deducted as half-spread price adjustment per execution leg ($0.5 \times \text{spread}$).
+* **Slippage Parameter**: Price offset applied per leg as $\text{slippage\_parameter} \times \text{price}$.
+* **Commission Parameter**: Commission fee applied per leg as $\text{commission\_parameter} \times \text{price} \times Q$.
 
 Transaction Drag Observed by Asset:
 * `XAUUSD`: Total Costs = \$135.80 USD (Spread: \$43.00, Slippage: \$58.00, Comm: \$34.80)
@@ -225,7 +231,7 @@ Under the pre-registered scientific hypothesis:
 * $H_0$: The strategy produces risk-adjusted returns less than or equal to the benchmark ($SR \le 0.0$).
 * $H_1$: The strategy produces risk-adjusted returns statistically exceeding zero ($DSR \ge 0.95$).
 
-Empirical findings across all 4 individual assets and the aggregate portfolio show negative mean daily returns, negative Sharpe ratios, and DSR values ranging between $0.0001$ and $0.4502$. Therefore, the data provides **zero evidence to reject the null hypothesis $H_0$** on any canonical asset.
+Across the tested B1 partitions, S001 produced negative realized average R and negative annualized Sharpe ratios, and no canonical asset met the pre-registered DSR significance criterion. Empirical findings across all 4 individual assets and the aggregate portfolio show negative mean daily returns, negative Sharpe ratios, and DSR values ranging between $0.0001$ and $0.4502$. Therefore, the data provides **zero evidence to reject the null hypothesis $H_0$** on any canonical asset.
 
 ---
 
@@ -307,11 +313,11 @@ Methodological differences between source reports and ATHENA empirical backtests
 
 ## 18. Scientific Interpretation
 
-Empirical validation across four canonical assets demonstrates that the unoptimized S001 baseline yields negative expectancy across all tested asset classes. 
+Empirical validation across four canonical assets shows that the unoptimized S001 baseline yielded negative sample expectancy across all tested asset partitions under the frozen specification.
 
 * The mechanism exhibits a consistent win rate clustering between 26% and 38% across FX pairs, comparable to the 34.54% observed in the 2016–2022 XAUUSD B0 evaluation.
-* The 1:2 nominal reward-to-risk structure does not overcome the sub-35% win rate when combined with transaction costs and time-based exits, resulting in negative average R-multiples ranging from $-0.10\text{ R}$ to $-0.60\text{ R}$.
-* The consistency of negative returns across independent currency pairs (EURUSD, GBPUSD, USDJPY) and gold demonstrates that the baseline behavior observed in B0 is structural across asset classes rather than specific to XAUUSD.
+* The realized payoff ratio in the tested B1 execution was approximately 1.37, while transaction costs introduced additional negative drag and 119 trades exited at the maximum holding limit. Under these frozen execution conditions, all reported B1 partitions had negative observed average R, resulting in negative observed sample expectancy under the frozen execution assumptions.
+* These B1 results are consistent with the negative performance observed in B0 within the tested historical partitions, but they do not establish an inherent property of S001 beyond the tested corpus and experimental conditions.
 
 ---
 
