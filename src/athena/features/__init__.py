@@ -9,6 +9,7 @@ from athena.features.transformers import (
     RollingVolatilityTransformer,
     RollingZScoreTransformer,
     RSIFeatureTransformer,
+    WilliamsFractalTransformer,
 )
 
 # Convenient aliases for architectural backward compatibility
@@ -27,4 +28,5 @@ __all__ = [
     "RSITransformer",
     "RollingVolatilityTransformer",
     "RollingZScoreTransformer",
+    "WilliamsFractalTransformer",
 ]

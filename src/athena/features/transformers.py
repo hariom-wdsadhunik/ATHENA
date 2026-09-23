@@ -175,3 +175,48 @@ class ATRFeatureTransformer(AbstractFeatureTransformer):
             return pa.array(res, type=pa.float64())
         except Exception as err:
             raise FeatureCalculationError(f"ATR calculation failed: {err}") from err
+
+
+@FEATURE_TRANSFORMER_REGISTRY.register("WilliamsFractalTransformer")
+class WilliamsFractalTransformer(AbstractFeatureTransformer):
+    """Williams Fractal feature transformer.
+
+    Identifies 5-bar Williams Fractals. Emits +1 for high fractal, -1 for low fractal, 0 otherwise.
+    Strictly causal: a fractal centered at bar t is confirmed only at bar t+2, so signal appears at t+2.
+    """
+
+    def __init__(self, period: int = 2) -> None:
+        super().__init__(name=f"fractal_{period}", category="market_structure", lookback_window=period * 2 + 1)
+        self.period = period
+
+    def transform(self, table: pa.Table) -> pa.Array:
+        try:
+            high = table["high"].to_numpy()
+            low = table["low"].to_numpy()
+            n = len(high)
+
+            res = np.zeros(n, dtype=np.float64)
+            if n < 5:
+                return pa.array(res, type=pa.float64())
+
+            for t in range(2, n - 2):
+                conf_idx = t + 2
+                if (
+                    high[t] > high[t - 2]
+                    and high[t] > high[t - 1]
+                    and high[t] > high[t + 1]
+                    and high[t] > high[t + 2]
+                ):
+                    res[conf_idx] = 1.0
+                elif (
+                    low[t] < low[t - 2]
+                    and low[t] < low[t - 1]
+                    and low[t] < low[t + 1]
+                    and low[t] < low[t + 2]
+                ):
+                    res[conf_idx] = -1.0
+
+            return pa.array(res, type=pa.float64())
+        except Exception as err:
+            raise FeatureCalculationError(f"Williams Fractal calculation failed: {err}") from err
+
