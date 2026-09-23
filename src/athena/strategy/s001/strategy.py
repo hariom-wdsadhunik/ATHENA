@@ -80,6 +80,7 @@ class S001Strategy(AbstractStrategy):
 
         # Audit records
         self.signal_records: list[S001SignalRecord] = []
+        self.trade_records: list[dict[str, Any]] = []
 
     def _resolve_h4_table(self, symbol: str) -> pa.Table | None:
         """Resolve and load H4 context dataset causally."""
@@ -187,6 +188,7 @@ class S001Strategy(AbstractStrategy):
 
         weights = np.zeros(n, dtype=np.float64)
         self.signal_records.clear()
+        self.trade_records.clear()
 
         # State tracking
         active_setups: list[SweepSetup] = []
@@ -216,7 +218,10 @@ class S001Strategy(AbstractStrategy):
                     current_weight = 0.0
                     open_position["exit_reason"] = "MAX_HOLD_EXPIRED"
                     open_position["exit_bar"] = i
+                    open_position["exit_time"] = current_time
                     open_position["exit_price"] = m5_open[i]
+                    open_position["holding_bars"] = bars_held
+                    self.trade_records.append(dict(open_position))
                     open_position = None
                 else:
                     # Intrabar collision evaluation
@@ -239,19 +244,28 @@ class S001Strategy(AbstractStrategy):
                         current_weight = 0.0
                         open_position["exit_reason"] = "COLLISION_SL_PRECEDENCE"
                         open_position["exit_bar"] = i
+                        open_position["exit_time"] = current_time
                         open_position["exit_price"] = sl
+                        open_position["holding_bars"] = bars_held
+                        self.trade_records.append(dict(open_position))
                         open_position = None
                     elif sl_hit:
                         current_weight = 0.0
                         open_position["exit_reason"] = "STOP_LOSS"
                         open_position["exit_bar"] = i
+                        open_position["exit_time"] = current_time
                         open_position["exit_price"] = sl
+                        open_position["holding_bars"] = bars_held
+                        self.trade_records.append(dict(open_position))
                         open_position = None
                     elif tp_hit:
                         current_weight = 0.0
                         open_position["exit_reason"] = "TAKE_PROFIT"
                         open_position["exit_bar"] = i
+                        open_position["exit_time"] = current_time
                         open_position["exit_price"] = tp
+                        open_position["holding_bars"] = bars_held
+                        self.trade_records.append(dict(open_position))
                         open_position = None
 
             # 2. Check pending signal entry for bar i (open of k+1)
@@ -261,6 +275,7 @@ class S001Strategy(AbstractStrategy):
                     open_position = {
                         "signal": pending_entry,
                         "entry_bar": i,
+                        "entry_time": current_time,
                         "entry_price": m5_open[i],
                         "direction": pending_entry.direction,
                         "sl": pending_entry.stop_loss,
