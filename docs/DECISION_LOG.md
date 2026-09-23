@@ -2,6 +2,17 @@
 
 This log tracks lightweight engineering design choices, refactoring decisions, and implementation conventions made during the development of ATHENA v2 that do not require full Architecture Decision Records (ADRs).
 
+### [2026-09-23] DL-0044: Strategy S001 B1 Cross-Asset Empirical Validation Execution
+
+- **Context**: Strategy S001 (*H4 Liquidity Sweep + M5 Engulfing*) completed baseline empirical backtest B0 on XAUUSD, followed by a post-execution forensic governance audit (verdict `B0 ACCEPTED WITH DOCUMENTATION CORRECTION`). Under explicit operator authorization, Phase B1 was executed as a pre-registered cross-asset empirical validation across ATHENA's four canonical assets (`XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`) over the common test window (`2024-01-02` to `2026-07-15`), partitioned into In-Sample (IS: `2024-01-02` to `2025-06-30`) and Out-of-Sample (OOS: `2025-07-01` to endpoint).
+- **Decision**:
+  - **Why was the decision made?**: To validate whether the frozen, unoptimized S001 strategy mechanism exhibits generalizable positive risk-adjusted returns across multiple asset classes under institutional drag models, or whether the negative expectancy observed in B0 is structural across the canonical corpus.
+  - **What alternatives were considered?**: (a) Optimizing parameters or filtering rules post-B0 prior to cross-asset testing (rejected as p-hacking / data snooping); (b) Testing on synthetic or proxy data (rejected by strict ATHENA zero-synthetic data governance); (c) Running B1 on an unpartitioned sample (rejected; pre-registered IS/OOS temporal split was mandated).
+  - **What are the trade-offs?**: Evaluating a strictly unoptimized baseline across an 18-month IS and 10–12 month OOS window yielded trade counts below the 100-trade requirement for some partitions (XAUUSD IS=97, USDJPY IS=82, and all OOS partitions < 100). However, preserving strict experimental freezing provided uncompromised empirical evidence showing that S001 yields negative expectancy across all tested assets (IS Sharpe ranging from -0.10 to -3.07, DSR < 0.95), with zero parameter contamination.
+- **Approval Status**: Executed under explicit human operator authorization; B1 completed and empirically closed.
+
+---
+
 ### [2026-09-21] DL-0043: Institutional MetaTrader 5 Historical Export Acquisition & 24-Cell Corpus Completion (ENG-35)
 
 - **Context**: The canonical Target Quantitative Research Corpus Matrix defines 24 combinations (4 instruments $\times$ 6 timeframes). In v1.0.0, 18 combinations were registered as available while 6 combinations (`EURUSD` 15m/1h/4h, `GBPUSD` 1m, `USDJPY` 1m/5m) were unpopulated (`status: UNAVAILABLE`, `reason: SOURCE_EXPORT_MISSING`) under technical debt item `ENG-35`. ATHENA scientific governance strictly forbids synthetic data, proxy substitutions, or third-party web scraping. Following human operator authorization to access the locally installed institutional MetaTrader 5 terminal (`terminal64.exe` Build 6182, broker feed MaziMatic Financial Services), authentic historical bar exports were acquired to complete the 24-cell matrix.
