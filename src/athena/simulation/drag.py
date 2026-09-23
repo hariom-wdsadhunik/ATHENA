@@ -65,3 +65,41 @@ class SquareRootSlippageModel(AbstractDragModel):
         # Square-root impact approximation
         slippage = price * self.impact_coeff * (quantity ** 0.5) * 0.001
         return fee, slippage
+
+
+class FixedSpreadLinearDragModel(AbstractDragModel):
+    """Execution drag model with fixed absolute price spread and linear slippage/commission.
+
+    Appropriate for instruments with fixed absolute point/pip spread (e.g. XAUUSD $0.25/oz).
+
+    Half-spread (spread / 2.0) is assessed on each execution leg in native price units.
+    Linear slippage (price * slippage_coeff) is assessed on each leg in native price units.
+    Commission fee (notional * fee_rate) is assessed on each leg in quote currency.
+    """
+
+    def __init__(
+        self,
+        spread: float = 0.25,
+        slippage_coeff: float = 0.00005,
+        fee_rate: float = 0.00003,
+    ) -> None:
+        if spread < 0.0 or slippage_coeff < 0.0 or fee_rate < 0.0:
+            raise ExecutionDragError("Spread, slippage coefficient, and fee rate must be non-negative.")
+        self.spread = spread
+        self.half_spread = spread / 2.0
+        self.slippage_coeff = slippage_coeff
+        self.fee_rate = fee_rate
+
+    def calculate_drag(self, price: float, quantity: float, side: TradeSide) -> tuple[float, float]:
+        """Calculate fee in quote currency and price drag in native price units."""
+        if price <= 0.0 or quantity <= 0.0:
+            raise ExecutionDragError(f"Invalid price ({price}) or quantity ({quantity}) for drag calculation.")
+
+        notional = price * quantity
+        fee = notional * self.fee_rate
+        slippage = self.half_spread + (price * self.slippage_coeff)
+        return fee, slippage
+
+
+# Alias for explicit asset-level binding
+XAUUSDExecutionDragModel = FixedSpreadLinearDragModel

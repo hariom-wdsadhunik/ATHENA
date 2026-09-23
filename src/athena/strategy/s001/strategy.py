@@ -3,6 +3,7 @@
 Fully causal, zero-leakage, multi-timeframe quantitative alpha strategy.
 """
 
+import bisect
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,9 @@ from athena.strategy.base import AbstractStrategy
 from athena.strategy.s001.engulfing import EngulfingPatternDetector
 from athena.strategy.s001.fractal import WilliamsFractalIndicator
 from athena.strategy.s001.models import (
+    FractalLevel,
     LevelState,
+    LevelType,
     S001Config,
     S001SignalRecord,
     SignalDirection,
@@ -176,6 +179,12 @@ class S001Strategy(AbstractStrategy):
         h4_times: list[datetime] = h4_table["timestamp"].to_pylist()
         all_fractals = self.fractal_indicator.detect_fractals(h4_table)
 
+        # Precompute H4 bar close times and index fractals by confirmation bar index
+        h4_close_times = [ts + self.fractal_indicator.bar_duration for ts in h4_times]
+        fractals_by_conf: dict[int, list[FractalLevel]] = {}
+        for f in all_fractals:
+            fractals_by_conf.setdefault(f.confirmation_bar_index, []).append(f)
+
         weights = np.zeros(n, dtype=np.float64)
         self.signal_records.clear()
 
@@ -184,6 +193,11 @@ class S001Strategy(AbstractStrategy):
         open_position: dict[str, Any] | None = None
         pending_entry: S001SignalRecord | None = None
         current_weight = 0.0
+
+        # Incremental H4 active level state tracking
+        active_highs: list[FractalLevel] = []
+        active_lows: list[FractalLevel] = []
+        last_h4_idx = -1
 
         for i in range(n):
             current_time = m5_times[i]
@@ -258,18 +272,38 @@ class S001Strategy(AbstractStrategy):
             # Apply current position weight to bar i
             weights[i] = current_weight
 
-            # 3. If ATR is not yet warmed up or we already have an open position,
+            # 3. Advance H4 active-level state incrementally via binary search
+            h4_idx = bisect.bisect_right(h4_close_times, current_time) - 1
+            if h4_idx > last_h4_idx:
+                for h_step in range(max(0, last_h4_idx + 1), h4_idx + 1):
+                    # Check expiry for existing active levels
+                    active_highs = [lvl for lvl in active_highs if lvl.state == LevelState.ACTIVE and h_step < lvl.expiry_bar_index]
+                    active_lows = [lvl for lvl in active_lows if lvl.state == LevelState.ACTIVE and h_step < lvl.expiry_bar_index]
+
+                    # Activate new fractals confirmed at this completed H4 bar
+                    for lvl in fractals_by_conf.get(h_step, []):
+                        if h_step >= lvl.expiry_bar_index:
+                            lvl.state = LevelState.EXPIRED
+                            continue
+                        target = active_highs if lvl.level_type == LevelType.HIGH else active_lows
+                        threshold = self.config.level_dedup_atr * lvl.atr_h4 if lvl.atr_h4 > 0 else 0.0
+                        for ex in target:
+                            if ex.state == LevelState.ACTIVE and abs(ex.price - lvl.price) <= threshold:
+                                ex.state = LevelState.DISCARDED
+                        if lvl.state == LevelState.CANDIDATE:
+                            lvl.state = LevelState.ACTIVE
+                        target.append(lvl)
+                last_h4_idx = h4_idx
+            else:
+                active_highs = [lvl for lvl in active_highs if lvl.state == LevelState.ACTIVE]
+                active_lows = [lvl for lvl in active_lows if lvl.state == LevelState.ACTIVE]
+
+            active_levels = active_highs + active_lows
+
+            # 4. If ATR is not yet warmed up or we already have an open position,
             # we cannot initiate or confirm new signals
             if i < 1 or np.isnan(m5_atr[i]) or m5_atr[i] <= 0.0:
                 continue
-
-            # 4. Get active H4 levels as of current M5 bar close time (or open time)
-            # An active level must have confirmed at or before current_time
-            active_levels = self.fractal_indicator.get_active_levels_at(
-                current_time=current_time,
-                all_fractals=all_fractals,
-                h4_timestamps=h4_times,
-            )
 
             # Check for new sweeps initiated by bar i
             for lvl in active_levels:

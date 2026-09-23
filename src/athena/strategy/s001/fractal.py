@@ -3,6 +3,7 @@
 Strict 5-bar Williams Fractal with confirmation lag, deduplication, and expiry.
 """
 
+import bisect
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -163,19 +164,19 @@ class WilliamsFractalIndicator:
           of the same type, the older level is DISCARDED and replaced by the newer level.
         - Levels currently SWEPT, MITIGATED, INVALIDATED, or DISCARDED are not returned as ACTIVE.
         """
-        # Determine the latest completed H4 bar index as of current_time
-        # An H4 bar starting at T is completed at T + bar_duration <= current_time
-        latest_completed_h4_idx = -1
-        for idx, h4_ts in enumerate(h4_timestamps):
-            if h4_ts + self.bar_duration <= current_time:
-                latest_completed_h4_idx = idx
-            else:
-                break
+        if not h4_timestamps or not all_fractals:
+            return []
 
-        # Process fractals confirmed chronologically up to current_time
-        confirmed_candidates = [
-            f for f in all_fractals if f.confirmation_time <= current_time
-        ]
+        # Determine the latest completed H4 bar index as of current_time via binary search
+        h4_close_times = [ts + self.bar_duration for ts in h4_timestamps]
+        latest_completed_h4_idx = bisect.bisect_right(h4_close_times, current_time) - 1
+        if latest_completed_h4_idx < 0:
+            return []
+
+        # Process fractals confirmed chronologically up to current_time via binary search
+        fractal_conf_times = [f.confirmation_time for f in all_fractals]
+        num_confirmed = bisect.bisect_right(fractal_conf_times, current_time)
+        confirmed_candidates = all_fractals[:num_confirmed]
 
         active_highs: list[FractalLevel] = []
         active_lows: list[FractalLevel] = []
